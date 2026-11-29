@@ -454,6 +454,33 @@ export async function listCaseResults(db, businessId) {
   return results;
 }
 
+// Tasdiqlangan natijalar (admin /korishlar ro'yxati): eng so'nggisi birinchi, saytdan yashirilganlari ham
+export async function listConfirmedResults(db, limit = 30) {
+  const { results } = await db
+    .prepare(
+      `SELECT a.id, a.post_url, a.result_views, a.case_hidden, b.company, g.name AS blogger_name
+       FROM applications a
+       JOIN campaigns c ON c.id = a.campaign_id
+       JOIN users b ON b.tg_id = c.business_id
+       JOIN users g ON g.tg_id = a.blogger_id
+       WHERE a.result_status = 'confirmed'
+       ORDER BY a.confirmed_at DESC, a.id DESC
+       LIMIT ?1`
+    )
+    .bind(limit)
+    .all();
+  return results;
+}
+
+// Admin tasdiqlangan keysning ko'rishlar sonini yangilaydi (saytdagi raqam shundan olinadi)
+export async function setResultViews(db, id, views) {
+  const res = await db
+    .prepare("UPDATE applications SET result_views = ?1 WHERE id = ?2 AND result_status = 'confirmed'")
+    .bind(views, id)
+    .run();
+  return res.meta.changes > 0;
+}
+
 export function setApplicationNotify(db, id, chatId, messageId) {
   return db
     .prepare('UPDATE applications SET notify_chat_id = ?1, notify_message_id = ?2 WHERE id = ?3')
