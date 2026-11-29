@@ -1,11 +1,11 @@
 // So'rov yuborish, so'rov bo'yicha qaror va moderatsiya: mini ilova ham, bot tugmalari ham shu funksiyalardan foydalanadi
 
-import { findFollowers, findReach, findReelsReach } from './constants.js';
+import { ALL_REGIONS, findFollowers, findReach, findReelsReach } from './constants.js';
 import {
   closeBusinessCampaigns, closeCampaignByAdmin, decideApplication, enqueueAdBroadcast, getApplicationFull, getCampaign,
   getSetting, getUser, insertApplication, openAdsForBlogger, setApplicationNotify, setCampaignModeration, setModeration
 } from './db.js';
-import { tr } from './i18n.js';
+import { followersLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.js';
 import { TelegramError } from './telegram.js';
 import { adminIds, isAdmin, isApproved, isRegistered, profileUrl } from './util.js';
 
@@ -69,13 +69,36 @@ export function viewsOk(blogger, campaign) {
   return Boolean(range) && (range.max === null || range.max > min);
 }
 
-// Bloger e'lon talablariga javob bermasa — sababi (mini ilova so'rov tugmasi o'rniga ko'rsatadi), aks holda null
-export function unmetRequirement(blogger, campaign) {
-  if (!followersOk(blogger, campaign)) return { type: 'followers', min: campaign.min_followers };
-  if (!viewsOk(blogger, campaign)) {
-    return { type: viewsRange(blogger) ? 'views' : 'views_unknown', min: Number(campaign.min_views) || 0 };
+// Hudud talabi: e'lon butun O'zbekiston uchun bo'lsa — hammaga mos, aks holda blogerning auditoriya hududi
+// e'lon hududi bilan bir xil bo'lishi kerak (hududi kiritilmagan bloger — mos emas)
+export function regionOk(blogger, campaign) {
+  return !campaign.region || campaign.region === ALL_REGIONS || blogger.region === campaign.region;
+}
+
+// E'lonning bloger javob bermagan hamma talablari (bo'sh ro'yxat — so'rov yubora oladi).
+// Mini ilova har biri uchun sababini va nima qilish kerakligini ko'rsatadi:
+// min / need — e'lon talabi, have — blogerning profilidagi qiymat (tayyor yozuv, blogerning tilida).
+export function unmetRequirements(blogger, campaign) {
+  const lang = blogger.lang;
+  const out = [];
+  if (!followersOk(blogger, campaign)) {
+    out.push({ type: 'followers', min: campaign.min_followers, have: followersLabel(blogger.followers, lang) });
   }
-  return null;
+  if (!viewsOk(blogger, campaign)) {
+    const range = viewsRange(blogger);
+    const have = !range ? '' : blogger.platform === 'Instagram'
+      ? reelsLabel(blogger.reels_views || blogger.reels_reach, lang)
+      : reachLabel(blogger.reach, lang);
+    out.push({ type: range ? 'views' : 'views_unknown', min: Number(campaign.min_views) || 0, have });
+  }
+  if (!regionOk(blogger, campaign)) {
+    out.push({
+      type: blogger.region ? 'region' : 'region_unknown',
+      need: regionLabel(campaign.region, lang),
+      have: regionLabel(blogger.region, lang)
+    });
+  }
+  return out;
 }
 
 // Bloger reklama e'loniga so'rov yuboradi; biznesga bot orqali xabar boradi
@@ -93,6 +116,7 @@ export async function applyToCampaign(ctx, blogger, campaignId, message) {
   if (!viewsOk(blogger, c)) {
     throw new AppError(viewsRange(blogger) ? 'views_low' : 'views_unknown', 409, { min: Number(c.min_views) || 0 });
   }
+  if (!regionOk(blogger, c)) throw new AppError('region_mismatch', 409, { region: regionLabel(c.region, blogger.lang) });
 
   const row = await insertApplication(ctx.db, c.id, blogger.tg_id, message);
   if (!row) throw new AppError('already_applied', 409);

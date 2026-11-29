@@ -58,8 +58,13 @@ async function seed() {
   })).data.campaign;
   const c3 = (await createCampaign(env, users[101], {
     title: 'Soch turmagi va parvarish', category: 'beauty', value: 300000, format: '1 Reels', slots: 2,
-    region: 'samarkand', minFollowers: 0
+    region: 'all', minFollowers: 0
   })).data.campaign;
+  // Hudud talabi: Toshkentdagi blogerlar (?as=200) bunga so'rov yubora olmaydi — sababi ko'rinadi
+  await createCampaign(env, users[101], {
+    title: 'Samarqand filialida manikyur', category: 'beauty', value: 150000, format: '2 ta Stories', slots: 3,
+    region: 'samarkand', minFollowers: 0
+  });
   // Ko'rish talabi: Dilnoza (?as=200, reels 5 000 – 20 000) bunga mos emas — "Talabga mos emas" ko'rinadi
   await createCampaign(env, users[100], {
     title: 'Katta blogerlar uchun tushlik', category: 'cafe', value: 400000, format: '1 Reels', slots: 2,

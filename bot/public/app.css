@@ -596,6 +596,13 @@ label.btn { cursor: pointer; }
 .notice-warn { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
 .notice-danger { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
+/* Bloger e'lon talablariga javob bermasa: sabab va nima qilish kerak */
+.unmet-box { background: var(--warn-soft); }
+.unmet-box .card-title { color: var(--warn); }
+.unmet-item + .unmet-item { margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--warn) 25%, transparent); }
+.unmet-why { margin: 0 0 4px; font-weight: 600; }
+.unmet-fix { margin: 0; font-size: 14px; color: var(--hint); }
+
 /* Blogerning statistika skrinshoti (so'rov kartasida) */
 .stats-thumb {
   position: relative;
