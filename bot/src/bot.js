@@ -16,7 +16,7 @@ import {
   moderateCampaign, moderationEnabled, pendingKeyboard, resubmitKeyboard, sendAdCard, sendModerationCard,
   sendOpenAds
 } from './services.js';
-import { caseKeyboard, decideResultBy, hideCase } from './results.js';
+import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { addToSheet } from './sheets.js';
 import { checkInstagram } from './igcheck.js';
 import { botIdOf, esc, guessLang, isAdmin, isRegistered, normalizePhone, normalizeProfile, now, privacyUrl } from './util.js';
@@ -338,7 +338,7 @@ async function chatKinds(ctx, chatId) {
   };
 }
 
-// Guruhdagi xabarlar: botni qo'shish, /ulash, /moderatsiya, /stats. Boshqa xabarlarga javob berilmaydi.
+// Guruhdagi xabarlar: botni qo'shish, /ulash, /moderatsiya, /stats, /korishlar. Boshqa xabarlarga javob berilmaydi.
 async function onGroupMessage(msg, ctx) {
   const chatId = msg.chat.id;
   const T = tr('uz');
@@ -376,8 +376,9 @@ async function onGroupMessage(msg, ctx) {
     await bindModerationChat(ctx, chatId, which);
     return ctx.tg.send(chatId, T.groupBound(which));
   }
-  if (cmd === 'moderatsiya' || cmd === 'stats') {
+  if (cmd === 'moderatsiya' || cmd === 'stats' || cmd === 'korishlar') {
     if (!admin && !(await isModerationChat(ctx, chatId))) return undefined;
+    if (cmd === 'korishlar') return viewsCommand(ctx, chatId, text.split(/\s+/).slice(1));
     if (cmd === 'stats') return ctx.tg.send(chatId, T.stats(await getStats(ctx.db)));
     const kinds = await chatKinds(ctx, chatId);
     // Hech qaysi oqimga ulanmagan guruhda admin so'rasa — hammasi
@@ -425,6 +426,7 @@ async function onMessage(msg, ctx) {
     if (cmd === 'xabarlar' || cmd === 'notify') return notifySettings(ctx, user);
     if (cmd === 'stats' && isAdmin(id, ctx.env)) return ctx.tg.send(id, T.stats(await getStats(ctx.db)));
     if (cmd === 'moderatsiya' && isAdmin(id, ctx.env)) return sendPendingList(ctx, id, user.lang);
+    if (cmd === 'korishlar' && isAdmin(id, ctx.env)) return viewsCommand(ctx, id, text.split(/\s+/).slice(1));
     // Referal hisobot: /ref — hamma kodlar, /ref dildora — bitta kod
     if (cmd === 'ref' && isAdmin(id, ctx.env)) {
       const code = (text.split(/\s+/)[1] || '').toLowerCase().replace(/[^a-z0-9]/g, '') || null;

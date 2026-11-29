@@ -12,12 +12,12 @@
 import { DEFAULT_SITE_URL, LIMITS, PLATFORM_HOSTS, sectorOfCategory } from './constants.js';
 import {
   decideResult, ensurePublicId, getApplicationFull, getCaseBusiness, listCaseBusinesses, listCaseCampaigns,
-  listCaseResults, saveResult, saveReview, setCaseHidden
+  listCaseResults, listConfirmedResults, saveResult, saveReview, setCaseHidden, setResultViews
 } from './db.js';
 import { catLabel, regionLabel, tr } from './i18n.js';
 import { imageOut } from './images.js';
 import { AppError, appUrl, deliver, notifyAdmins } from './services.js';
-import { isApproved, json, profileUrl } from './util.js';
+import { esc, fmtNum, isApproved, json, profileUrl } from './util.js';
 
 export const siteUrl = (env) => String(env?.SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, '');
 export const caseUrl = (env, publicId) => `${siteUrl(env)}/keyslar.html?b=${encodeURIComponent(publicId)}`;
@@ -193,6 +193,37 @@ export async function hideCase(ctx, appId, hidden) {
   if (!a || a.result_status !== 'confirmed') throw new AppError('gone', 404);
   if (!changed) throw new AppError('already', 409);
   return a;
+}
+
+// Admin buyrug'i: keys ko'rishlarini qo'lda yangilash (Instagram sonni avtomatik bermaydi).
+//   /korishlar              — tasdiqlangan keyslar ro'yxati, raqami va hozirgi ko'rishlar soni
+//   /korishlar <raqam> <son> — shu keysning ko'rishlar soni (saytda 1 daqiqada yangilanadi)
+export async function viewsCommand(ctx, chatId, args) {
+  const [idArg, ...rest] = args;
+  if (!idArg) {
+    const rows = await listConfirmedResults(ctx.db);
+    if (!rows.length) return ctx.tg.send(chatId, 'Tasdiqlangan keys hali yo‘q.');
+    const lines = rows.map((r) => {
+      const views = r.result_views == null ? 'ko‘rish kiritilmagan' : `${fmtNum(r.result_views)} ko‘rish`;
+      const post = r.post_url ? `\n   ${esc(r.post_url)}` : '';
+      return `<b>${r.id}</b>. ${esc(r.company || 'Biznes')} · ${esc(r.blogger_name || 'bloger')}: ${views}${r.case_hidden ? ' (saytdan yashirilgan)' : ''}${post}`;
+    });
+    return ctx.tg.send(
+      chatId,
+      `Keyslar ko‘rishlari:\n\n${lines.join('\n')}\n\nYangilash: <code>/korishlar ${rows[0].id} 7200</code> (keys raqami va yangi son).`
+    );
+  }
+  const id = /^\d+$/.test(idArg) ? Number(idArg) : NaN;
+  const views = optionalInt(rest.join(''), LIMITS.viewsMax);
+  if (!Number.isInteger(id) || views == null || Number.isNaN(views)) {
+    return ctx.tg.send(chatId, 'Format: <code>/korishlar 12 7200</code> (keys raqami va yangi son). Ro‘yxat: /korishlar');
+  }
+  const before = await getApplicationFull(ctx.db, id);
+  if (!before || before.result_status !== 'confirmed' || !(await setResultViews(ctx.db, id, views))) {
+    return ctx.tg.send(chatId, `${id}-raqamli tasdiqlangan keys topilmadi. Ro‘yxat: /korishlar`);
+  }
+  const old = before.result_views == null ? 'kiritilmagan' : fmtNum(before.result_views);
+  return ctx.tg.send(chatId, `✅ ${id}-keys: ${old} → ${fmtNum(views)} ko‘rish. Saytda 1 daqiqa ichida yangilanadi.`);
 }
 
 export function resultOut(a) {

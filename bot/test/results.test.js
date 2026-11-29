@@ -251,3 +251,44 @@ test('biznes o‘chirilsa keyslari ham yo‘qoladi', async () => {
   await api(env, business, '/api/me/delete', { method: 'POST', body: {} });
   assert.equal((await getPublic('/public/cases')).data.businesses.length, 0);
 });
+
+test('admin /korishlar: ro‘yxat va ko‘rishlar sonini yangilash, saytda ham o‘zgaradi', async () => {
+  const { appId } = await accepted();
+  await submit(appId);
+  await press(env, business, `rs:c:${appId}`, 'Bloger reklamani joyladi');
+  const { say } = await import('./helpers.js');
+
+  // Oddiy foydalanuvchiga javob yo'q (buyruq faqat adminlar uchun)
+  tg.clear();
+  await say(env, blogger, `/korishlar ${appId} 99999`);
+  assert.equal((await getPublic('/public/cases')).data.totals.views, 12500);
+
+  // Ro'yxat
+  await say(env, admin, '/korishlar');
+  const list = tg.sent(admin.id).at(-1).body.text;
+  assert.match(list, new RegExp(`<b>${appId}</b>\\. .*12\\s500 ko‘rish`));
+  assert.match(list, /instagram\.com\/reel\/ABC123/);
+
+  // Yangilash (bo'shliqli son ham qabul qilinadi)
+  await say(env, admin, `/korishlar ${appId} 18 300`);
+  assert.match(tg.sent(admin.id).at(-1).body.text, /12\s500 → 18\s300 ko‘rish/);
+  const pub = await getPublic('/public/cases');
+  assert.equal(pub.data.totals.views, 18300);
+  assert.equal(pub.data.businesses[0].views, 18300);
+
+  // Noto'g'ri format va topilmagan keys
+  await say(env, admin, `/korishlar ${appId} ko'p`);
+  assert.match(tg.sent(admin.id).at(-1).body.text, /Format:/);
+  await say(env, admin, '/korishlar 9999 100');
+  assert.match(tg.sent(admin.id).at(-1).body.text, /9999-raqamli tasdiqlangan keys topilmadi/);
+});
+
+test('/korishlar tasdiqlanmagan natijani o‘zgartirmaydi', async () => {
+  const { appId } = await accepted();
+  await submit(appId);
+  const { say } = await import('./helpers.js');
+  await say(env, admin, `/korishlar ${appId} 500`);
+  assert.match(tg.sent(admin.id).at(-1).body.text, /topilmadi/);
+  const mine = (await api(env, blogger, '/api/my/applications')).data.applications[0];
+  assert.equal(mine.result.views, 12500);
+});

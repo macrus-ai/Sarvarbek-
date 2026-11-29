@@ -319,7 +319,7 @@ test('/setup webhook, menyu tugmasi va buyruqlarni sozlaydi', async () => {
   const commands = tg.calls.filter((c) => c.method === 'setMyCommands');
   assert.equal(commands.length, 4); // shaxsiy chat va guruhlar uchun, ikki tilda
   const group = commands.find((c) => c.body.scope?.type === 'all_group_chats' && !c.body.language_code);
-  assert.deepEqual(group.body.commands.map((c) => c.command), ['ulash', 'moderatsiya', 'stats']);
+  assert.deepEqual(group.body.commands.map((c) => c.command), ['ulash', 'moderatsiya', 'stats', 'korishlar']);
   assert.equal(tg.last('setChatMenuButton').body.menu_button.text, 'Miqyos');
   assert.equal(tg.last('setMyName').body.name, 'Miqyos');
 });

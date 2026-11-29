@@ -492,7 +492,8 @@ const uz = {
   groupCommands: [
     { command: 'ulash', description: 'Guruhni moderatsiya uchun ulash (adminlar)' },
     { command: 'moderatsiya', description: 'Tasdiq kutayotgan profillar' },
-    { command: 'stats', description: 'Statistika' }
+    { command: 'stats', description: 'Statistika' },
+    { command: 'korishlar', description: 'Keyslar ko‘rishlarini yangilash' }
   ],
   description:
     'Miqyos — bizneslar va blogerlar uchun barter platformasi. Bizneslar reklama e’loni joylaydi, blogerlar so‘rov yuboradi, javoblar shu botga keladi.',
@@ -856,7 +857,8 @@ const ru = {
   groupCommands: [
     { command: 'ulash', description: 'Подключить группу для модерации (админы)' },
     { command: 'moderatsiya', description: 'Профили, ожидающие проверки' },
-    { command: 'stats', description: 'Статистика' }
+    { command: 'stats', description: 'Статистика' },
+    { command: 'korishlar', description: 'Обновить просмотры кейсов' }
   ],
   description:
     'Miqyos — бартерная платформа для бизнеса и блогеров. Бизнес размещает рекламные объявления, блогеры откликаются, ответы приходят в этот бот.',
