@@ -372,7 +372,7 @@
       fact('Qiymati', money(c.value)),
       fact('Platformalar', esc(c.platforms.join(', '))),
       fact('Format', esc(c.format)),
-      fact('Talab', c.minFollowers ? `${fmt(c.minFollowers)}+ obunachi` : 'yo‘q'),
+      fact('Talab', [c.minFollowers ? `${fmt(c.minFollowers)}+ obunachi` : '', c.minViews ? `${fmt(c.minViews)}+ o‘rtacha ko‘rish` : ''].filter(Boolean).join(' · ') || 'yo‘q'),
       fact('Muddat', `${c.days} kun`),
       fact('O‘rinlar', `${c.accepted} / ${c.slots}`)
     ].join('');
@@ -639,6 +639,7 @@
     platforms: 'Kamida bitta platforma tanlang',
     format: 'Formatni yozing (2–80 belgi)',
     minFollowers: 'Obunachilar sonini to‘g‘ri yozing',
+    minViews: 'Ko‘rishlar sonini to‘g‘ri yozing',
     days: 'Muddat 1–90 kun',
     slots: 'O‘rinlar 1–100, qabul qilingan blogerlardan kam bo‘lmasin',
     region: 'Hududni tanlang',
@@ -676,6 +677,7 @@
             ${field('value', 'Mahsulot qiymati (so‘m)', input('value', c.value, 'type="number" inputmode="numeric" min="1000" step="1000"'))}
             ${field('minFollowers', 'Kerakli obunachilar', input('minFollowers', c.minFollowers || '', 'type="number" inputmode="numeric" min="0" placeholder="Talab yo‘q"'))}
           </div>
+          ${field('minViews', 'Kerakli o‘rtacha ko‘rish', input('minViews', c.minViews || '', 'type="number" inputmode="numeric" min="0" placeholder="Talab yo‘q"'))}
           ${field('platforms', 'Platformalar', `<div class="checks">${platforms}</div>`)}
           ${field('format', 'Format', input('format', c.format, `maxlength="${L.formatMax}" placeholder="Masalan: 1 Reels + 2 Stories"`))}
           <div class="two">
@@ -709,6 +711,7 @@
       platforms: fd.getAll('platforms'),
       format: String(fd.get('format') || '').trim(),
       minFollowers: num('minFollowers'),
+      minViews: num('minViews'),
       days: num('days'),
       slots: num('slots'),
       region: fd.get('region'),
@@ -821,6 +824,7 @@
         ['Platformalar', (r) => r.platforms, 18],
         ['Format', (r) => r.format, 26],
         ['Kerakli obunachilar', (r) => r.minFollowers, 12],
+        ['Kerakli ko‘rish', (r) => r.minViews, 12],
         ['Muddat (kun)', (r) => r.days, 9],
         ['O‘rinlar', (r) => r.slots, 9],
         ['Holat', (r) => AD_STATUS[r.status] || r.status, 10],

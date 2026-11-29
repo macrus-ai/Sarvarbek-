@@ -60,6 +60,11 @@ async function seed() {
     title: 'Soch turmagi va parvarish', category: 'beauty', value: 300000, format: '1 Reels', slots: 2,
     region: 'samarkand', minFollowers: 0
   })).data.campaign;
+  // Ko'rish talabi: Dilnoza (?as=200, reels 5 000 – 20 000) bunga mos emas — "Talabga mos emas" ko'rinadi
+  await createCampaign(env, users[100], {
+    title: 'Katta blogerlar uchun tushlik', category: 'cafe', value: 400000, format: '1 Reels', slots: 2,
+    region: 'all', minFollowers: 10000, minViews: 50000
+  });
 
   const apply = async (who, c) =>
     (await api(env, users[who], `/api/campaigns/${c.id}/apply`, { method: 'POST', body: { message: 'Salom! Qiziqaman.' } })).data.application.id;

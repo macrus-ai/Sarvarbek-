@@ -168,7 +168,7 @@ async function ask(ctx, user, step) {
     case 'followers':
       return send(id, T.askFollowers, {
         reply_markup: {
-          inline_keyboard: rows(FOLLOWERS.map((f) => ({ text: followersLabel(f.id), callback_data: `fol:${f.id}` })), 2)
+          inline_keyboard: rows(FOLLOWERS.map((f) => ({ text: followersLabel(f.id, lang), callback_data: `fol:${f.id}` })), 2)
         }
       });
     case 'phone':
@@ -745,7 +745,7 @@ async function onCallback(cq, ctx) {
     case 'fol': {
       if (user.reg_step !== 'followers' || !findFollowers(value)) return stale();
       await ack();
-      await markChosen(followersLabel(value));
+      await markChosen(followersLabel(value, user.lang));
       return advance(ctx, user, { followers: value });
     }
     case 'ap': {

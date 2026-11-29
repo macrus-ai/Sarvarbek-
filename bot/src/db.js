@@ -1,6 +1,6 @@
 // D1 (SQLite) bazasi bilan ishlash
 
-import { FOLLOWERS } from './constants.js';
+import { FOLLOWERS, REACH, REELS_REACH } from './constants.js';
 import { now } from './util.js';
 
 const USER_FIELDS = [
@@ -223,14 +223,14 @@ export async function createCampaign(db, businessId, c) {
     .prepare(
       `INSERT INTO campaigns
          (business_id, title, category, value, platforms, format, min_followers, days, slots, city, description,
-          region, moderation, status, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'active', ?14, ?14)
+          region, moderation, status, created_at, updated_at, min_views)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'active', ?14, ?14, ?15)
        RETURNING id`
     )
     .bind(
       businessId, c.title, c.category, c.value, c.platforms.join(','), c.format,
       c.minFollowers, c.days, c.slots, c.city || null, c.description || null, c.region || 'all',
-      c.moderation || 'pending', ts
+      c.moderation || 'pending', ts, c.minViews || 0
     )
     .first();
   return row.id;
@@ -595,6 +595,12 @@ export async function openAdBroadcasts(db, limit) {
 // oraliq noma'lum yoki chegarasiz ('100000+') bo'lsa — talabga mos deb hisoblanadi.
 const FOLLOWERS_MAX_SQL = `(CASE u.followers ${FOLLOWERS.map((f) => `WHEN '${f.id}' THEN ${f.max ?? 'NULL'}`).join(' ')} ELSE NULL END)`;
 
+// O'rtacha ko'rishlar oralig'ining yuqori chegarasi (services.js dagi viewsOk bilan bir xil qoida):
+// -1 — ko'rishlar kiritilmagan (talab bo'lsa mos emas), NULL — chegarasiz ('50000+').
+const rangeMaxSql = (col, list) =>
+  `CASE ${col} ${list.map((r) => `WHEN '${r.id}' THEN ${r.max ?? 'NULL'}`).join(' ')} ELSE -1 END`;
+const VIEWS_MAX_SQL = `(CASE WHEN u.platform = 'Instagram' THEN (${rangeMaxSql('COALESCE(u.reels_views, u.reels_reach)', REELS_REACH)}) ELSE (${rangeMaxSql('u.reach', REACH)}) END)`;
+
 // E'longa mos keyingi blogerlar (tg_id bo'yicha, afterId dan keyin):
 // tasdiqlangan, xabarlarni o'chirmagan, platformasi e'londa bor, auditoriya hududi mos
 // (yoki e'lon butun O'zbekiston uchun), obunachilari yetadi va hali so'rov yubormagan.
@@ -608,12 +614,13 @@ export async function adBroadcastTargets(db, c, afterId, limit, botId) {
          AND u.tg_id > ?1
          AND instr(',' || ?2 || ',', ',' || u.platform || ',') > 0
          AND (?3 = 'all' OR u.region = ?3)
-         AND (?4 <= 0 OR ${FOLLOWERS_MAX_SQL} IS NULL OR ${FOLLOWERS_MAX_SQL} >= ?4)
+         AND (?4 <= 0 OR ${FOLLOWERS_MAX_SQL} IS NULL OR ${FOLLOWERS_MAX_SQL} > ?4)
+         AND (?8 <= 0 OR ${VIEWS_MAX_SQL} IS NULL OR ${VIEWS_MAX_SQL} > ?8)
          AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.campaign_id = ?5 AND a.blogger_id = u.tg_id)
        ORDER BY u.tg_id
        LIMIT ?6`
     )
-    .bind(afterId, String(c.platforms || ''), c.region || 'all', Number(c.min_followers) || 0, c.id, limit, botId)
+    .bind(afterId, String(c.platforms || ''), c.region || 'all', Number(c.min_followers) || 0, c.id, limit, botId, Number(c.min_views) || 0)
     .all();
   return results;
 }
@@ -666,12 +673,12 @@ export async function updateCampaignByAdmin(db, id, c) {
   const res = await db
     .prepare(
       `UPDATE campaigns SET title = ?1, category = ?2, value = ?3, platforms = ?4, format = ?5, min_followers = ?6,
-         days = ?7, slots = ?8, city = ?9, description = ?10, region = ?11, updated_at = ?12
+         days = ?7, slots = ?8, city = ?9, description = ?10, region = ?11, updated_at = ?12, min_views = ?14
        WHERE id = ?13`
     )
     .bind(
       c.title, c.category, c.value, c.platforms.join(','), c.format, c.minFollowers, c.days, c.slots,
-      c.city || null, c.description || null, c.region || 'all', now(), id
+      c.city || null, c.description || null, c.region || 'all', now(), id, c.minViews || 0
     )
     .run();
   return res.meta.changes;

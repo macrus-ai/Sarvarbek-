@@ -11,7 +11,7 @@ import {
 import { tr } from './i18n.js';
 import { imageOut, newImageKey, pickSizes, sniffImage, statsImageUrl } from './images.js';
 import { decideResultBy, resultOut, reviewResult, submitResult, validateReview } from './results.js';
-import { AppError, adKeyboard, applyToCampaign, decide, followersOk, moderationEnabled, notifyAdmins, sendAdCard } from './services.js';
+import { AppError, adKeyboard, applyToCampaign, decide, moderationEnabled, notifyAdmins, sendAdCard, unmetRequirement } from './services.js';
 import { TelegramError, validateInitData } from './telegram.js';
 import { formatPhone, guessLang, isRegistered, json, normSearch, now, profileUrl } from './util.js';
 
@@ -44,7 +44,8 @@ function userOut(u) {
   };
 }
 
-function campaignOut(c, viewerId) {
+// viewer — blogerning to'liq profili berilsa, talablarga javob bermasligi sababi (unmet) ham qo'shiladi
+function campaignOut(c, viewerId, viewer) {
   const accepted = Number(c.accepted) || 0;
   const own = c.business_id === viewerId;
   return {
@@ -55,6 +56,8 @@ function campaignOut(c, viewerId) {
     platforms: String(c.platforms || '').split(',').filter(Boolean),
     format: c.format,
     minFollowers: c.min_followers,
+    minViews: Number(c.min_views) || 0,
+    unmet: viewer?.role === 'blogger' ? unmetRequirement(viewer, c) : undefined,
     days: c.days,
     slots: c.slots,
     city: c.city || '',
@@ -164,6 +167,7 @@ export function validateCampaign(b) {
   const description = text(b.description);
   const value = toInt(b.value);
   const minFollowers = b.minFollowers === '' || b.minFollowers == null ? 0 : toInt(b.minFollowers);
+  const minViews = b.minViews === '' || b.minViews == null ? 0 : toInt(b.minViews);
   const days = toInt(b.days);
   const slots = toInt(b.slots);
   const platforms = Array.isArray(b.platforms) ? [...new Set(b.platforms)] : [];
@@ -176,6 +180,7 @@ export function validateCampaign(b) {
   if (!platforms.length || !platforms.every(isPlatform)) errors.push('platforms');
   if (format.length < 2 || format.length > LIMITS.formatMax) errors.push('format');
   if (!between(minFollowers, 0, LIMITS.followersMax)) errors.push('minFollowers');
+  if (!between(minViews, 0, LIMITS.viewsMax)) errors.push('minViews');
   if (!between(days, 1, LIMITS.daysMax)) errors.push('days');
   if (!between(slots, 1, LIMITS.slotsMax)) errors.push('slots');
   if (!isCampaignRegion(region)) errors.push('region');
@@ -183,7 +188,7 @@ export function validateCampaign(b) {
   if (description.length > LIMITS.descriptionMax) errors.push('description');
 
   if (errors.length) throw new AppError('invalid', 400, { fields: errors });
-  return { title, category: b.category, value, platforms, format, minFollowers, days, slots, city, region, description };
+  return { title, category: b.category, value, platforms, format, minFollowers, minViews, days, slots, city, region, description };
 }
 
 function requireRole(user, role) {
@@ -300,11 +305,11 @@ async function route(ctx, user, method, path, url, request) {
         (c) =>
           !c.my_status &&
           c.accepted < c.slots &&
-          followersOk(user, c) &&
+          !unmetRequirement(user, c) &&
           (!user.region || !c.region || c.region === ALL_REGIONS || c.region === user.region)
       );
     }
-    return json({ campaigns: rows.map((c) => campaignOut(c, id)) });
+    return json({ campaigns: rows.map((c) => campaignOut(c, id, user)) });
   }
 
   // Yangi reklama e'loni (faqat biznes)
@@ -334,7 +339,7 @@ async function route(ctx, user, method, path, url, request) {
       const own = c && c.business_id === id;
       const hidden = !c || (!own && (c.moderation !== 'approved' || (c.status !== 'active' && !c.my_status)));
       if (hidden) throw new AppError('not_found', 404);
-      return json({ campaign: campaignOut(c, id) });
+      return json({ campaign: campaignOut(c, id, user) });
     }
 
     // E'lonni yopish yoki qayta ochish
