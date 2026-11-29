@@ -274,8 +274,10 @@ export const PLATFORM_HOSTS = {
   Telegram: ['t.me', 'telegram.me']
 };
 
-// max: null — yuqori chegara yo'q
+// max: null — yuqori chegara yo'q. '0-1000' — kichik blogerlar (2026-11-29 qo'shildi):
+// ilgari eng kichik tanlov '1000-5000' edi va 200 obunachili bloger ham shuni tanlardi.
 export const FOLLOWERS = [
+  { id: '0-1000', min: 0, max: 1000 },
   { id: '1000-5000', min: 1000, max: 5000 },
   { id: '5000-10000', min: 5000, max: 10000 },
   { id: '10000-50000', min: 10000, max: 50000 },

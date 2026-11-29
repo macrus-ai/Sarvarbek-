@@ -1,6 +1,6 @@
 // So'rov yuborish, so'rov bo'yicha qaror va moderatsiya: mini ilova ham, bot tugmalari ham shu funksiyalardan foydalanadi
 
-import { findFollowers } from './constants.js';
+import { findFollowers, findReach, findReelsReach } from './constants.js';
 import {
   closeBusinessCampaigns, closeCampaignByAdmin, decideApplication, enqueueAdBroadcast, getApplicationFull, getCampaign,
   getSetting, getUser, insertApplication, openAdsForBlogger, setApplicationNotify, setCampaignModeration, setModeration
@@ -44,10 +44,38 @@ export function decisionKeyboard(T, appId, ctx) {
   };
 }
 
-// Blogerning obunachilari e'lon talabiga yetadimi (oraliqning yuqori chegarasi bo'yicha)
+// Blogerning obunachilari e'lon talabiga yetadimi. Bloger oraliq tanlaydi ("1000-5000"), shuning uchun
+// oraliqning yuqori chegarasi talabdan katta bo'lsa — mos ("1000-5000" bloger "kamida 3000" e'loniga o'tadi,
+// "0-1000" bloger "kamida 1000" e'loniga o'tmaydi). Oraliq noma'lum (eski profil) bo'lsa — mos deb hisoblanadi.
+// db.js dagi adBroadcastTargets ham shu qoidaga amal qiladi.
 export function followersOk(blogger, campaign) {
   const range = findFollowers(blogger.followers);
-  return !(campaign.min_followers > 0 && range && range.max !== null && range.max < campaign.min_followers);
+  return !(campaign.min_followers > 0 && range && range.max !== null && range.max <= campaign.min_followers);
+}
+
+// Blogerning asosiy o'rtacha ko'rishlari oralig'i: Instagram — reels (yangi ustun, bo'lmasa eski "Reels va postlar"),
+// Telegram — post, YouTube va boshqalar — video (users.reach).
+export function viewsRange(blogger) {
+  if (blogger.platform === 'Instagram') return findReelsReach(blogger.reels_views || blogger.reels_reach);
+  return findReach(blogger.reach);
+}
+
+// Ko'rishlar talabi: qoida obunachilar bilan bir xil. Ko'rishlar kiritilmagan bo'lsa — mos emas
+// (biznes aynan ko'rish talab qilgan, tekshirib bo'lmaydigan blogerni o'tkazmaymiz).
+export function viewsOk(blogger, campaign) {
+  const min = Number(campaign.min_views) || 0;
+  if (min <= 0) return true;
+  const range = viewsRange(blogger);
+  return Boolean(range) && (range.max === null || range.max > min);
+}
+
+// Bloger e'lon talablariga javob bermasa — sababi (mini ilova so'rov tugmasi o'rniga ko'rsatadi), aks holda null
+export function unmetRequirement(blogger, campaign) {
+  if (!followersOk(blogger, campaign)) return { type: 'followers', min: campaign.min_followers };
+  if (!viewsOk(blogger, campaign)) {
+    return { type: viewsRange(blogger) ? 'views' : 'views_unknown', min: Number(campaign.min_views) || 0 };
+  }
+  return null;
 }
 
 // Bloger reklama e'loniga so'rov yuboradi; biznesga bot orqali xabar boradi
@@ -62,6 +90,9 @@ export async function applyToCampaign(ctx, blogger, campaignId, message) {
   if (c.accepted >= c.slots) throw new AppError('campaign_full', 409);
 
   if (!followersOk(blogger, c)) throw new AppError('followers_low', 409, { min: c.min_followers });
+  if (!viewsOk(blogger, c)) {
+    throw new AppError(viewsRange(blogger) ? 'views_low' : 'views_unknown', 409, { min: Number(c.min_views) || 0 });
+  }
 
   const row = await insertApplication(ctx.db, c.id, blogger.tg_id, message);
   if (!row) throw new AppError('already_applied', 409);

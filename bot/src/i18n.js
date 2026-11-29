@@ -24,9 +24,10 @@ const regionLine = (id, lang) => (regionLabel(id, lang) ? `📍 ${esc(regionLabe
 const audienceLine = (id, lang) =>
   regionLabel(id, lang) ? `📍 ${lang === 'ru' ? 'Аудитория' : 'Auditoriya'}: ${esc(regionLabel(id, lang))}` : '';
 
-export function followersLabel(id) {
+export function followersLabel(id, lang) {
   const f = findFollowers(id);
   if (!f) return id ?? '';
+  if (!f.min) return lang === 'ru' ? `до ${fmtNum(f.max)}` : `${fmtNum(f.max)} gacha`;
   return f.max ? `${fmtNum(f.min)} – ${fmtNum(f.max)}` : `${fmtNum(f.min)}+`;
 }
 
@@ -129,7 +130,7 @@ function profileLines(u, lang) {
     person,
     phone,
     profileLine(u.platform, u.profile),
-    `👥 ${followersLabel(u.followers)} ${ru ? 'подписчиков' : 'obunachi'}`,
+    `👥 ${followersLabel(u.followers, lang)} ${ru ? 'подписчиков' : 'obunachi'}`,
     ...viewsLines(u, lang, { all: true }),
     `🏷 ${esc(nicheLabel(u.niche, lang))}`,
     audienceLine(u.region, lang),
@@ -317,7 +318,8 @@ const uz = {
         `💰 Mahsulot qiymati: ${fmtNum(c.value)} so‘m`,
         `📝 ${esc(c.format)} · ${c.days} kun`,
         regionLine(c.region, 'uz'),
-        c.min_followers > 0 ? `👥 ${fmtNum(c.min_followers)}+ obunachi` : ''
+        c.min_followers > 0 ? `👥 ${fmtNum(c.min_followers)}+ obunachi` : '',
+        c.min_views > 0 ? `👁 Kamida ${fmtNum(c.min_views)} o‘rtacha ko‘rish` : ''
       ].filter(Boolean).join('\n'),
       '',
       'Batafsil ko‘rish va so‘rov yuborish uchun pastdagi tugmani bosing.'
@@ -685,7 +687,8 @@ const ru = {
         `💰 Стоимость продукта: ${fmtNum(c.value)} сум`,
         `📝 ${esc(c.format)} · дней: ${c.days}`,
         regionLine(c.region, 'ru'),
-        c.min_followers > 0 ? `👥 от ${fmtNum(c.min_followers)} подписчиков` : ''
+        c.min_followers > 0 ? `👥 от ${fmtNum(c.min_followers)} подписчиков` : '',
+        c.min_views > 0 ? `👁 От ${fmtNum(c.min_views)} просмотров в среднем` : ''
       ].filter(Boolean).join('\n'),
       '',
       'Нажмите кнопку ниже, чтобы посмотреть подробности и откликнуться.'
@@ -727,7 +730,7 @@ const ru = {
       ...[
         `👤 ${esc(a.blogger_name)}${a.stats_file_id ? ' · ✅ Подтверждён' : ''}`,
         profileLine(a.platform, a.profile),
-        `👥 ${followersLabel(a.followers)} подписчиков`,
+        `👥 ${followersLabel(a.followers, 'ru')} подписчиков`,
         ...viewsLines(a, 'ru'),
         `🏷 ${esc(nicheLabel(a.niche, 'ru'))}`,
         audienceLine(a.region, 'ru'),
@@ -839,7 +842,7 @@ const ru = {
     [
       `👤 ${esc(u.name)}`,
       profileLine(u.platform, u.profile),
-      `👥 ${followersLabel(u.followers)} подписчиков`,
+      `👥 ${followersLabel(u.followers, 'ru')} подписчиков`,
       ...viewsLines(u, 'ru'),
       `🏷 ${esc(nicheLabel(u.niche, 'ru'))}`,
       audienceLine(u.region, 'ru'),

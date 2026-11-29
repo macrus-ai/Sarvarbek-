@@ -44,6 +44,11 @@
       description: 'Tavsif',
       followersMin: (n) => `${fmt(n)}+ obunachi`,
       noRequirement: 'Talab yo‘q',
+      viewsMin: (n) => `${fmt(n)}+ o‘rtacha ko‘rish`,
+      notFit: 'Talabga mos emas',
+      unmet_followers: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} obunachi kerak. Profilingizdagi obunachilar soni bunga yetmaydi.`,
+      unmet_views: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak. Profilingizdagi ko‘rishlar bunga yetmaydi.`,
+      unmet_views_unknown: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak, profilingizda esa ko‘rishlar kiritilmagan. Botda “Ma’lumotlarni yangilash” orqali kiriting.`,
       days: (n) => `${n} kun`,
       slotsOf: (left, total) => `${left} / ${total}`,
       statusPending: 'Kutilmoqda',
@@ -89,6 +94,8 @@
       fFormatPh: 'Masalan, 1 Reels + 2 Stories',
       fMin: 'Kamida obunachi',
       fMinHint: '0 — talab yo‘q',
+      fMinViews: 'Kamida o‘rtacha ko‘rish',
+      fMinViewsHint: '0 — talab yo‘q. Instagram — reels, Telegram — post, YouTube — video ko‘rishlari',
       fDays: 'Muddat, kun',
       fSlots: 'Blogerlar soni',
       fCity: 'Tuman yoki manzil',
@@ -113,6 +120,7 @@
       e_platforms: 'Kamida bitta platformani tanlang',
       e_format: 'Formatni yozing',
       e_minFollowers: '0 dan 10 000 000 gacha',
+      e_minViews: '0 dan 100 000 000 gacha',
       e_days: '1 dan 90 gacha',
       e_slots: '1 dan 100 gacha',
       e_city: '40 belgidan oshmasin',
@@ -129,7 +137,7 @@
       sortValue: 'Qimmatroq',
       sortFollowers: 'Ko‘p obunachili',
       fitOnly: 'Faqat menga moslari',
-      fitHint: 'Obunachilar talabi, hudud va bo‘sh o‘rin bo‘yicha',
+      fitHint: 'Obunachi va ko‘rish talabi, hudud va bo‘sh o‘rin bo‘yicha',
       resetFilters: 'Filtrni tozalash',
       regionAskTitle: 'Auditoriyangiz qaysi hududda?',
       regionAskText: 'Obunachilaringizning asosiy qismi qayerda bo‘lsa, shuni tanlang. Bizneslar o‘z hududidagi auditoriyaga ega blogerlarni qidiradi.',
@@ -236,6 +244,8 @@
       err_already_applied: 'Bu e’longa allaqachon so‘rov yuborgansiz.',
       err_already_decided: 'Bu so‘rov bo‘yicha qaror allaqachon qabul qilingan.',
       err_followers_low: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} obunachi kerak.`,
+      err_views_low: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak.`,
+      err_views_unknown: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak. Avval profilingizga ko‘rishlarni kiriting.`,
       err_too_many_campaigns: (d) => `Bir vaqtda ${d.limit} tadan ortiq faol e’lon bo‘lmaydi. Eskisini yoping.`,
       err_image_invalid: 'Bu fayl rasm emas yoki buzilgan. JPG yoki PNG rasm tanlang.',
       err_image_too_large: (d) => `Rasm ${d.limitMb || 5} MB dan katta bo‘lmasin.`,
@@ -276,6 +286,11 @@
       description: 'Описание',
       followersMin: (n) => `от ${fmt(n)} подписчиков`,
       noRequirement: 'Без требований',
+      viewsMin: (n) => `от ${fmt(n)} просмотров в среднем`,
+      notFit: 'Не подходит по требованиям',
+      unmet_followers: (d) => `Для этого объявления нужно от ${fmt(d.min)} подписчиков. В вашем профиле меньше.`,
+      unmet_views: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем. В вашем профиле меньше.`,
+      unmet_views_unknown: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем, а в вашем профиле просмотры не указаны. Укажите их в боте через «Обновить данные».`,
       days: (n) => {
         const m10 = n % 10;
         const m100 = n % 100;
@@ -326,6 +341,8 @@
       fFormatPh: 'Например, 1 Reels + 2 Stories',
       fMin: 'Минимум подписчиков',
       fMinHint: '0 — без требований',
+      fMinViews: 'Минимум средних просмотров',
+      fMinViewsHint: '0 — без требований. Instagram — reels, Telegram — посты, YouTube — видео',
       fDays: 'Срок, дней',
       fSlots: 'Число блогеров',
       fCity: 'Район или адрес',
@@ -350,6 +367,7 @@
       e_platforms: 'Выберите хотя бы одну платформу',
       e_format: 'Укажите формат',
       e_minFollowers: 'От 0 до 10 000 000',
+      e_minViews: 'От 0 до 100 000 000',
       e_days: 'От 1 до 90',
       e_slots: 'От 1 до 100',
       e_city: 'Не больше 40 символов',
@@ -366,7 +384,7 @@
       sortValue: 'Дороже',
       sortFollowers: 'Больше подписчиков',
       fitOnly: 'Только подходящие мне',
-      fitHint: 'По подписчикам, региону и свободным местам',
+      fitHint: 'По подписчикам, просмотрам, региону и свободным местам',
       resetFilters: 'Сбросить фильтры',
       regionAskTitle: 'Где ваша аудитория?',
       regionAskText: 'Выберите регион, где большая часть ваших подписчиков. Бизнес ищет блогеров с аудиторией в своём регионе.',
@@ -473,6 +491,8 @@
       err_already_applied: 'Вы уже откликнулись на это объявление.',
       err_already_decided: 'По этому отклику решение уже принято.',
       err_followers_low: (d) => `Для этого объявления нужно от ${fmt(d.min)} подписчиков.`,
+      err_views_low: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем.`,
+      err_views_unknown: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем. Сначала укажите просмотры в профиле.`,
       err_too_many_campaigns: (d) => `Одновременно можно держать не больше ${d.limit} активных объявлений. Закройте старое.`,
       err_image_invalid: 'Файл не похож на изображение. Выберите фото JPG или PNG.',
       err_image_too_large: (d) => `Фото должно быть не больше ${d.limitMb || 5} МБ.`,
@@ -1161,7 +1181,7 @@
     const rows = [
       ...(c.region ? [[t('region'), regionName(c.region)]] : []),
       [t('format'), c.format],
-      [t('requirement'), c.minFollowers > 0 ? t('followersMin', c.minFollowers) : t('noRequirement')],
+      [t('requirement'), [c.minFollowers > 0 ? t('followersMin', c.minFollowers) : '', c.minViews > 0 ? t('viewsMin', c.minViews) : ''].filter(Boolean).join(' · ') || t('noRequirement')],
       [t('deadline'), t('days', c.days)],
       [t('slots'), t('slotsOf', c.left, c.slots)],
       [t('platforms'), c.platforms.join(', ')]
@@ -1171,7 +1191,12 @@
     else if (c.myStatus) top = statusPill(c.myStatus);
     else if (c.left <= 0) top = `<span class="pill pill-muted">${esc(t('full'))}</span>`;
 
-    const canApply = state.role === 'blogger' && !c.myStatus && c.status === 'active' && c.left > 0;
+    const canApply = state.role === 'blogger' && !c.myStatus && c.status === 'active' && c.left > 0 && !c.unmet;
+    // Bloger talablarga javob bermasa — sababi (so'rov maydoni o'rniga)
+    const unmetNote =
+      state.role === 'blogger' && c.unmet && !c.myStatus && c.status === 'active' && c.left > 0
+        ? `<div class="notice notice-warn">${esc(t(`unmet_${c.unmet.type}`, c.unmet))}</div>`
+        : '';
     const applyField = canApply
       ? `<div class="field">
           <label for="apply-msg">${esc(t('messageLabel'))}<span class="opt">${esc(t('optional'))}</span></label>
@@ -1197,7 +1222,7 @@
       <div class="value-box"><span>${esc(t('value'))}</span><strong>${money(c.value)}</strong></div>
       <dl class="card meta">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${c.description ? `<section class="card"><h2 class="card-title">${esc(t('description'))}</h2><p class="pre">${esc(c.description)}</p></section>` : ''}
-      ${ownStats}${status}${applyField}
+      ${ownStats}${status}${unmetNote}${applyField}
     </article>`;
   }
 
@@ -1216,6 +1241,7 @@
     if (state.role !== 'blogger') return '';
     if (c.myStatus) return `<button type="button" class="btn btn-secondary" disabled>${icon('check')}<span>${esc(t('applied'))}</span></button>`;
     if (c.status !== 'active' || c.left <= 0) return `<button type="button" class="btn btn-quiet" disabled>${esc(t('unavailable'))}</button>`;
+    if (c.unmet) return `<button type="button" class="btn btn-quiet" disabled>${esc(t('notFit'))}</button>`;
     return `<button type="button" class="btn btn-primary" data-act="apply">${esc(t('apply'))}</button>`;
   }
 
@@ -1255,6 +1281,7 @@
           ${field('slots', lbl('nc-slots', t('fSlots')), `<input id="nc-slots" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.slots)}">`)}
         </div>
         ${field('minFollowers', lbl('nc-min', t('fMin')), `<input id="nc-min" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.minFollowers)}">`, `<span class="hint">${esc(t('fMinHint'))}</span>`)}
+        ${field('minViews', lbl('nc-minv', t('fMinViews')), `<input id="nc-minv" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.minViews)}">`, `<span class="hint">${esc(t('fMinViewsHint'))}</span>`)}
         ${field('city', lbl('nc-city', t('fCity'), true), `<input id="nc-city" class="control" maxlength="40" placeholder="${esc(t('fCityPh'))}" value="${esc(f.city)}">`)}
         ${field('description', lbl('nc-desc', t('fDesc'), true), `<textarea id="nc-desc" class="control" maxlength="600" placeholder="${esc(t('fDescPh'))}">${esc(f.description)}</textarea>`)}
       </form>`;
@@ -1432,7 +1459,7 @@
     state.scroll[state.tab] = window.scrollY;
     state.view = { name: 'new' };
     state.form = state.form || {
-      title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '0', days: '7', slots: '3', city: '', description: '',
+      title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '0', minViews: '0', days: '7', slots: '3', city: '', description: '',
       // Hudud: oxirgi e'londagidek (ko'pincha biznes bir joyda ishlaydi)
       region: state.data.myCampaigns?.[0]?.region || ''
     };
@@ -1450,6 +1477,7 @@
       value: val('nc-value'),
       format: val('nc-format').trim(),
       minFollowers: val('nc-min'),
+      minViews: val('nc-minv'),
       days: val('nc-days'),
       slots: val('nc-slots'),
       city: val('nc-city').trim(),
@@ -1473,6 +1501,8 @@
     if (f.format.length < 2 || f.format.length > 80) errors.format = true;
     const min = f.minFollowers === '' ? 0 : digits(f.minFollowers);
     if (!inRange(min, 0, 10000000)) errors.minFollowers = true;
+    const minViews = f.minViews === '' || f.minViews == null ? 0 : digits(f.minViews);
+    if (!inRange(minViews, 0, 100000000)) errors.minViews = true;
     if (!inRange(digits(f.days), 1, 90)) errors.days = true;
     if (!inRange(digits(f.slots), 1, 100)) errors.slots = true;
     if (f.city.length > 40) errors.city = true;
@@ -1512,6 +1542,7 @@
           platforms: f.platforms,
           format: f.format,
           minFollowers: f.minFollowers === '' ? 0 : digits(f.minFollowers),
+          minViews: f.minViews === '' || f.minViews == null ? 0 : digits(f.minViews),
           days: digits(f.days),
           slots: digits(f.slots),
           city: f.city,
