@@ -81,9 +81,12 @@ test('mini ilova: mos kelmagan e’londa sababi (unmet) ko‘rinadi, "menga mosl
   const open = (await createCampaign(env, business, { title: 'Hammaga', minFollowers: 0 })).data.campaign.id;
 
   const detail = await api(env, low, `/api/campaigns/${strict}`);
-  assert.deepEqual(detail.data.campaign.unmet, { type: 'views', min: 3000 });
+  assert.equal(detail.data.campaign.unmet.length, 1);
+  assert.equal(detail.data.campaign.unmet[0].type, 'views');
+  assert.equal(detail.data.campaign.unmet[0].min, 3000);
+  assert.match(detail.data.campaign.unmet[0].have, /1\s000 gacha/);
   const fine = await api(env, low, `/api/campaigns/${open}`);
-  assert.equal(fine.data.campaign.unmet, null);
+  assert.deepEqual(fine.data.campaign.unmet, []);
 
   const fit = await api(env, low, '/api/campaigns?fit=1');
   assert.deepEqual(fit.data.campaigns.map((c) => c.id), [open]);
@@ -133,3 +136,47 @@ test('ko‘rish talabi chegaradan tashqari bo‘lsa e’lon qabul qilinmaydi', a
   assert.ok(res.data.fields.includes('minViews'));
 });
 
+
+test('hudud talabi: boshqa hudud blogeri so‘rov yubora olmaydi, e’lon esa unga ko‘rinadi va sababi yoziladi', async () => {
+  await registerBusiness(env, business);
+  const tashkent = tgUser(231);
+  const samarkand = tgUser(232);
+  await registerBlogger(env, tashkent, { region: 'tashkent_city' });
+  await registerBlogger(env, samarkand, { region: 'samarkand' });
+  const local = (await createCampaign(env, business, { minFollowers: 0, region: 'tashkent_city' })).data.campaign.id;
+  const national = (await createCampaign(env, business, { title: 'Hammaga', minFollowers: 0, region: 'all' })).data.campaign.id;
+
+  // E'lon ro'yxatda ko'rinadi (filtrsiz), lekin "mos emas" sababi bilan
+  const list = await api(env, samarkand, '/api/campaigns');
+  const card = list.data.campaigns.find((c) => c.id === local);
+  assert.ok(card, 'boshqa hududdagi e’lon ham ko‘rinadi');
+  assert.deepEqual(card.unmet, [{ type: 'region', need: 'Toshkent shahri', have: 'Samarqand' }]);
+
+  const res = await apply(samarkand, local);
+  assert.equal(res.status, 409);
+  assert.equal(res.data.error, 'region_mismatch');
+  assert.equal((await apply(samarkand, national)).status, 201);
+  assert.equal((await apply(tashkent, local)).status, 201);
+});
+
+test('bir nechta talab bajarilmasa — hammasi ro‘yxatda, har biri bilan', async () => {
+  await registerBusiness(env, business);
+  const small = tgUser(241);
+  await registerBlogger(env, small, { followers: '0-1000', reels: '0-1000', region: 'samarkand' });
+  const id = (await createCampaign(env, business, { minFollowers: 5000, minViews: 3000, region: 'tashkent_city' })).data.campaign.id;
+  const { data } = await api(env, small, `/api/campaigns/${id}`);
+  assert.deepEqual(data.campaign.unmet.map((u) => u.type), ['followers', 'views', 'region']);
+  assert.match(data.campaign.unmet[0].have, /1\s000 gacha/);
+});
+
+test('talab qo‘yilmagan e’longa har qanday bloger so‘rov yubora oladi', async () => {
+  await registerBusiness(env, business);
+  const small = tgUser(251);
+  await registerBlogger(env, small, { followers: '0-1000', reels: '0-1000', region: 'khorezm' });
+  const id = (await createCampaign(env, business, { minFollowers: '', minViews: '', region: 'all' })).data.campaign.id;
+  const { data } = await api(env, small, `/api/campaigns/${id}`);
+  assert.equal(data.campaign.minFollowers, 0);
+  assert.equal(data.campaign.minViews, 0);
+  assert.deepEqual(data.campaign.unmet, []);
+  assert.equal((await apply(small, id)).status, 201);
+});

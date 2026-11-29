@@ -46,9 +46,30 @@
       noRequirement: 'Talab yo‘q',
       viewsMin: (n) => `${fmt(n)}+ o‘rtacha ko‘rish`,
       notFit: 'Talabga mos emas',
-      unmet_followers: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} obunachi kerak. Profilingizdagi obunachilar soni bunga yetmaydi.`,
-      unmet_views: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak. Profilingizdagi ko‘rishlar bunga yetmaydi.`,
-      unmet_views_unknown: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak, profilingizda esa ko‘rishlar kiritilmagan. Botda “Ma’lumotlarni yangilash” orqali kiriting.`,
+      unmetTitle: 'Nega so‘rov yubora olmaysiz',
+      unmetFix: 'Nima qilish kerak:',
+      // Har bir talab: why — sabab (e'lon talabi va blogerda qancha), fix — so'rov yuborish uchun nima qilish kerak
+      unmet_followers: (d) => ({
+        why: `Kamida ${fmt(d.min)} obunachi kerak. Profilingizda: ${d.have}.`,
+        fix: `Obunachilaringiz ${fmt(d.min)} dan oshganda botda “Ma’lumotlarni yangilash” tugmasi orqali obunachilar sonini yangilang. Shundan keyin so‘rov yubora olasiz.`
+      }),
+      unmet_views: (d) => ({
+        why: `Kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak. Profilingizda: ${d.have}.`,
+        fix: `O‘rtacha ko‘rishlaringiz ${fmt(d.min)} dan oshganda botda “Ma’lumotlarni yangilash” tugmasi orqali ko‘rishlarni yangilang. Shundan keyin so‘rov yubora olasiz.`
+      }),
+      unmet_views_unknown: (d) => ({
+        why: `Kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak, profilingizda esa ko‘rishlar kiritilmagan.`,
+        fix: 'Botda “Ma’lumotlarni yangilash” tugmasi orqali o‘rtacha ko‘rishlaringizni kiriting.'
+      }),
+      unmet_region: (d) => ({
+        why: `E’lon faqat ${d.need} auditoriyasi uchun. Sizning auditoriyangiz: ${d.have}.`,
+        fix: `Obunachilaringizning asosiy qismi ${d.need} hududida bo‘lsa, botda “Ma’lumotlarni yangilash” orqali hududni o‘zgartiring. Aks holda ${d.have} yoki butun O‘zbekiston uchun e’lonlarni tanlang.`
+      }),
+      unmet_region_unknown: (d) => ({
+        why: `E’lon faqat ${d.need} auditoriyasi uchun, profilingizda esa hudud kiritilmagan.`,
+        fix: 'E’lonlar ro‘yxatining tepasida auditoriyangiz hududini tanlang.'
+      }),
+      err_region_mismatch: (d) => `Bu e’lon faqat ${d.region} auditoriyasi uchun.`,
       days: (n) => `${n} kun`,
       slotsOf: (left, total) => `${left} / ${total}`,
       statusPending: 'Kutilmoqda',
@@ -93,9 +114,10 @@
       fFormat: 'Reklama formati',
       fFormatPh: 'Masalan, 1 Reels + 2 Stories',
       fMin: 'Kamida obunachi',
-      fMinHint: '0 — talab yo‘q',
+      fMinHint: 'Bo‘sh qoldirsangiz — shart yo‘q. Kamroq obunachili blogerlar so‘rov yubora olmaydi',
       fMinViews: 'Kamida o‘rtacha ko‘rish',
-      fMinViewsHint: '0 — talab yo‘q. Instagram — reels, Telegram — post, YouTube — video ko‘rishlari',
+      fMinViewsHint: 'Bo‘sh qoldirsangiz — shart yo‘q. Instagram — reels, Telegram — post, YouTube — video ko‘rishlari',
+      fNoReq: 'Shart yo‘q',
       fDays: 'Muddat, kun',
       fSlots: 'Blogerlar soni',
       fCity: 'Tuman yoki manzil',
@@ -288,9 +310,29 @@
       noRequirement: 'Без требований',
       viewsMin: (n) => `от ${fmt(n)} просмотров в среднем`,
       notFit: 'Не подходит по требованиям',
-      unmet_followers: (d) => `Для этого объявления нужно от ${fmt(d.min)} подписчиков. В вашем профиле меньше.`,
-      unmet_views: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем. В вашем профиле меньше.`,
-      unmet_views_unknown: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем, а в вашем профиле просмотры не указаны. Укажите их в боте через «Обновить данные».`,
+      unmetTitle: 'Почему нельзя откликнуться',
+      unmetFix: 'Что сделать:',
+      unmet_followers: (d) => ({
+        why: `Нужно от ${fmt(d.min)} подписчиков. В вашем профиле: ${d.have}.`,
+        fix: `Когда подписчиков станет больше ${fmt(d.min)}, обновите их число в боте кнопкой «Обновить данные». После этого сможете откликнуться.`
+      }),
+      unmet_views: (d) => ({
+        why: `Нужно от ${fmt(d.min)} просмотров в среднем. В вашем профиле: ${d.have}.`,
+        fix: `Когда средние просмотры станут больше ${fmt(d.min)}, обновите их в боте кнопкой «Обновить данные». После этого сможете откликнуться.`
+      }),
+      unmet_views_unknown: (d) => ({
+        why: `Нужно от ${fmt(d.min)} просмотров в среднем, а в вашем профиле просмотры не указаны.`,
+        fix: 'Укажите средние просмотры в боте кнопкой «Обновить данные».'
+      }),
+      unmet_region: (d) => ({
+        why: `Объявление только для аудитории: ${d.need}. Ваша аудитория: ${d.have}.`,
+        fix: `Если большая часть ваших подписчиков — ${d.need}, измените регион в боте кнопкой «Обновить данные». Иначе выбирайте объявления для региона ${d.have} или всего Узбекистана.`
+      }),
+      unmet_region_unknown: (d) => ({
+        why: `Объявление только для аудитории: ${d.need}, а в вашем профиле регион не указан.`,
+        fix: 'Выберите регион аудитории вверху списка объявлений.'
+      }),
+      err_region_mismatch: (d) => `Это объявление только для аудитории: ${d.region}.`,
       days: (n) => {
         const m10 = n % 10;
         const m100 = n % 100;
@@ -340,9 +382,10 @@
       fFormat: 'Формат рекламы',
       fFormatPh: 'Например, 1 Reels + 2 Stories',
       fMin: 'Минимум подписчиков',
-      fMinHint: '0 — без требований',
+      fMinHint: 'Оставьте пустым — без требований. Блогеры с меньшим числом подписчиков не смогут откликнуться',
       fMinViews: 'Минимум средних просмотров',
-      fMinViewsHint: '0 — без требований. Instagram — reels, Telegram — посты, YouTube — видео',
+      fMinViewsHint: 'Оставьте пустым — без требований. Instagram — reels, Telegram — посты, YouTube — видео',
+      fNoReq: 'Без требований',
       fDays: 'Срок, дней',
       fSlots: 'Число блогеров',
       fCity: 'Район или адрес',
@@ -674,13 +717,15 @@
   function saveFilters() {
     const { category, platform, region, sort, fit } = state.filters;
     try {
-      localStorage.setItem(FILTERS_KEY, JSON.stringify({ category, platform, region, sort, fit }));
+      localStorage.setItem(FILTERS_KEY, JSON.stringify({ v: 2, category, platform, region, sort, fit }));
     } catch {
       /* xotira yopiq bo'lsa ham ilova ishlaydi */
     }
   }
 
-  // Saqlangan filtrlar, bo'lmasa blogerning o'z hududi
+  // Saqlangan filtrlar. Standart holatda hamma e'lonlar ko'rinadi (hudud filtri yo'q): mos kelmaganlari
+  // "Talabga mos emas" belgisi bilan chiqadi. v: 2 dan oldin saqlangan hudud e'tiborga olinmaydi
+  // (ilgari standart hudud blogerning o'z hududi edi).
   function restoreFilters() {
     let saved = null;
     try {
@@ -693,11 +738,9 @@
     if (saved && typeof saved === 'object') {
       if (known(state.meta.sectors, saved.category)) f.category = saved.category || '';
       if (known(state.meta.platforms, saved.platform)) f.platform = saved.platform || '';
-      if (known(state.meta.regions, saved.region)) f.region = saved.region || '';
+      if (saved.v === 2 && known(state.meta.regions, saved.region)) f.region = saved.region || '';
       f.sort = saved.sort === 'value' ? 'value' : 'new';
       f.fit = saved.fit === true;
-    } else {
-      f.region = state.user?.region || '';
     }
   }
 
@@ -911,6 +954,7 @@
     let status = `<span class="slots">${esc(t('slotsLeft', c.left))}</span>`;
     if (c.myStatus) status = statusPill(c.myStatus);
     else if (c.left <= 0) status = `<span class="pill pill-muted">${esc(t('full'))}</span>`;
+    else if (c.unmet?.length) status = `<span class="pill pill-muted">${esc(t('notFit'))}</span>`;
     const where = [c.businessName, regionName(c.region), c.city].filter(Boolean).join(' · ');
     return `<a class="card card-link" href="?c=${c.id}" data-act="open" data-id="${c.id}">
       ${cardImage(c)}
@@ -1191,11 +1235,19 @@
     else if (c.myStatus) top = statusPill(c.myStatus);
     else if (c.left <= 0) top = `<span class="pill pill-muted">${esc(t('full'))}</span>`;
 
-    const canApply = state.role === 'blogger' && !c.myStatus && c.status === 'active' && c.left > 0 && !c.unmet;
+    const canApply = state.role === 'blogger' && !c.myStatus && c.status === 'active' && c.left > 0 && !c.unmet?.length;
     // Bloger talablarga javob bermasa — sababi (so'rov maydoni o'rniga)
     const unmetNote =
-      state.role === 'blogger' && c.unmet && !c.myStatus && c.status === 'active' && c.left > 0
-        ? `<div class="notice notice-warn">${esc(t(`unmet_${c.unmet.type}`, c.unmet))}</div>`
+      state.role === 'blogger' && c.unmet?.length && !c.myStatus && c.status === 'active' && c.left > 0
+        ? `<section class="card unmet-box">
+            <h2 class="card-title">${esc(t('unmetTitle'))}</h2>
+            ${c.unmet
+              .map((u) => {
+                const { why, fix } = t(`unmet_${u.type}`, u);
+                return `<div class="unmet-item"><p class="unmet-why">${esc(why)}</p><p class="unmet-fix"><strong>${esc(t('unmetFix'))}</strong> ${esc(fix)}</p></div>`;
+              })
+              .join('')}
+          </section>`
         : '';
     const applyField = canApply
       ? `<div class="field">
@@ -1241,7 +1293,7 @@
     if (state.role !== 'blogger') return '';
     if (c.myStatus) return `<button type="button" class="btn btn-secondary" disabled>${icon('check')}<span>${esc(t('applied'))}</span></button>`;
     if (c.status !== 'active' || c.left <= 0) return `<button type="button" class="btn btn-quiet" disabled>${esc(t('unavailable'))}</button>`;
-    if (c.unmet) return `<button type="button" class="btn btn-quiet" disabled>${esc(t('notFit'))}</button>`;
+    if (c.unmet?.length) return `<button type="button" class="btn btn-quiet" disabled>${esc(t('notFit'))}</button>`;
     return `<button type="button" class="btn btn-primary" data-act="apply">${esc(t('apply'))}</button>`;
   }
 
@@ -1280,8 +1332,8 @@
           ${field('days', lbl('nc-days', t('fDays')), `<input id="nc-days" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.days)}">`)}
           ${field('slots', lbl('nc-slots', t('fSlots')), `<input id="nc-slots" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.slots)}">`)}
         </div>
-        ${field('minFollowers', lbl('nc-min', t('fMin')), `<input id="nc-min" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.minFollowers)}">`, `<span class="hint">${esc(t('fMinHint'))}</span>`)}
-        ${field('minViews', lbl('nc-minv', t('fMinViews')), `<input id="nc-minv" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.minViews)}">`, `<span class="hint">${esc(t('fMinViewsHint'))}</span>`)}
+        ${field('minFollowers', lbl('nc-min', t('fMin'), true), `<input id="nc-min" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minFollowers)}">`, `<span class="hint">${esc(t('fMinHint'))}</span>`)}
+        ${field('minViews', lbl('nc-minv', t('fMinViews'), true), `<input id="nc-minv" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minViews)}">`, `<span class="hint">${esc(t('fMinViewsHint'))}</span>`)}
         ${field('city', lbl('nc-city', t('fCity'), true), `<input id="nc-city" class="control" maxlength="40" placeholder="${esc(t('fCityPh'))}" value="${esc(f.city)}">`)}
         ${field('description', lbl('nc-desc', t('fDesc'), true), `<textarea id="nc-desc" class="control" maxlength="600" placeholder="${esc(t('fDescPh'))}">${esc(f.description)}</textarea>`)}
       </form>`;
@@ -1459,7 +1511,7 @@
     state.scroll[state.tab] = window.scrollY;
     state.view = { name: 'new' };
     state.form = state.form || {
-      title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '0', minViews: '0', days: '7', slots: '3', city: '', description: '',
+      title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '', minViews: '', days: '7', slots: '3', city: '', description: '',
       // Hudud: oxirgi e'londagidek (ko'pincha biznes bir joyda ishlaydi)
       region: state.data.myCampaigns?.[0]?.region || ''
     };

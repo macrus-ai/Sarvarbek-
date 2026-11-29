@@ -11,7 +11,7 @@ import {
 import { tr } from './i18n.js';
 import { imageOut, newImageKey, pickSizes, sniffImage, statsImageUrl } from './images.js';
 import { decideResultBy, resultOut, reviewResult, submitResult, validateReview } from './results.js';
-import { AppError, adKeyboard, applyToCampaign, decide, moderationEnabled, notifyAdmins, sendAdCard, unmetRequirement } from './services.js';
+import { AppError, adKeyboard, applyToCampaign, decide, moderationEnabled, notifyAdmins, sendAdCard, unmetRequirements } from './services.js';
 import { TelegramError, validateInitData } from './telegram.js';
 import { formatPhone, guessLang, isRegistered, json, normSearch, now, profileUrl } from './util.js';
 
@@ -44,7 +44,7 @@ function userOut(u) {
   };
 }
 
-// viewer — blogerning to'liq profili berilsa, talablarga javob bermasligi sababi (unmet) ham qo'shiladi
+// viewer — blogerning to'liq profili berilsa, u javob bermagan talablar ro'yxati (unmet) ham qo'shiladi
 function campaignOut(c, viewerId, viewer) {
   const accepted = Number(c.accepted) || 0;
   const own = c.business_id === viewerId;
@@ -57,7 +57,7 @@ function campaignOut(c, viewerId, viewer) {
     format: c.format,
     minFollowers: c.min_followers,
     minViews: Number(c.min_views) || 0,
-    unmet: viewer?.role === 'blogger' ? unmetRequirement(viewer, c) : undefined,
+    unmet: viewer?.role === 'blogger' ? unmetRequirements(viewer, c) : undefined,
     days: c.days,
     slots: c.slots,
     city: c.city || '',
@@ -305,8 +305,7 @@ async function route(ctx, user, method, path, url, request) {
         (c) =>
           !c.my_status &&
           c.accepted < c.slots &&
-          !unmetRequirement(user, c) &&
-          (!user.region || !c.region || c.region === ALL_REGIONS || c.region === user.region)
+          !unmetRequirements(user, c).length
       );
     }
     return json({ campaigns: rows.map((c) => campaignOut(c, id, user)) });
