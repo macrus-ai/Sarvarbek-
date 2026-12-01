@@ -89,6 +89,11 @@ export const normSearch = (s) => String(s ?? '').toLowerCase().replace(/[‘’'
 
 export const guessLang = (code) => (String(code || '').toLowerCase().startsWith('ru') ? 'ru' : 'uz');
 
+// Jamoa kiritgan bizneslarning ichki id'lari (managed.js): [2^50, 2^51). Haqiqiy Telegram ID'lari
+// bundan ancha kichik, guruhlarniki manfiy: bunday id hech qachon chat emas, unga xabar yuborilmaydi.
+export const MANAGED_BASE = 2 ** 50;
+export const isManagedId = (id) => Number.isSafeInteger(id) && id >= MANAGED_BASE;
+
 export function isRegistered(user) {
   return Boolean(user && user.role && user.reg_step === 'done' && user.registered_at);
 }

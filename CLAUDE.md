@@ -46,6 +46,7 @@ Birinchi chatning tarixi (nima so‘ralgan, nima qilingan, raqobatchilar tahlili
 - Moderatsiya kartalari Telegram guruhlariga keladi. Guruhlar `/ulash`, `/ulash bloger`, `/ulash biznes`, `/ulash elon` bilan ulanadi. Guruh bo‘lmasa, kartalar `ADMIN_IDS` ga shaxsan keladi.
 - Blogerning Telegrami va telefoni biznesga faqat so‘rov qabul qilingandan keyin ko‘rinadi. Undan oldin profil havolasi va statistika ko‘rinadi.
 - Biznesda "Ma’lumotlarni yangilash" yo‘q. "Biznesni o‘chirish" botning bosh xabarida emas (tasodifan bosilmasin), faqat mini ilovada "E’lonlarim" sahifasining eng pastida kichik havola: hamma narsa o‘chadi, keyin qayta ro‘yxatdan o‘tiladi.
+- Jamoa kiritgan biznes (`src/managed.js`): Telegrami yo‘q, `tg_id` o‘rnida 2^50 dan katta ichki id. Biznesga xabar yuboradigan yangi kod yozilsa, avval `isManagedId` tekshirilsin (xabar jamoaga boradi).
 - Admin panel: botga `/admin` yuboriladi. Bir martalik havola 10 daqiqa amal qiladi, sessiya 30 kun.
 
 ## Test va tekshiruv

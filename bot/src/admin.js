@@ -3,14 +3,21 @@
 //   - GET /admin/login?t=... — havola ochilganda brauzerga sessiya cookie'si beriladi (30 kun);
 //   - /api/admin/* — panel API'si (faqat ADMIN_IDS dagilar uchun).
 
-import { validateCampaign } from './api.js';
+import { readImage, uploadImage, validateCampaign } from './api.js';
 import { ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS } from './constants.js';
-import { closeCampaignByAdmin, deleteUserData, getSetting, getStats, getUser, setSetting, updateCampaignByAdmin } from './db.js';
+import {
+  closeCampaignByAdmin, countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, getSetting, getStats, getUser,
+  setCampaignImage, setSetting, updateCampaignByAdmin
+} from './db.js';
 import { catLabel, followersLabel, nicheLabel, regionLabel, tr, viewsFacts } from './i18n.js';
-import { imageOut, statsImageUrl } from './images.js';
-import { AppError, MOD_CHAT_KEYS, moderate, moderateCampaign } from './services.js';
+import { forgetImage, imageOut, statsImageUrl } from './images.js';
+import {
+  createClaim, createManagedBusiness, decideForManaged, decideResultForManaged, getManaged, updateManagedBusiness
+} from './managed.js';
+import { resultOut, validateReview } from './results.js';
+import { AppError, MOD_CHAT_KEYS, moderate, moderateCampaign, sendAdCard } from './services.js';
 import { sha256Hex } from './telegram.js';
-import { formatPhone, isAdmin, json, now, profileUrl } from './util.js';
+import { MANAGED_BASE, formatPhone, isAdmin, isApproved, isManagedId, json, now, profileUrl } from './util.js';
 
 const LOGIN_TTL = 10 * 60;
 const SESSION_TTL = 30 * 24 * 3600;
@@ -132,6 +139,9 @@ function userOut(u) {
   const business = u.role === 'business';
   return {
     id: u.tg_id,
+    // Jamoa kiritgan va boshqaradigan biznes (managed.js)
+    managed: isManagedId(u.tg_id),
+    raw: business ? { category: u.category } : null,
     name: u.name || u.first_name || '',
     username: u.username || null,
     phone: u.phone ? formatPhone(u.phone) : null,
@@ -162,6 +172,7 @@ function campaignOut(c) {
   return {
     id: c.id,
     title: c.title,
+    managed: isManagedId(c.business_id),
     business: { id: c.business_id, company: c.business_name || '', contact: c.business_contact || '' },
     category: catLabel(c.category, UZ),
     region: c.region ? regionLabel(c.region, UZ) : null,
@@ -192,6 +203,8 @@ function applicationOut(a) {
     status: a.status,
     message: a.message || '',
     createdAt: a.created_at,
+    managed: isManagedId(a.business_id),
+    result: resultOut(a),
     campaign: { id: a.campaign_id, title: a.title },
     business: { id: a.business_id, company: a.company || '' },
     blogger: {
@@ -221,7 +234,8 @@ async function listUsers(db, url) {
   const q = (url.searchParams.get('q') || '').trim();
   if (status === 'incomplete') where.push("(reg_step IS NULL OR reg_step != 'done')");
   else where.push("reg_step = 'done'");
-  if (role === 'blogger' || role === 'business') add('role = ?', role);
+  if (role === 'managed') add('tg_id >= ?', MANAGED_BASE);
+  else if (role === 'blogger' || role === 'business') add('role = ?', role);
   if (['pending', 'approved', 'rejected'].includes(status)) add('moderation = ?', status);
   if (q) {
     // Ism, kompaniya, username, profil; telefon — faqat raqamlari bo'yicha; Telegram ID — aniq
@@ -300,6 +314,11 @@ async function listApplications(db, url, { bloggerId = null, campaignId = null }
     args.push(status);
     where.push(`a.status = ?${args.length}`);
   }
+  // Jamoa javob berishi kerak: jamoa boshqaradigan bizneslarning kutayotgan so'rov va natijalari
+  if (status === 'team') {
+    args.push(MANAGED_BASE);
+    where.push(`c.business_id >= ?${args.length} AND (a.status = 'pending' OR a.result_status = 'submitted')`);
+  }
   if (bloggerId) {
     args.push(bloggerId);
     where.push(`a.blogger_id = ?${args.length}`);
@@ -310,10 +329,11 @@ async function listApplications(db, url, { bloggerId = null, campaignId = null }
   }
   const whereSql = where.join(' AND ');
   const pageNo = url ? pageOf(url) : 1;
-  const total = (await db.prepare(`SELECT COUNT(*) AS n FROM applications a WHERE ${whereSql}`).bind(...args).first()).n;
+  const total = (await db.prepare(`SELECT COUNT(*) AS n FROM applications a JOIN campaigns c ON c.id = a.campaign_id WHERE ${whereSql}`).bind(...args).first()).n;
   const { results } = await db
     .prepare(
       `SELECT a.id, a.status, a.message, a.created_at, a.campaign_id, a.blogger_id,
+         a.result_status, a.post_url, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
          c.title, c.business_id, b.company,
          g.name AS blogger_name, g.platform, g.profile, g.followers
        FROM applications a
@@ -340,6 +360,7 @@ function userExportOut(u) {
   const views = business ? {} : Object.fromEntries(viewsFacts(u, UZ).map((f) => [f.key, f.value || '']));
   return {
     id: u.tg_id,
+    managed: isManagedId(u.tg_id),
     role: u.role,
     name: u.name || u.first_name || '',
     username: u.username || '',
@@ -465,9 +486,11 @@ async function dashboardStats(db) {
          (SELECT COUNT(*) FROM campaigns WHERE created_at >= ?1) AS new_ads,
          (SELECT COUNT(*) FROM applications WHERE created_at >= ?1) AS new_applications,
          (SELECT COUNT(*) FROM applications WHERE status = 'pending') AS waiting_applications,
+         (SELECT COUNT(*) FROM applications a JOIN campaigns c ON c.id = a.campaign_id
+            WHERE c.business_id >= ?2 AND (a.status = 'pending' OR a.result_status = 'submitted')) AS team_applications,
          (SELECT COUNT(*) FROM users WHERE reg_step IS NOT NULL AND reg_step != 'done') AS incomplete`
     )
-    .bind(week)
+    .bind(week, MANAGED_BASE)
     .first();
   // Grafik uchun so'nggi 14 kun (Toshkent vaqti, UTC+5): har kuni yangi foydalanuvchi va so'rovlar
   const TZ = 5 * 3600;
@@ -498,6 +521,7 @@ async function dashboardStats(db) {
     applications: base.applications,
     accepted: base.accepted,
     waitingApplications: extra.waiting_applications,
+    teamApplications: extra.team_applications,
     incomplete: extra.incomplete,
     week: { users: extra.new_users, ads: extra.new_ads, applications: extra.new_applications },
     daily
@@ -580,6 +604,66 @@ async function route(ctx, admin, method, path, url, request) {
     return json(await exportPage(db, m[1], pageOf(url)));
   }
 
+  // Jamoa biznes kiritadi (managed.js): keyin uning nomidan e'lon qo'yadi va so'rovlarga javob beradi
+  if (method === 'POST' && path === '/api/admin/businesses') {
+    return json({ id: await createManagedBusiness(ctx, admin.id, await readJson(request)) }, 201);
+  }
+  if (method === 'PATCH' && (m = path.match(/^\/api\/admin\/businesses\/(\d+)$/))) {
+    await updateManagedBusiness(ctx, Number(m[1]), await readJson(request));
+    return json({ ok: true });
+  }
+  // Biznesga topshirish havolasi (bir martalik)
+  if (method === 'POST' && (m = path.match(/^\/api\/admin\/businesses\/(\d+)\/claim$/))) {
+    const bot = await getBotUsername(ctx);
+    if (!bot) throw new AppError('server', 502);
+    const { token, expiresAt } = await createClaim(ctx, admin.id, Number(m[1]));
+    return json({ link: `https://t.me/${bot}?start=claim-${token}`, expiresAt });
+  }
+  // Jamoa kiritgan e'lon darhol tasdiqlangan: mos blogerlarga xabar navbatga qo'yiladi
+  if (method === 'POST' && (m = path.match(/^\/api\/admin\/businesses\/(\d+)\/campaigns$/))) {
+    const business = await getManaged(db, Number(m[1]));
+    if (!isApproved(business)) throw new AppError('forbidden', 403);
+    const data = validateCampaign(await readJson(request));
+    if ((await countActiveCampaigns(db, business.tg_id)) >= LIMITS.activeCampaigns) {
+      throw new AppError('too_many_campaigns', 409, { limit: LIMITS.activeCampaigns });
+    }
+    const id = await createCampaign(db, business.tg_id, { ...data, moderation: 'approved' });
+    await enqueueAdBroadcast(db, id);
+    await sendAdCard(ctx, await getCampaign(db, id, 0), business.name);
+    return json({ id }, 201);
+  }
+  // E'lon rasmi: faqat jamoa boshqaradigan biznesniki. Rasm adminning bot bilan chatiga yuklanadi.
+  if (method === 'PUT' && (m = path.match(/^\/api\/admin\/campaigns\/(\d+)\/image$/))) {
+    const id = Number(m[1]);
+    const current = await getCampaign(db, id, 0);
+    if (!current) throw new AppError('not_found', 404);
+    await getManaged(db, current.business_id);
+    const me = await getUser(db, admin.id);
+    const image = await uploadImage(ctx, { tg_id: admin.id, lang: me?.lang }, current, await readImage(request));
+    await setCampaignImage(db, id, current.business_id, image);
+    await forgetImage(ctx.origin, id, current.image_key);
+    return json({ ok: true });
+  }
+  // Jamoa biznes nomidan javob beradi: so'rov va natija
+  if (method === 'POST' && (m = path.match(/^\/api\/admin\/applications\/(\d+)\/(decision|result)$/))) {
+    const id = Number(m[1]);
+    const body = await readJson(request);
+    if (m[2] === 'decision') {
+      const decision = { accept: 'accepted', reject: 'rejected' }[body.decision];
+      if (!decision) throw new AppError('invalid', 400);
+      await decideForManaged(ctx, id, decision);
+    } else if (body.decision === 'confirm') {
+      await decideResultForManaged(ctx, id, 'confirmed', validateReview(body));
+    } else if (body.decision === 'dispute') {
+      const note = typeof body.note === 'string' ? body.note.trim() : '';
+      if (note.length > LIMITS.resultNoteMax) throw new AppError('invalid', 400, { fields: ['note'] });
+      await decideResultForManaged(ctx, id, 'disputed', { note: note || null });
+    } else {
+      throw new AppError('invalid', 400);
+    }
+    return json({ ok: true });
+  }
+
   // Foydalanuvchi: batafsil, moderatsiya qarori, o'chirish
   if ((m = path.match(/^\/api\/admin\/users\/(\d+)(\/moderation)?$/))) {
     const id = Number(m[1]);
@@ -643,6 +727,7 @@ async function route(ctx, admin, method, path, url, request) {
     if (data.slots < (Number(current.accepted) || 0)) throw new AppError('invalid', 400, { fields: ['slots'] });
     await updateCampaignByAdmin(db, id, data);
     const row = await db.prepare(`${CAMPAIGN_ADMIN_SELECT} WHERE c.id = ?1`).bind(id).first();
+    if (isManagedId(row.business_id)) return json({ campaign: campaignOut(row) });
     const lang = (await getUser(db, row.business_id))?.lang;
     try {
       await ctx.tg.send(row.business_id, tr(lang).toBusinessEdited(row.title));
@@ -665,7 +750,8 @@ async function route(ctx, admin, method, path, url, request) {
       if (!campaign) throw new AppError('not_found', 404);
       if (!changed) throw new AppError('already', 409);
       try {
-        await ctx.tg.send(campaign.business_id, tr(campaign.business_lang).toBusinessClosed(campaign.title));
+        // Jamoa kiritgan biznesning Telegrami yo'q
+        if (!isManagedId(campaign.business_id)) await ctx.tg.send(campaign.business_id, tr(campaign.business_lang).toBusinessClosed(campaign.title));
       } catch (e) {
         console.warn('notify business failed:', e.message);
       }

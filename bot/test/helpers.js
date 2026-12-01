@@ -31,7 +31,22 @@ function d1(db) {
       return { success: true, meta: { changes: Number(info.changes), last_row_id: Number(info.lastInsertRowid) } };
     }
   });
-  return { prepare: (sql) => statement(sql) };
+  return {
+    prepare: (sql) => statement(sql),
+    // D1 batch: hammasi bitta tranzaksiyada
+    async batch(list) {
+      db.exec('BEGIN');
+      try {
+        const out = [];
+        for (const s of list) out.push(await s.run());
+        db.exec('COMMIT');
+        return out;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    }
+  };
 }
 
 export function createDb() {

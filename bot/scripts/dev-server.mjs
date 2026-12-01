@@ -5,6 +5,7 @@
 //   http://localhost:8787/            — sayt (repo ildizi), "Real keyslar" shu serverdan oladi
 //   http://localhost:8787/keyslar.html
 //   http://localhost:8787/app/?as=200 — mini ilova shu foydalanuvchi nomidan (Telegram'siz)
+//   http://localhost:8787/admin-login — admin panel (admin sifatida kirgan holda)
 //                                       100, 101 — biznes; 200, 201, 202 — bloger
 //
 // Namuna ma'lumotlar: 2 biznes, 3 bloger, e'lonlar, tasdiqlangan va kutilayotgan natijalar.
@@ -16,7 +17,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
 import {
-  api, createCampaign, createEnv, fakeTelegram, registerBlogger, registerBusiness, signInitData, tgUser
+  api, createCampaign, createEnv, fakeTelegram, registerBlogger, registerBusiness, say, signInitData, tgUser
 } from '../test/helpers.js';
 
 const PORT = Number(process.argv[2]) || 8787;
@@ -24,7 +25,7 @@ const SITE = fileURLToPath(new URL('../../', import.meta.url));
 const APP = fileURLToPath(new URL('../public/', import.meta.url));
 const ORIGIN = `http://localhost:${PORT}`;
 
-fakeTelegram();
+const tg = fakeTelegram();
 const env = createEnv({
   ASSETS: { fetch: async () => new Response('not found', { status: 404 }) }
 });
@@ -150,8 +151,16 @@ createServer(async (req, res) => {
       return res.end(html);
     }
     if (p.startsWith('/app/')) return sendFile(res, APP, p.slice(5));
+    // Admin panel: soxta botdan bir martalik havola olib, darhol kiradi
+    if (p === '/admin-login') {
+      await say(env, tgUser(999, { first_name: 'Admin' }), '/admin');
+      const link = new URL(tg.sent(999).at(-1).body.reply_markup.inline_keyboard[0][0].url);
+      return res.writeHead(302, { location: link.pathname + link.search }).end();
+    }
+    if (p === '/admin' || p === '/admin/') return sendFile(res, APP, 'admin/index.html');
+    if (p.startsWith('/admin/') && p !== '/admin/login') return sendFile(res, APP, p.slice(1));
     // Worker: API, ochiq keyslar, rasmlar
-    if (p.startsWith('/api/') || p.startsWith('/public/') || p.startsWith('/img/')) {
+    if (p === '/admin/login' || p.startsWith('/api/') || p.startsWith('/public/') || p.startsWith('/img/')) {
       const chunks = [];
       for await (const c of req) chunks.push(c);
       const body = chunks.length && req.method !== 'GET' && req.method !== 'HEAD' ? Buffer.concat(chunks) : undefined;
