@@ -300,3 +300,107 @@ test('migratsiya: avval ro‘yxatdan o‘tganlar tasdiqlangan hisoblanadi', () =
   const rows = Object.fromEntries(db.prepare('SELECT tg_id, moderation FROM users').all().map((r) => [r.tg_id, r.moderation]));
   assert.deepEqual(rows, { 1: 'approved', 2: null });
 });
+
+/* ---------- Eski kartalar ---------- */
+
+// Bloger profilini qaytadan to'ldiradi
+async function reRegister(user, profile = '@yangi.blog') {
+  await press(env, user, 'reg:restart');
+  await press(env, user, 'role:blogger');
+  await say(env, user, 'Rayhona');
+  await press(env, user, 'plat:Telegram');
+  await say(env, user, profile.replace('.', '_'));
+  await press(env, user, 'fol:0-1000');
+  await press(env, user, 'rch:500-1000');
+  await press(env, user, 'stats:skip');
+  await press(env, user, 'niche:beauty');
+  await press(env, user, 'rgn:samarkand');
+  await shareContact(env, user, '998932388782');
+}
+
+const cardRows = async (id) =>
+  (await env.DB.prepare('SELECT * FROM mod_cards WHERE user_id = ?1 ORDER BY message_id').bind(id).all()).results;
+const removed = () => tg.calls.filter((c) => c.method === 'deleteMessage').map((c) => c.body.message_id);
+
+test('bloger qayta ro‘yxatdan o‘tsa, guruhdagi eski kartasi o‘chiriladi', async () => {
+  await addBotToGroup(tgUser(ADMIN));
+  const blogger = tgUser(780);
+  await registerBlogger(env, blogger, { approve: false });
+  const [first] = await cardRows(780);
+  assert.equal(first.chat_id, GROUP);
+
+  await reRegister(blogger);
+  assert.match(lastText(GROUP), /qayta yuborildi/);
+  assert.deepEqual(removed(), [first.message_id]);
+  const [second, ...rest] = await cardRows(780);
+  assert.equal(rest.length, 0);
+
+  // Tasdiqlangandan keyin ma'lumotlarini yangilasa ham faqat oxirgi karta qoladi
+  await groupPress(tgUser(5), 'mod:a:780');
+  await reRegister(blogger, '@uchinchi.blog');
+  assert.match(lastText(GROUP), /#Profil_yangilandi/);
+  assert.deepEqual(removed(), [first.message_id, second.message_id]);
+  assert.deepEqual((await cardRows(780)).map((c) => c.mode), ['updated']);
+});
+
+test('boshqa blogerning kartasiga tegilmaydi; yangi karta yuborilmasa, eskisi qoladi', async () => {
+  env = createEnv({ ADMIN_IDS: '' });
+  await env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('chat_blogger', ?1, 0)").bind(String(GROUP)).run();
+  const blogger = tgUser(781);
+  await registerBlogger(env, blogger, { approve: false });
+  await registerBlogger(env, tgUser(782), { approve: false });
+  tg.failChat(GROUP, 403, 'Forbidden: bot was kicked');
+  await reRegister(blogger);
+  assert.deepEqual(removed(), []);
+  assert.equal((await cardRows(781)).length, 1);
+
+  tg.unfailChat(GROUP);
+  const [card] = await cardRows(781);
+  await reRegister(blogger);
+  assert.deepEqual(removed(), [card.message_id]);
+  assert.equal((await cardRows(782)).length, 1);
+});
+
+test('Telegram eski kartani o‘chirtirmasa, undagi ma’lumot va tugmalar olinadi', async () => {
+  await addBotToGroup(tgUser(ADMIN));
+  const blogger = tgUser(783);
+  await registerBlogger(env, blogger, { approve: false, stats: true });
+  const [first] = await cardRows(783);
+  tg.fail('deleteMessage');
+  await reRegister(blogger);
+  const edit = tg.last('editMessageCaption').body;
+  assert.equal(edit.message_id, first.message_id);
+  assert.match(edit.caption, /Eski karta/);
+  assert.doesNotMatch(edit.caption, /998/);
+  assert.deepEqual(edit.reply_markup.inline_keyboard, []);
+  assert.equal((await cardRows(783)).length, 1);
+});
+
+test('qaror bitta kartada qabul qilinsa, qolgan kartalarda ham natija yoziladi', async () => {
+  await addBotToGroup(tgUser(ADMIN));
+  await registerBlogger(env, tgUser(784), { approve: false });
+  await groupMessage(tgUser(ADMIN), { text: '/moderatsiya' });
+  const list = await cardRows(784);
+  assert.equal(list.length, 2);
+
+  tg.clear();
+  await groupPress(tgUser(5, { first_name: 'Sardor' }), 'mod:a:784');
+  for (const c of list) {
+    const edit = tg.calls.find((x) => x.method === 'editMessageText' && x.body.message_id === c.message_id);
+    assert.match(edit.body.text, /Tasdiqlandi<\/b> · Sardor/);
+    assert.deepEqual(edit.body.reply_markup.inline_keyboard.flat().map((b) => b.callback_data), [undefined]);
+  }
+});
+
+test('eski kartada tugma qolgan bo‘lsa: ogohlantirish chiqadi, kartaga qaror yozilib tugmalar olinadi', async () => {
+  await addBotToGroup(tgUser(ADMIN));
+  await registerBlogger(env, tgUser(785), { approve: false });
+  await groupPress(tgUser(5, { first_name: 'Sardor' }), 'mod:a:785');
+  tg.clear();
+  await groupPress(tgUser(6, { first_name: 'Boshqa' }), 'mod:a:785');
+  assert.match(tg.last('answerCallbackQuery').body.text, /allaqachon/);
+  const edit = tg.last('editMessageText').body;
+  assert.equal(edit.message_id, 500);
+  assert.match(edit.text, /Tasdiqlandi<\/b> · Sardor/);
+  assert.deepEqual(edit.reply_markup.inline_keyboard.flat().map((b) => b.callback_data), [undefined]);
+});

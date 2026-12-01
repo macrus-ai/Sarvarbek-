@@ -5,16 +5,16 @@ import {
   findFollowers, findSector, findReach, findReelsReach, isCategory, isNiche, isPlatform, isRegion
 } from './constants.js';
 import {
-  closeBusinessCampaigns, closeCampaignByAdmin, deleteUserData, getRefStats, getSetting, getStats, getUser, listPendingCampaigns, listRefUsers,
+  addModCards, closeBusinessCampaigns, closeCampaignByAdmin, deleteUserData, getRefStats, getSetting, getStats, getUser, listPendingCampaigns, listRefUsers,
   listPendingUsers, setSetting, touchUser, updateUser
 } from './db.js';
 import { createLoginLink } from './admin.js';
 import { accountsLabel, catLabel, followersLabel, nicheLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.js';
 import { newImageKey } from './images.js';
 import {
-  AppError, MOD_CHAT_KEYS, adKeyboard, canModerate, decide, editMessage, homeKeyboard, isModerationChat, moderate,
+  AppError, MOD_CHAT_KEYS, adKeyboard, canModerate, decide, decisionLine, editMessage, homeKeyboard, isModerationChat, moderate,
   moderateCampaign, moderationEnabled, pendingKeyboard, resubmitKeyboard, sendAdCard, sendModerationCard,
-  sendOpenAds
+  sendModerationCardTo, sendOpenAds
 } from './services.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
@@ -312,7 +312,11 @@ async function sendPendingList(ctx, chatId, lang = 'uz', what = { users: true, a
   };
   if (users) {
     await ctx.tg.send(chatId, T.pendingCount(users));
-    for (const u of await listPendingUsers(ctx.db)) await sendSafe(() => sendModerationCard(ctx, u, 'new', { chatId, lang }));
+    const cards = [];
+    for (const u of await listPendingUsers(ctx.db)) {
+      await sendSafe(async () => cards.push(await sendModerationCardTo(ctx, u, chatId, lang)));
+    }
+    await sendSafe(() => addModCards(ctx.db, cards));
   }
   if (ads) {
     await ctx.tg.send(chatId, T.pendingAdsCount(ads));
@@ -882,15 +886,20 @@ ${line}`, {
       if (!['a', 'r', 'b'].includes(value) || !Number.isSafeInteger(targetId)) return stale();
       if (!(await canModerate(ctx, user.tg_id, chatId))) return ack(T.modNoRights, true);
       const TM = cq.message.chat.type === 'private' ? T : tr('uz');
+      let line;
       try {
-        await moderate(ctx, user.tg_id, targetId, value);
+        await moderate(ctx, user.tg_id, targetId, value, { chatId, messageId });
+        await ack();
+        line = decisionLine(TM, value, user.name || user.first_name || '');
       } catch (e) {
         if (!(e instanceof AppError)) throw e;
-        return ack(e.code === 'already' ? TM.modAlready : TM.modGone, true);
+        await ack(e.code === 'already' ? TM.modAlready : TM.modGone, true);
+        if (e.code !== 'already') return undefined;
+        // Eski kartada tugmalar qolib ketgan: kim qaror qilgani yoziladi va tugmalar olinadi
+        const target = await getUser(ctx.db, targetId);
+        const by = target?.moderated_by ? await getUser(ctx.db, target.moderated_by) : null;
+        line = decisionLine(TM, value, by?.name || by?.first_name || '');
       }
-      await ack();
-      const who = user.name || user.first_name || '';
-      const line = value === 'a' ? TM.modApproved(who) : value === 'b' ? TM.modBlocked(who) : TM.modRejected(who);
       // Qaror tugmalari olib tashlanadi, profil havolasi qoladi
       const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter((b) => b.url)).filter((row) => row.length);
       try {
