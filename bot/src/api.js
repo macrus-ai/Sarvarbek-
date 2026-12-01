@@ -196,7 +196,7 @@ function requireRole(user, role) {
 }
 
 // Rasm so'rov tanasida xom baytlar sifatida keladi (multipart emas)
-async function readImage(request) {
+export async function readImage(request) {
   const declared = Number(request.headers.get('content-length'));
   const tooLarge = () => new AppError('image_too_large', 413, { limitMb: LIMITS.imageMaxBytes / 1024 / 1024 });
   if (declared > LIMITS.imageMaxBytes) throw tooLarge();
@@ -208,7 +208,8 @@ async function readImage(request) {
 }
 
 // Rasmni Telegramga yuklaydi: u biznesning bot bilan chatiga tasdiq sifatida boradi
-async function uploadImage(ctx, user, campaign, file) {
+// (admin panelda, jamoa boshqaradigan biznes uchun — adminning chatiga)
+export async function uploadImage(ctx, user, campaign, file) {
   let message;
   try {
     message = await ctx.tg.uploadPhoto(user.tg_id, file, tr(user.lang).imageSaved(campaign.title), {

@@ -3,7 +3,7 @@
 import {
   ALL_REGIONS, CATEGORIES, NICHES, REGIONS, findAccountsReached, findFollowers, findReach, findReelsReach
 } from './constants.js';
-import { esc, fmtNum, formatPhone, profileDisplay, profileUrl } from './util.js';
+import { esc, fmtNum, formatPhone, isManagedId, profileDisplay, profileUrl } from './util.js';
 
 export const catLabel = (id, lang) => CATEGORIES.find((c) => c.id === id)?.[lang === 'ru' ? 'ru' : 'uz'] ?? id ?? '';
 // Bloger yo'nalishi. Eski profillarda biznes toifasi (masalan, "services") bo'lishi mumkin.
@@ -103,8 +103,9 @@ const profileLine = (platform, profile) => {
   return `${PLATFORM_ICON[platform] || '🔗'} ${esc(platform)}: ${shown}`;
 };
 
-// Xabardagi foydalanuvchi nomi: Telegramdagi profiliga havola bilan
-const mention = (id, name) => `<a href="tg://user?id=${Number(id)}">${esc(name)}</a>`;
+// Xabardagi foydalanuvchi nomi: Telegramdagi profiliga havola bilan (jamoa kiritgan biznesda Telegram yo'q)
+const mention = (id, name) =>
+  isManagedId(Number(id)) ? esc(name) : `<a href="tg://user?id=${Number(id)}">${esc(name)}</a>`;
 const at = (username) => (username ? ` (@${esc(username)})` : '');
 
 const EXAMPLE = {
@@ -372,6 +373,28 @@ const uz = {
       a.message ? `\n💬 ${esc(a.message)}` : '',
       decided ? '' : '\n🔒 Blogerning Telegrami va telefon raqami so‘rovni qabul qilganingizdan keyin ko‘rinadi.'
     ].join('\n').trim(),
+  // Jamoa boshqaradigan biznes (src/managed.js): so'rov va natija jamoaga keladi
+  managedHead: (a) =>
+    `#Jamoa_biznesi\n🏪 <b>${esc(a.company)}</b>: ${esc(a.business_contact)}, ${esc(formatPhone(a.business_phone))}\nBiznes bilan gaplashib, uning nomidan javob bering.\n`,
+  managedAccepted: (a) =>
+    [
+      '✅ <b>Qabul qilindi.</b> Blogerga biznesning telefoni yuborildi. Biznesga bloger kontaktini bering:',
+      `👤 ${mention(a.blogger_id, a.blogger_name)}${at(a.blogger_username)}`,
+      `📞 ${esc(formatPhone(a.blogger_phone))}`
+    ].join('\n'),
+  errNotManaged: 'Bu biznesni endi jamoa boshqarmaydi: egasi o‘zi javob beradi.',
+  claimGone: 'Bu havola eskirgan yoki ishlatilgan. Yangi havola so‘rang: @Miqyos_menejer',
+  claimRefused: (why) =>
+    why === 'blogger'
+      ? 'Siz bloger sifatida ro‘yxatdan o‘tgansiz. Havolani biznesning boshqa Telegram akkauntidan oching.'
+      : 'Profilingiz tasdiqlanmagan, biznesni qabul qila olmaysiz. Miqyos menejeriga yozing: @Miqyos_menejer',
+  claimPreview: (b, url) =>
+    `🏪 <b>${esc(b.company)}</b>\n🏷 ${esc(catLabel(b.category, 'uz'))}\n\nMiqyos jamoasi shu biznesni platformaga kiritgan. Qabul qilsangiz, uning e’lonlari va so‘rovlarini shu Telegram akkauntdan o‘zingiz boshqarasiz.\n\nDavom etib, <a href="${esc(url)}">maxfiylik siyosati</a>ga rozilik bildirasiz.`,
+  claimAccept: '✅ Ha, bu mening biznesim',
+  claimDone: (company, ads, waiting) =>
+    `🎉 <b>${esc(company)}</b> endi sizniki.\n\nE’lonlar: ${ads} ta${waiting ? `\nJavobingizni kutayotganlar: ${waiting} ta` : ''}\n\nYangi so‘rovlar endi shu botga keladi.`,
+  claimNotice: (company, u) =>
+    `🤝 <b>${esc(company)}</b> egasiga topshirildi: ${mention(u.tg_id, u.first_name || u.name || '')}${at(u.username)}. Endi uni biznesning o‘zi boshqaradi.`,
   accept: '✅ Qabul qilish',
   reject: '❌ Rad etish',
   openRequests: '📋 Barcha so‘rovlar',
@@ -739,6 +762,27 @@ const ru = {
       a.message ? `\n💬 ${esc(a.message)}` : '',
       decided ? '' : '\n🔒 Telegram и телефон блогера будут видны после того, как вы примете отклик.'
     ].join('\n').trim(),
+  managedHead: (a) =>
+    `#Jamoa_biznesi\n🏪 <b>${esc(a.company)}</b>: ${esc(a.business_contact)}, ${esc(formatPhone(a.business_phone))}\nСвяжитесь с бизнесом и ответьте от его имени.\n`,
+  managedAccepted: (a) =>
+    [
+      '✅ <b>Принято.</b> Блогеру отправлен телефон бизнеса. Передайте бизнесу контакт блогера:',
+      `👤 ${mention(a.blogger_id, a.blogger_name)}${at(a.blogger_username)}`,
+      `📞 ${esc(formatPhone(a.blogger_phone))}`
+    ].join('\n'),
+  errNotManaged: 'Этим бизнесом уже управляет владелец.',
+  claimGone: 'Ссылка устарела или уже использована. Попросите новую: @Miqyos_menejer',
+  claimRefused: (why) =>
+    why === 'blogger'
+      ? 'Вы зарегистрированы как блогер. Откройте ссылку с другого Telegram-аккаунта, который принадлежит бизнесу.'
+      : 'Ваш профиль не одобрен, принять бизнес нельзя. Напишите менеджеру Miqyos: @Miqyos_menejer',
+  claimPreview: (b, url) =>
+    `🏪 <b>${esc(b.company)}</b>\n🏷 ${esc(catLabel(b.category, 'ru'))}\n\nКоманда Miqyos добавила этот бизнес на платформу. Если примете его, будете сами управлять объявлениями и откликами из этого Telegram-аккаунта.\n\nПродолжая, вы соглашаетесь с <a href="${esc(url)}">политикой конфиденциальности</a>.`,
+  claimAccept: '✅ Да, это мой бизнес',
+  claimDone: (company, ads, waiting) =>
+    `🎉 <b>${esc(company)}</b> теперь ваш.\n\nОбъявлений: ${ads}${waiting ? `\nЖдут вашего ответа: ${waiting}` : ''}\n\nНовые отклики будут приходить в этот бот.`,
+  claimNotice: (company, u) =>
+    `🤝 <b>${esc(company)}</b> передан владельцу: ${mention(u.tg_id, u.first_name || u.name || '')}${at(u.username)}. Теперь бизнес управляет им сам.`,
   accept: '✅ Принять',
   reject: '❌ Отклонить',
   openRequests: '📋 Все отклики',

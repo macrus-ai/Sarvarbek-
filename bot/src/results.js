@@ -17,7 +17,7 @@ import {
 import { catLabel, regionLabel, tr } from './i18n.js';
 import { imageOut } from './images.js';
 import { AppError, appUrl, deliver, notifyAdmins } from './services.js';
-import { esc, fmtNum, isApproved, json, profileUrl } from './util.js';
+import { esc, fmtNum, isApproved, isManagedId, json, profileUrl } from './util.js';
 
 export const siteUrl = (env) => String(env?.SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, '');
 export const caseUrl = (env, publicId) => `${siteUrl(env)}/keyslar.html?b=${encodeURIComponent(publicId)}`;
@@ -89,10 +89,10 @@ export function newPublicId() {
 
 /* ---------- Bot xabarlari ---------- */
 
-export const resultKeyboard = (T, a) => {
+export const resultKeyboard = (T, a, prefix = 'rs') => {
   const rows = [[
-    { text: T.resultConfirm, callback_data: `rs:c:${a.id}` },
-    { text: T.resultDispute, callback_data: `rs:d:${a.id}` }
+    { text: T.resultConfirm, callback_data: `${prefix}:c:${a.id}` },
+    { text: T.resultDispute, callback_data: `${prefix}:d:${a.id}` }
   ]];
   if (a.post_url) rows.push([{ text: T.resultOpenPost, url: a.post_url }]);
   return { inline_keyboard: rows };
@@ -118,10 +118,23 @@ export async function submitResult(ctx, blogger, appId, body) {
   if (!(await saveResult(ctx.db, appId, blogger.tg_id, data))) throw new AppError('result_confirmed', 409);
 
   const a = await getApplicationFull(ctx.db, appId);
+  const again = before.result_status === 'disputed' || before.result_status === 'submitted';
+  // Jamoa boshqaradigan biznes: natijani jamoa tekshiradi
+  if (isManagedId(a.business_id)) {
+    await notifyAdmins(
+      ctx,
+      (TA) => ({
+        text: `${TA.managedHead(a)}\n${TA.resultSubmitted(a, again)}`,
+        extra: { reply_markup: resultKeyboard(TA, a, 'mr') }
+      }),
+      'ads'
+    );
+    return resultOut(a);
+  }
   const T = tr(a.business_lang);
   try {
     await deliver(ctx, a.business_id, {
-      text: T.resultSubmitted(a, before.result_status === 'disputed' || before.result_status === 'submitted'),
+      text: T.resultSubmitted(a, again),
       extra: { reply_markup: resultKeyboard(T, a) }
     });
   } catch (e) {

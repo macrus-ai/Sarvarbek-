@@ -17,9 +17,10 @@ import {
   sendOpenAds
 } from './services.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
+import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
 import { addToSheet } from './sheets.js';
 import { checkInstagram } from './igcheck.js';
-import { botIdOf, esc, guessLang, isAdmin, isRegistered, normalizePhone, normalizeProfile, now, privacyUrl } from './util.js';
+import { botIdOf, esc, guessLang, isAdmin, isManagedId, isRegistered, normalizePhone, normalizeProfile, now, privacyUrl } from './util.js';
 
 // Ro'yxatdan o'tish qadamlari.
 // Bloger ko'rishlari: Instagram — reels, postlar, istoriya (reach), qamrov (accounts); boshqalar — faqat reach.
@@ -388,6 +389,9 @@ async function onGroupMessage(msg, ctx) {
 }
 
 async function start(ctx, user, payload) {
+  // Jamoa kiritgan biznesni egasiga topshirish havolasi (managed.js)
+  const claim = String(payload || '').match(/^claim-([0-9a-f]+)$/);
+  if (claim) return previewClaim(ctx, user, claim[1], (lang) => privacyUrl(ctx.env, lang));
   if (isRegistered(user)) return sendHome(ctx, user);
   const { role, lang, ref } = parseStartPayload(payload);
   if (ref && !user.ref) await updateUser(ctx.db, user.tg_id, { ref });
@@ -793,6 +797,53 @@ ${line}`, {
       }
       return undefined;
     }
+    // Jamoa boshqaradigan biznes: so'rov (mp) va natija (mr) bo'yicha qarorni guruh a'zosi yoki admin beradi
+    case 'mp':
+    case 'mr': {
+      const appId = Number(extra);
+      const decision = (kind === 'mp' ? { a: 'accepted', r: 'rejected' } : { c: 'confirmed', d: 'disputed' })[value];
+      if (!decision || !Number.isSafeInteger(appId)) return stale();
+      if (!(await canModerate(ctx, user.tg_id, chatId))) return ack(T.modNoRights, true);
+      const TM = cq.message.chat.type === 'private' ? T : tr('uz');
+      try {
+        if (kind === 'mp') await decideForManaged(ctx, appId, decision);
+        else await decideResultForManaged(ctx, appId, decision);
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e;
+        const messages = {
+          already_decided: TM.errAlreadyDecided, campaign_full: TM.errCampaignFull, not_managed: TM.errNotManaged,
+          result_decided: TM.errResultDecided, result_missing: TM.errResultMissing, forbidden: TM.errNotApproved
+        };
+        return ack(messages[e.code] || TM.errNotFound, true);
+      }
+      await ack();
+      // So'rov kartasining matnini decide() o'zi yangilaydi; bu yerda tugmalar olinadi, post havolasi qoladi
+      try {
+        const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter((b) => b.url)).filter((row) => row.length);
+        if (kind === 'mr') {
+          const line = `${decision === 'confirmed' ? TM.resultConfirm : TM.resultDispute} · ${esc(user.name || user.first_name || '')}`;
+          await editMessage(ctx, chatId, messageId, `${esc(cq.message.text || '')}\n\n<b>${line}</b>`, { reply_markup: { inline_keyboard: keep } });
+        } else {
+          await ctx.tg.editMarkup(chatId, messageId, { inline_keyboard: keep });
+        }
+      } catch {
+        /* tugmalar allaqachon olingan yoki xabar juda eski */
+      }
+      return undefined;
+    }
+    // Biznes egasi topshirish havolasini tasdiqladi
+    case 'clm': {
+      if (value !== 'y' || !CLAIM_TOKEN_RE.test(extra || '') || cq.message.chat.type !== 'private') return stale();
+      const result = await acceptClaim(ctx, user, extra);
+      if (result.error) return ack(result.error === 'gone' ? T.claimGone : T.claimRefused(result.error), true);
+      await ack();
+      try {
+        await ctx.tg.editMarkup(chatId, messageId, { inline_keyboard: [] });
+      } catch {
+        /* e'tiborsiz */
+      }
+      return undefined;
+    }
     // Jamoa keysni saytdan yashiradi (h) yoki qaytaradi (s)
     case 'cs': {
       const appId = Number(extra);
@@ -894,6 +945,7 @@ ${line}`, {
       } catch {
         /* e'tiborsiz */
       }
+      if (isManagedId(campaign.business_id)) return undefined;
       try {
         await ctx.tg.send(campaign.business_id, tr(campaign.business_lang).toBusinessClosed(campaign.title));
       } catch (e) {

@@ -537,6 +537,12 @@ tbody tr[data-open]:hover td { background: var(--field); }
 .check:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .sticky-actions { position: sticky; bottom: -32px; justify-content: flex-end; margin: 4px -22px -32px; padding: 14px 22px 20px; background: var(--drawer); border-top: 1px solid var(--line); border-radius: 0 0 26px 26px; }
 .sticky-actions .btn { flex: 0 1 auto; }
+.field .check { border-radius: 14px; white-space: normal; }
+.field .check input { flex: none; }
+/* Jamoa boshqaradigan biznes: so'rov ostidagi javob tugmalari */
+.app-actions { margin-top: 8px; }
+.related .app-actions { margin: 0 0 6px; }
+.app-actions .btn { min-height: 36px; padding: 6px 14px; font-size: 13px; }
 
 /* ---------- Batafsil (o'ngdan chiqadigan panel) ---------- */
 .drawer-bg { position: fixed; inset: 0; z-index: 20; background: rgba(2, 14, 24, 0.4); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }

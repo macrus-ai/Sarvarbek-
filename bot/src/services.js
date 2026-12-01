@@ -7,7 +7,7 @@ import {
 } from './db.js';
 import { followersLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.js';
 import { TelegramError } from './telegram.js';
-import { adminIds, isAdmin, isApproved, isRegistered, profileUrl } from './util.js';
+import { adminIds, isAdmin, isApproved, isManagedId, isRegistered, profileUrl } from './util.js';
 
 export class AppError extends Error {
   constructor(code, status = 400, extra = {}) {
@@ -101,6 +101,14 @@ export function unmetRequirements(blogger, campaign) {
   return out;
 }
 
+// Jamoa boshqaradigan biznesga kelgan so'rov: tugmalar guruhda ishlaydi (guruhda web_app tugmasi mumkin emas)
+const managedDecisionKeyboard = (T, appId) => ({
+  inline_keyboard: [[
+    { text: T.accept, callback_data: `mp:a:${appId}` },
+    { text: T.reject, callback_data: `mp:r:${appId}` }
+  ]]
+});
+
 // Bloger reklama e'loniga so'rov yuboradi; biznesga bot orqali xabar boradi
 export async function applyToCampaign(ctx, blogger, campaignId, message) {
   if (!isApproved(blogger) || blogger.role !== 'blogger') throw new AppError('forbidden', 403);
@@ -129,6 +137,20 @@ export async function applyToCampaign(ctx, blogger, campaignId, message) {
 // Telegram profili va telefon raqami faqat qabul qilinganda ochiladi.
 async function notifyBusiness(ctx, appId) {
   const a = await getApplicationFull(ctx.db, appId);
+  // Jamoa kiritgan biznesning Telegrami yo'q: so'rov jamoaga boradi
+  if (isManagedId(a.business_id)) {
+    const msg = await notifyAdmins(
+      ctx,
+      (TA) => ({
+        text: `${TA.managedHead(a)}\n${TA.newApplication(a, true)}`,
+        photo: a.stats_file_id || null,
+        extra: { reply_markup: managedDecisionKeyboard(TA, a.id) }
+      }),
+      'ads'
+    );
+    if (msg) await setApplicationNotify(ctx.db, a.id, msg.chat.id, msg.message_id);
+    return;
+  }
   const T = tr(a.business_lang);
   try {
     const msg = await deliver(ctx, a.business_id, {
@@ -164,11 +186,14 @@ export async function decide(ctx, business, appId, decision) {
   if (!changes) throw new AppError(a.status !== 'pending' ? 'already_decided' : 'campaign_full', 409);
 
   // Biznesdagi xabardan tugmalarni olib, natijani yozib qo'yamiz
-  const TB = tr(a.business_lang);
+  const managed = isManagedId(a.business_id);
+  const TB = tr(managed ? 'uz' : a.business_lang);
   if (a.notify_message_id) {
-    const status = decision === 'accepted' ? TB.statusAccepted(a) : TB.statusRejected;
+    const accepted = managed ? TB.managedAccepted(a) : TB.statusAccepted(a);
+    const status = decision === 'accepted' ? accepted : TB.statusRejected;
+    const head = managed ? `${TB.managedHead(a)}\n` : '';
     try {
-      await editMessage(ctx, a.notify_chat_id, a.notify_message_id, `${TB.newApplication(a, true)}\n\n${status}`, {
+      await editMessage(ctx, a.notify_chat_id, a.notify_message_id, `${head}${TB.newApplication(a, true)}\n\n${status}`, {
         reply_markup: { inline_keyboard: [] }
       });
     } catch (e) {
@@ -250,26 +275,27 @@ export async function deliver(ctx, chatId, { text, extra = {}, photo }) {
 
 // Jamoaga xabar. build(T) => { text, extra, photo? }. kind: 'blogger' | 'business' | 'ads' (qaysi guruhga).
 // Guruh ulangan bo'lsa — guruhga (o'zbekcha), aks holda ADMIN_IDS dagilarga shaxsan.
-// Xato bo'lsa ham asosiy ish to'xtamaydi.
+// Xato bo'lsa ham asosiy ish to'xtamaydi. Oxirgi yuborilgan xabarni qaytaradi (bo'lmasa null).
 export async function notifyAdmins(ctx, build, kind = 'business') {
   const chat = await moderationChat(ctx, kind);
   if (chat) {
     try {
-      await deliver(ctx, chat, build(tr('uz')));
-      return;
+      return await deliver(ctx, chat, build(tr('uz')));
     } catch (e) {
       // Bot guruhdan chiqarilgan bo'lishi mumkin: xabar yo'qolmasin, adminlarga yuboramiz
       console.warn('notify moderation chat failed:', e.message);
     }
   }
+  let last = null;
   for (const id of adminIds(ctx.env)) {
     try {
       const admin = await getUser(ctx.db, id);
-      await deliver(ctx, id, build(tr(admin?.lang)));
+      last = await deliver(ctx, id, build(tr(admin?.lang)));
     } catch (e) {
       console.warn('notify admin failed:', e.message);
     }
   }
+  return last;
 }
 
 // mode: 'new' | 'resubmitted' (tasdiqlash/rad etish) yoki 'updated' (tasdiqlangan profil o'zgardi — bloklash)
@@ -307,6 +333,9 @@ export async function moderate(ctx, moderatorId, targetId, action) {
   if (!(await setModeration(ctx.db, targetId, status, moderatorId))) throw new AppError('already', 409);
   // Rad etilgan biznesning e'lonlari blogerlarga ko'rinmasin
   if (status === 'rejected' && target.role === 'business') await closeBusinessCampaigns(ctx.db, targetId);
+
+  // Jamoa kiritgan biznesning Telegrami yo'q
+  if (isManagedId(targetId)) return { target, status };
 
   const T = tr(target.lang);
   try {
@@ -387,6 +416,7 @@ export async function moderateCampaign(ctx, moderatorId, campaignId, action) {
   // Tasdiqlangan e'lon haqida mos blogerlarga xabar boradi (cron orqali, src/broadcast.js)
   if (status === 'approved') await enqueueAdBroadcast(ctx.db, campaignId);
 
+  if (isManagedId(c.business_id)) return { campaign: { ...c, moderation: status } };
   const owner = await getUser(ctx.db, c.business_id);
   const T = tr(owner?.lang);
   try {
