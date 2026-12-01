@@ -1,6 +1,6 @@
 // So'rov yuborish, so'rov bo'yicha qaror va moderatsiya: mini ilova ham, bot tugmalari ham shu funksiyalardan foydalanadi
 
-import { ALL_REGIONS, findFollowers, findReach, findReelsReach } from './constants.js';
+import { ALL_REGIONS, findFollowers, findReach, findReelsReach, splitRegions } from './constants.js';
 import {
   closeBusinessCampaigns, closeCampaignByAdmin, decideApplication, enqueueAdBroadcast, getApplicationFull, getCampaign,
   getSetting, getUser, insertApplication, openAdsForBlogger, setApplicationNotify, setCampaignModeration, setModeration
@@ -70,9 +70,9 @@ export function viewsOk(blogger, campaign) {
 }
 
 // Hudud talabi: e'lon butun O'zbekiston uchun bo'lsa — hammaga mos, aks holda blogerning auditoriya hududi
-// e'lon hududi bilan bir xil bo'lishi kerak (hududi kiritilmagan bloger — mos emas)
+// e'lon hududlaridan biri bo'lishi kerak (hududi kiritilmagan bloger — mos emas)
 export function regionOk(blogger, campaign) {
-  return !campaign.region || campaign.region === ALL_REGIONS || blogger.region === campaign.region;
+  return !campaign.region || campaign.region === ALL_REGIONS || splitRegions(campaign.region).includes(blogger.region);
 }
 
 // E'lonning bloger javob bermagan hamma talablari (bo'sh ro'yxat — so'rov yubora oladi).

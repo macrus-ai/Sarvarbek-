@@ -66,6 +66,11 @@ async function seed() {
     title: 'Samarqand filialida manikyur', category: 'beauty', value: 150000, format: '2 ta Stories', slots: 3,
     region: 'samarkand', minFollowers: 0
   });
+  // Bir nechta hudud (kartochkada uchtasi va "+N hudud")
+  await createCampaign(env, users[100], {
+    title: 'Vodiy filiallarida tushlik', category: 'cafe', value: 120000, format: '1 Reels', slots: 4,
+    region: ['andijan', 'namangan', 'fergana', 'tashkent_city', 'samarkand'], minFollowers: 0
+  });
   // Ko'rish talabi: Dilnoza (?as=200, reels 5 000 – 20 000) bunga mos emas — "Talabga mos emas" ko'rinadi
   await createCampaign(env, users[100], {
     title: 'Katta blogerlar uchun tushlik', category: 'cafe', value: 400000, format: '1 Reels', slots: 2,

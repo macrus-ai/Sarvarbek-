@@ -688,7 +688,7 @@
     minViews: 'Ko‘rishlar sonini to‘g‘ri yozing',
     days: 'Muddat 1–90 kun',
     slots: 'O‘rinlar 1–100, qabul qilingan blogerlardan kam bo‘lmasin',
-    region: 'Hududni tanlang',
+    region: 'Kamida bitta hududni tanlang',
     city: 'Shahar nomi juda uzun',
     description: 'Tavsif 600 belgidan oshmasin',
     company: 'Nomi 2–80 belgi bo‘lsin',
@@ -729,7 +729,10 @@
         .join('');
       // Eski toifa endi ro'yxatda bo'lmasa ham tanlangan holda ko'rinadi
       const known = opts.sectors.some((g) => g.items.some((i) => i.id === c.raw.category));
-      const regions = opts.regions.map((r) => `<option value="${esc(r.id)}" ${r.id === c.raw.region ? 'selected' : ''}>${esc(r.label)}</option>`).join('');
+      const picked = String(c.raw.region || 'all').split(',');
+      const regions = opts.regions
+        .map((r) => `<label class="check"><input type="checkbox" name="region" value="${esc(r.id)}" ${picked.includes(r.id) ? 'checked' : ''}><span>${esc(r.label)}</span></label>`)
+        .join('');
       const platforms = opts.platforms
         .map((pl) => `<label class="check"><input type="checkbox" name="platforms" value="${esc(pl)}" ${c.platforms.includes(pl) ? 'checked' : ''}><span>${esc(pl)}</span></label>`)
         .join('');
@@ -754,10 +757,8 @@
             ${field('days', 'Muddat (kun)', input('days', c.days, `type="number" inputmode="numeric" min="1" max="${L.daysMax}"`))}
             ${field('slots', 'O‘rinlar', input('slots', c.slots, `type="number" inputmode="numeric" min="${Math.max(1, c.accepted)}" max="${L.slotsMax}"`), c.accepted ? `Qabul qilingan: ${c.accepted}` : '')}
           </div>
-          <div class="two">
-            ${field('region', 'Hudud', `<select class="control" name="region">${regions}</select>`)}
-            ${field('city', 'Shahar yoki manzil', input('city', c.city, `maxlength="${L.cityMax}" placeholder="Ixtiyoriy"`))}
-          </div>
+          <div class="field" data-field="region" role="group" aria-label="Hudud"><span>Hudud</span><div class="checks">${regions}</div><small class="muted">Bir nechta hududni belgilash mumkin</small><em class="err" hidden></em></div>
+          ${field('city', 'Shahar yoki manzil', input('city', c.city, `maxlength="${L.cityMax}" placeholder="Ixtiyoriy"`))}
           ${field('description', 'Tavsif', `<textarea class="control" name="description" rows="5" maxlength="${L.descriptionMax}" placeholder="Ixtiyoriy">${esc(c.description)}</textarea>`)}
           ${c.managed ? field('image', c.image ? 'Rasmni almashtirish' : 'Rasm', '<input class="control" name="image" type="file" accept="image/*">', 'Ixtiyoriy, lekin rasmli e’lon yaxshiroq ko‘rinadi') : ''}
           <div class="btn-row sticky-actions">
@@ -854,7 +855,7 @@
       minViews: num('minViews'),
       days: num('days'),
       slots: num('slots'),
-      region: fd.get('region'),
+      region: fd.getAll('region'),
       city: String(fd.get('city') || '').trim(),
       description: String(fd.get('description') || '').trim()
     };
@@ -1311,6 +1312,13 @@
 
   // Filtr tanlansa darhol qo'llanadi
   document.addEventListener('change', (event) => {
+    // E'lon hududi: "Butun O'zbekiston" va alohida hududlar birga tanlanmaydi
+    const box = event.target;
+    if (box.name === 'region' && box.type === 'checkbox' && box.checked) {
+      box.closest('.checks').querySelectorAll('input[name="region"]').forEach((x) => {
+        if (x !== box && (box.value === 'all' || x.value === 'all')) x.checked = false;
+      });
+    }
     const form = event.target.closest('form[data-form]');
     if (form && event.target.tagName === 'SELECT') form.requestSubmit();
   });

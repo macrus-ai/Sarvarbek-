@@ -180,3 +180,40 @@ test('talab qo‘yilmagan e’longa har qanday bloger so‘rov yubora oladi', as
   assert.deepEqual(data.campaign.unmet, []);
   assert.equal((await apply(small, id)).status, 201);
 });
+
+test('bir nechta hududli e’lon: shu hududlar blogerlari mos, boshqalar yo‘q (xabar, filtr, so‘rov)', async () => {
+  await registerBusiness(env, business);
+  const andijan = tgUser(251);
+  const namangan = tgUser(252);
+  const city = tgUser(253);
+  const samarkand = tgUser(254);
+  await registerBlogger(env, andijan, { region: 'andijan' });
+  await registerBlogger(env, namangan, { region: 'namangan' });
+  await registerBlogger(env, city, { region: 'tashkent_city' });
+  await registerBlogger(env, samarkand, { region: 'samarkand' });
+  // Toshkent viloyati tanlangan: Toshkent shahri blogeri bilan adashmasin
+  const id = (await createCampaign(env, business, { minFollowers: 0, region: ['tashkent', 'andijan', 'namangan'] })).data.campaign.id;
+
+  await runCron(env);
+  assert.deepEqual([251, 252, 253, 254].map(noticed), [true, true, false, false]);
+  const notice = tg.calls.find((c) => Number(c.body.chat_id) === 251 && NOTICE.test(c.body.text || c.body.caption || ''));
+  assert.match(notice.body.text || notice.body.caption, /📍 Toshkent viloyati, Andijon, Namangan/);
+
+  const found = async (region) => (await api(env, samarkand, `/api/campaigns?region=${region}`)).data.campaigns.some((c) => c.id === id);
+  assert.deepEqual(await Promise.all(['tashkent', 'andijan', 'namangan', 'tashkent_city', 'samarkand'].map(found)), [true, true, true, false, false]);
+  const fit = async (u) => (await api(env, u, '/api/campaigns?fit=1')).data.campaigns.some((c) => c.id === id);
+  assert.equal(await fit(namangan), true);
+  assert.equal(await fit(city), false);
+
+  const { data } = await api(env, samarkand, `/api/campaigns/${id}`);
+  assert.deepEqual(data.campaign.unmet, [{ type: 'region', need: 'Toshkent viloyati, Andijon, Namangan', have: 'Samarqand' }]);
+  assert.equal((await apply(city, id)).data.error, 'region_mismatch');
+  assert.equal((await apply(andijan, id)).status, 201);
+  assert.equal((await apply(namangan, id)).status, 201);
+
+  // Keyin tasdiqlangan blogerga "ochiq e'lonlar" xabari ham shu qoida bilan
+  const open = (chatId) => tg.calls.some((c) => Number(c.body.chat_id) === chatId && /Sizga mos ochiq reklama/.test(c.body.text || ''));
+  await registerBlogger(env, tgUser(255), { region: 'namangan' });
+  await registerBlogger(env, tgUser(256), { region: 'tashkent_city' });
+  assert.deepEqual([255, 256].map(open), [true, false]);
+});
