@@ -1,8 +1,8 @@
 // Mini ilova uchun API. Har bir so'rov Telegram initData bilan tekshiriladi.
 
 import {
-  ALL_REGIONS, CATEGORIES, FOLLOWERS, LIMITS, NICHES, PLATFORMS, REGIONS, SECTORS, findSector, isCampaignRegion, isCategory,
-  isPlatform, isRegion
+  ALL_REGIONS, CATEGORIES, FOLLOWERS, LIMITS, NICHES, PLATFORMS, REGIONS, SECTORS, findSector, isCategory,
+  isPlatform, isRegion, normalizeRegions
 } from './constants.js';
 import {
   countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, listActiveCampaigns, listBloggerApplications,
@@ -172,7 +172,8 @@ export function validateCampaign(b) {
   const slots = toInt(b.slots);
   const platforms = Array.isArray(b.platforms) ? [...new Set(b.platforms)] : [];
   // Eski mini ilova hududsiz yuborishi mumkin: unda butun O'zbekiston uchun
-  const region = b.region == null || b.region === '' ? ALL_REGIONS : b.region;
+  // region — bitta hudud, 'all' yoki hududlar ro'yxati
+  const region = b.region == null || b.region === '' ? ALL_REGIONS : normalizeRegions(b.region);
 
   if (title.length < LIMITS.titleMin || title.length > LIMITS.titleMax) errors.push('title');
   if (!isCategory(b.category)) errors.push('category');
@@ -183,7 +184,7 @@ export function validateCampaign(b) {
   if (!between(minViews, 0, LIMITS.viewsMax)) errors.push('minViews');
   if (!between(days, 1, LIMITS.daysMax)) errors.push('days');
   if (!between(slots, 1, LIMITS.slotsMax)) errors.push('slots');
-  if (!isCampaignRegion(region)) errors.push('region');
+  if (!region) errors.push('region');
   if (city.length > LIMITS.cityMax) errors.push('city');
   if (description.length > LIMITS.descriptionMax) errors.push('description');
 

@@ -1,7 +1,7 @@
 // Bot matnlari (o'zbekcha va ruscha)
 
 import {
-  ALL_REGIONS, CATEGORIES, NICHES, REGIONS, findAccountsReached, findFollowers, findReach, findReelsReach
+  ALL_REGIONS, CATEGORIES, NICHES, REGIONS, findAccountsReached, findFollowers, findReach, findReelsReach, splitRegions
 } from './constants.js';
 import { esc, fmtNum, formatPhone, isManagedId, profileDisplay, profileUrl } from './util.js';
 
@@ -10,11 +10,11 @@ export const catLabel = (id, lang) => CATEGORIES.find((c) => c.id === id)?.[lang
 export const nicheLabel = (id, lang) =>
   NICHES.find((n) => n.id === id)?.[lang === 'ru' ? 'ru' : 'uz'] ?? catLabel(id, lang);
 
-// Hudud nomi. 'all' — butun O'zbekiston (faqat e'lonlarda)
+// Hudud nomi. E'lonlarda 'all' (butun O'zbekiston) yoki bir nechta hudud bo'lishi mumkin: "Andijon, Namangan"
 export function regionLabel(id, lang) {
   const key = lang === 'ru' ? 'ru' : 'uz';
   if (id === ALL_REGIONS) return key === 'ru' ? 'Весь Узбекистан' : 'Butun O‘zbekiston';
-  return REGIONS.find((r) => r.id === id)?.[key] ?? '';
+  return splitRegions(id).map((x) => REGIONS.find((r) => r.id === x)?.[key]).filter(Boolean).join(', ');
 }
 
 // Hudud ma'lum bo'lsa "📍 Samarqand" qatori, aks holda bo'sh

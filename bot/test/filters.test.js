@@ -96,6 +96,19 @@ test('e’lon hududi: tekshiruv va eski ilova uchun “butun O‘zbekiston”', 
 
   // Adminga e'lon hududi ko'rinadi
   assert.match(tg.sent(999).at(-1).body.text, /📍 Xorazm/);
+
+  // Bir nechta hudud: takrorlar olinadi, tartib bir xil
+  const many = await createCampaign(env, business, { region: ['namangan', 'andijan', 'tashkent', 'andijan'] });
+  assert.equal(many.data.campaign.region, 'tashkent,andijan,namangan');
+  const all = await createCampaign(env, business, { region: ['andijan', 'all'] });
+  assert.equal(all.data.campaign.region, 'all');
+  const { data: me } = await api(env, business, '/api/me');
+  const every = await createCampaign(env, business, { region: me.meta.regions.map((r) => r.id) });
+  assert.equal(every.data.campaign.region, 'all');
+  for (const region of [[], ['andijan', 'mars'], { a: 1 }, [['andijan']], 'andijan,mars']) {
+    const res = await createCampaign(env, business, { region });
+    assert.deepEqual(res.data.fields, ['region'], JSON.stringify(region));
+  }
 });
 
 test('profil hududini mini ilovadan o‘zgartirish', async () => {

@@ -63,7 +63,7 @@
       }),
       unmet_region: (d) => ({
         why: `E’lon faqat ${d.need} auditoriyasi uchun. Sizning auditoriyangiz: ${d.have}.`,
-        fix: `Obunachilaringizning asosiy qismi ${d.need} hududida bo‘lsa, botda “Ma’lumotlarni yangilash” orqali hududni o‘zgartiring. Aks holda ${d.have} yoki butun O‘zbekiston uchun e’lonlarni tanlang.`
+        fix: `Obunachilaringizning asosiy qismi ${d.need.includes(', ') ? 'shu hududlardan birida' : `${d.need} hududida`} bo‘lsa, botda “Ma’lumotlarni yangilash” orqali hududni o‘zgartiring. Aks holda ${d.have} yoki butun O‘zbekiston uchun e’lonlarni tanlang.`
       }),
       unmet_region_unknown: (d) => ({
         why: `E’lon faqat ${d.need} auditoriyasi uchun, profilingizda esa hudud kiritilmagan.`,
@@ -123,8 +123,9 @@
       fCity: 'Tuman yoki manzil',
       fCityPh: 'Masalan, Chilonzor tumani',
       fRegion: 'Hudud',
-      regionAllOption: 'Butun O‘zbekiston (yetkazib beriladi yoki onlayn)',
-      e_region: 'Hududni tanlang',
+      fRegionHint: 'Bir nechta hududni belgilash mumkin. Mahsulot yetkazib berilsa yoki xizmat onlayn bo‘lsa, “Butun O‘zbekiston”ni tanlang.',
+      regionsMore: (n) => `+${n} hudud`,
+      e_region: 'Kamida bitta hududni tanlang',
       fDesc: 'Tavsif',
       fDescPh: 'Mahsulot, shartlar va yetkazib berish haqida',
       fImage: 'Rasm',
@@ -326,7 +327,7 @@
       }),
       unmet_region: (d) => ({
         why: `Объявление только для аудитории: ${d.need}. Ваша аудитория: ${d.have}.`,
-        fix: `Если большая часть ваших подписчиков — ${d.need}, измените регион в боте кнопкой «Обновить данные». Иначе выбирайте объявления для региона ${d.have} или всего Узбекистана.`
+        fix: `Если большая часть ваших подписчиков — ${d.need.includes(', ') ? 'в одном из этих регионов' : d.need}, измените регион в боте кнопкой «Обновить данные». Иначе выбирайте объявления для региона ${d.have} или всего Узбекистана.`
       }),
       unmet_region_unknown: (d) => ({
         why: `Объявление только для аудитории: ${d.need}, а в вашем профиле регион не указан.`,
@@ -391,8 +392,9 @@
       fCity: 'Район или адрес',
       fCityPh: 'Например, Чиланзарский район',
       fRegion: 'Регион',
-      regionAllOption: 'Весь Узбекистан (доставка или онлайн)',
-      e_region: 'Выберите регион',
+      fRegionHint: 'Можно выбрать несколько регионов. Если есть доставка или услуга онлайн, выберите «Весь Узбекистан».',
+      regionsMore: (n) => `и ещё ${n}`,
+      e_region: 'Выберите хотя бы один регион',
       fDesc: 'Описание',
       fDescPh: 'О товаре, условиях и доставке',
       fImage: 'Фото',
@@ -580,10 +582,16 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
   const money = (n) => `${fmt(n)} ${t('currency')}`;
   const catName = (id) => state.meta?.categories.find((c) => c.id === id)?.[state.lang] ?? id ?? '';
-  const regionName = (id) => {
-    if (!id) return '';
-    if (id === 'all') return t('regionAll');
-    return state.meta?.regions?.find((r) => r.id === id)?.[state.lang] ?? '';
+  // E'londa bir nechta hudud bo'lishi mumkin ("andijan,namangan"). max — ko'pi bilan nechta nom ko'rsatiladi (kartochkada)
+  const splitRegions = (v) => String(v || '').split(',').filter(Boolean);
+  const regionName = (v, max = Infinity) => {
+    if (v === 'all') return t('regionAll');
+    const names = splitRegions(v)
+      .map((id) => state.meta?.regions?.find((r) => r.id === id)?.[state.lang])
+      .filter(Boolean);
+    return names.length > max
+      ? `${names.slice(0, max).join(', ')} ${t('regionsMore', names.length - max)}`
+      : names.join(', ');
   };
   const regionOptions = (selected) =>
     (state.meta?.regions || [])
@@ -955,7 +963,7 @@
     if (c.myStatus) status = statusPill(c.myStatus);
     else if (c.left <= 0) status = `<span class="pill pill-muted">${esc(t('full'))}</span>`;
     else if (c.unmet?.length) status = `<span class="pill pill-muted">${esc(t('notFit'))}</span>`;
-    const where = [c.businessName, regionName(c.region), c.city].filter(Boolean).join(' · ');
+    const where = [c.businessName, regionName(c.region, 3), c.city].filter(Boolean).join(' · ');
     return `<a class="card card-link" href="?c=${c.id}" data-act="open" data-id="${c.id}">
       ${cardImage(c)}
       <div class="row"><span class="tag">${esc(catName(c.category))}</span>${status}</div>
@@ -1316,6 +1324,11 @@
       .map((p) => `<button type="button" class="chip" data-act="toggle-platform" data-id="${esc(p)}" aria-pressed="${f.platforms.includes(p)}">${esc(p)}</button>`)
       .join('');
 
+    // Bir nechta hudud tanlanadi; "Butun O'zbekiston" qolganlarini bekor qiladi (toggle-region)
+    const regions = [{ id: 'all', [state.lang]: t('regionAll') }, ...state.meta.regions]
+      .map((r) => `<button type="button" class="chip" data-act="toggle-region" data-id="${esc(r.id)}" aria-pressed="${f.regions.includes(r.id)}">${esc(r[state.lang])}</button>`)
+      .join('');
+
     return `<h1 class="view-title">${esc(t('newCampaign'))}</h1>
       <form class="form card" id="campaign-form" novalidate>
         <div class="field">
@@ -1324,7 +1337,7 @@
         </div>
         ${field('title', lbl('nc-title', t('fTitle')), `<input id="nc-title" class="control" maxlength="80" placeholder="${esc(t('fTitlePh'))}" value="${esc(f.title)}">`)}
         ${field('category', lbl('nc-category', t('fCategory')), `<select id="nc-category" class="control"><option value="" ${f.category ? '' : 'selected'} disabled>${esc(t('choose'))}</option>${categories}</select>`)}
-        ${field('region', lbl('nc-region', t('fRegion')), `<select id="nc-region" class="control"><option value="" ${f.region ? '' : 'selected'} disabled>${esc(t('choose'))}</option><option value="all" ${f.region === 'all' ? 'selected' : ''}>${esc(t('regionAllOption'))}</option>${regionOptions(f.region)}</select>`)}
+        ${field('region', `<span class="label">${esc(t('fRegion'))}</span>`, `<div class="toggles" role="group" aria-label="${esc(t('fRegion'))}">${regions}</div>`, `<span class="hint">${esc(t('fRegionHint'))}</span>`)}
         ${field('value', lbl('nc-value', t('fValue')), `<input id="nc-value" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fValuePh'))}" value="${esc(f.value)}">`)}
         ${field('platforms', `<span class="label">${esc(t('fPlatforms'))}</span>`, `<div class="toggles" role="group">${platforms}</div>`)}
         ${field('format', lbl('nc-format', t('fFormat')), `<input id="nc-format" class="control" maxlength="80" placeholder="${esc(t('fFormatPh'))}" value="${esc(f.format)}">`)}
@@ -1512,8 +1525,8 @@
     state.view = { name: 'new' };
     state.form = state.form || {
       title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '', minViews: '', days: '7', slots: '3', city: '', description: '',
-      // Hudud: oxirgi e'londagidek (ko'pincha biznes bir joyda ishlaydi)
-      region: state.data.myCampaigns?.[0]?.region || ''
+      // Hududlar: oxirgi e'londagidek (ko'pincha biznes bir joyda ishlaydi)
+      regions: splitRegions(state.data.myCampaigns?.[0]?.region)
     };
     state.errors = {};
     render();
@@ -1525,7 +1538,6 @@
     Object.assign(state.form, {
       title: val('nc-title').trim(),
       category: val('nc-category'),
-      region: val('nc-region'),
       value: val('nc-value'),
       format: val('nc-format').trim(),
       minFollowers: val('nc-min'),
@@ -1547,7 +1559,7 @@
     const inRange = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
     if (f.title.length < 3 || f.title.length > 80) errors.title = true;
     if (!f.category) errors.category = true;
-    if (!f.region) errors.region = true;
+    if (!f.regions.length) errors.region = true;
     if (!inRange(digits(f.value), 1000, 1000000000)) errors.value = true;
     if (!f.platforms.length) errors.platforms = true;
     if (f.format.length < 2 || f.format.length > 80) errors.format = true;
@@ -1589,7 +1601,7 @@
         body: {
           title: f.title,
           category: f.category,
-          region: f.region,
+          region: f.regions,
           value: digits(f.value),
           platforms: f.platforms,
           format: f.format,
@@ -1876,6 +1888,16 @@
         const list = state.form.platforms;
         state.form.platforms = list.includes(p) ? list.filter((x) => x !== p) : [...list, p];
         el.setAttribute('aria-pressed', String(state.form.platforms.includes(p)));
+        break;
+      }
+      case 'toggle-region': {
+        readForm();
+        const rid = el.dataset.id;
+        const list = state.form.regions;
+        if (list.includes(rid)) state.form.regions = list.filter((x) => x !== rid);
+        else state.form.regions = rid === 'all' ? ['all'] : [...list.filter((x) => x !== 'all'), rid];
+        el.parentElement.querySelectorAll('.chip').forEach((chip) =>
+          chip.setAttribute('aria-pressed', String(state.form.regions.includes(chip.dataset.id))));
         break;
       }
       case 'create':

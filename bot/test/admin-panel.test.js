@@ -238,7 +238,7 @@ test('panel: reklama e’lonini tahrirlash, biznesga xabar boradi', async () => 
     minFollowers: 2000,
     days: 10,
     slots: 3,
-    region: 'samarkand',
+    region: ['samarkand', 'andijan'],
     city: 'Samarqand',
     description: 'Yangi tavsif'
   };
@@ -254,8 +254,8 @@ test('panel: reklama e’lonini tahrirlash, biznesga xabar boradi', async () => 
   assert.equal(c.value, 75000);
   assert.deepEqual(c.platforms, ['Instagram', 'Telegram']);
   assert.equal(c.raw.category, 'cafe');
-  assert.equal(c.raw.region, 'samarkand');
-  assert.equal(c.region, 'Samarqand');
+  assert.equal(c.raw.region, 'andijan,samarkand');
+  assert.equal(c.region, 'Andijon, Samarqand');
   assert.equal(c.slots, 3);
   assert.equal(c.description, 'Yangi tavsif');
   assert.equal(c.status, 'active');

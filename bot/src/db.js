@@ -170,7 +170,7 @@ const CAMPAIGN_ORDER = {
   value: 'c.value DESC, c.created_at DESC, c.id DESC'
 };
 
-// region: shu hudud uchun e'lonlar va butun O'zbekiston uchun e'lonlar ('all')
+// region: shu hudud uchun (hududlaridan biri shu bo'lgan) e'lonlar va butun O'zbekiston uchun e'lonlar ('all')
 export async function listActiveCampaigns(db, { viewerId, category, platform, region, sort = 'new' }) {
   const where = ["c.status = 'active'", "c.moderation = 'approved'"];
   const args = [viewerId];
@@ -188,7 +188,7 @@ export async function listActiveCampaigns(db, { viewerId, category, platform, re
   }
   if (region) {
     args.push(region);
-    where.push(`(c.region = ?${args.length} OR c.region = 'all')`);
+    where.push(`(c.region = 'all' OR instr(',' || c.region || ',', ',' || ?${args.length} || ',') > 0)`);
   }
   const order = CAMPAIGN_ORDER[sort] || CAMPAIGN_ORDER.new;
   const { results } = await db
@@ -603,7 +603,7 @@ const rangeMaxSql = (col, list) =>
 const VIEWS_MAX_SQL = `(CASE WHEN u.platform = 'Instagram' THEN (${rangeMaxSql('COALESCE(u.reels_views, u.reels_reach)', REELS_REACH)}) ELSE (${rangeMaxSql('u.reach', REACH)}) END)`;
 
 // E'longa mos keyingi blogerlar (tg_id bo'yicha, afterId dan keyin):
-// tasdiqlangan, xabarlarni o'chirmagan, platformasi e'londa bor, auditoriya hududi mos
+// tasdiqlangan, xabarlarni o'chirmagan, platformasi e'londa bor, auditoriya hududi e'lon hududlaridan biri
 // (yoki e'lon butun O'zbekiston uchun), obunachilari yetadi va hali so'rov yubormagan.
 // botId — hozirgi bot: unga hali yozmagan (eski botdagi) blogerlarga bot xabar yubora olmaydi.
 export async function adBroadcastTargets(db, c, afterId, limit, botId) {
@@ -614,7 +614,7 @@ export async function adBroadcastTargets(db, c, afterId, limit, botId) {
          AND u.bot_id = ?7
          AND u.tg_id > ?1
          AND instr(',' || ?2 || ',', ',' || u.platform || ',') > 0
-         AND (?3 = 'all' OR u.region = ?3)
+         AND (?3 = 'all' OR instr(',' || ?3 || ',', ',' || u.region || ',') > 0)
          AND (?4 <= 0 OR ${FOLLOWERS_MAX_SQL} IS NULL OR ${FOLLOWERS_MAX_SQL} > ?4)
          AND (?8 <= 0 OR ${VIEWS_MAX_SQL} IS NULL OR ${VIEWS_MAX_SQL} > ?8)
          AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.campaign_id = ?5 AND a.blogger_id = u.tg_id)
@@ -649,7 +649,7 @@ export async function openAdsForBlogger(db, u) {
        JOIN users biz ON biz.tg_id = c.business_id
        WHERE c.status = 'active' AND c.moderation = 'approved'
          AND instr(',' || c.platforms || ',', ',' || ?2 || ',') > 0
-         AND (c.region = 'all' OR c.region = ?3)
+         AND (c.region = 'all' OR instr(',' || c.region || ',', ',' || ?3 || ',') > 0)
          AND (SELECT COUNT(*) FROM applications a WHERE a.campaign_id = c.id AND a.status = 'accepted') < c.slots
          AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.campaign_id = c.id AND a.blogger_id = ?1)
          AND NOT EXISTS (SELECT 1 FROM ad_broadcasts b WHERE b.campaign_id = c.id AND b.done_at IS NULL AND b.last_tg_id < ?1)

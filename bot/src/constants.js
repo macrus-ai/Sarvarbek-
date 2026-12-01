@@ -326,7 +326,16 @@ export const DEFAULT_PRIVACY_URL = 'https://miqyos.uz/privacy.html';
 export const isCategory = (id) => CATEGORIES.some((c) => c.id === id);
 export const isNiche = (id) => NICHES.some((n) => n.id === id);
 export const isRegion = (id) => REGIONS.some((r) => r.id === id);
-export const isCampaignRegion = (id) => id === ALL_REGIONS || isRegion(id);
+// E'lon hududlari bazada bitta qatorda: 'all' yoki vergul bilan ajratilgan id'lar ("andijan,namangan").
+export const splitRegions = (v) => String(v || '').split(',').filter(Boolean);
+// Ro'yxat yoki qatorni shu ko'rinishga keltiradi (takrorlarsiz, REGIONS tartibida). Noto'g'ri yoki bo'sh bo'lsa — null.
+// 'all' yoki hamma hudud tanlansa — 'all'.
+export function normalizeRegions(v) {
+  const ids = Array.isArray(v) ? v : typeof v === 'string' ? splitRegions(v) : [];
+  if (!ids.length || !ids.every((id) => id === ALL_REGIONS || isRegion(id))) return null;
+  const picked = REGIONS.filter((r) => ids.includes(r.id)).map((r) => r.id);
+  return ids.includes(ALL_REGIONS) || picked.length === REGIONS.length ? ALL_REGIONS : picked.join(',');
+}
 export const isPlatform = (p) => PLATFORMS.includes(p);
 export const findFollowers = (id) => FOLLOWERS.find((f) => f.id === id) || null;
 export const findReach = (id) => REACH.find((r) => r.id === id) || null;
