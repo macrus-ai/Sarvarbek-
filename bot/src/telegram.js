@@ -109,6 +109,7 @@ export function createTelegram(token) {
     // Faqat tugmalarni almashtiradi (matn va rasm o'zgarmaydi)
     editMarkup: (chatId, messageId, replyMarkup) =>
       call('editMessageReplyMarkup', { chat_id: chatId, message_id: messageId, reply_markup: replyMarkup }),
+    remove: (chatId, messageId) => call('deleteMessage', { chat_id: chatId, message_id: messageId }),
     answer: (callbackId, text, showAlert = false) =>
       call('answerCallbackQuery', { callback_query_id: callbackId, ...(text ? { text, show_alert: showAlert } : {}) }),
     // Faylni yuklab olish manzili. Unda token bor: faqat serverda ishlatiladi, tashqariga berilmaydi.

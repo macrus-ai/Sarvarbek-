@@ -2,8 +2,8 @@
 
 import { ALL_REGIONS, findFollowers, findReach, findReelsReach, splitRegions } from './constants.js';
 import {
-  closeBusinessCampaigns, closeCampaignByAdmin, decideApplication, enqueueAdBroadcast, getApplicationFull, getCampaign,
-  getSetting, getUser, insertApplication, openAdsForBlogger, setApplicationNotify, setCampaignModeration, setModeration
+  addModCards, closeBusinessCampaigns, closeCampaignByAdmin, decideApplication, enqueueAdBroadcast, getApplicationFull, getCampaign,
+  getSetting, getUser, insertApplication, listModCards, openAdsForBlogger, removeModCards, setApplicationNotify, setCampaignModeration, setModeration
 } from './db.js';
 import { followersLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.js';
 import { TelegramError } from './telegram.js';
@@ -276,11 +276,14 @@ export async function deliver(ctx, chatId, { text, extra = {}, photo }) {
 // Jamoaga xabar. build(T) => { text, extra, photo? }. kind: 'blogger' | 'business' | 'ads' (qaysi guruhga).
 // Guruh ulangan bo'lsa — guruhga (o'zbekcha), aks holda ADMIN_IDS dagilarga shaxsan.
 // Xato bo'lsa ham asosiy ish to'xtamaydi. Oxirgi yuborilgan xabarni qaytaradi (bo'lmasa null).
-export async function notifyAdmins(ctx, build, kind = 'business') {
+// onSent(msg, lang) — har bir yuborilgan xabar uchun.
+export async function notifyAdmins(ctx, build, kind = 'business', onSent = () => {}) {
   const chat = await moderationChat(ctx, kind);
   if (chat) {
     try {
-      return await deliver(ctx, chat, build(tr('uz')));
+      const msg = await deliver(ctx, chat, build(tr('uz')));
+      onSent(msg, 'uz');
+      return msg;
     } catch (e) {
       // Bot guruhdan chiqarilgan bo'lishi mumkin: xabar yo'qolmasin, adminlarga yuboramiz
       console.warn('notify moderation chat failed:', e.message);
@@ -291,6 +294,7 @@ export async function notifyAdmins(ctx, build, kind = 'business') {
     try {
       const admin = await getUser(ctx.db, id);
       last = await deliver(ctx, id, build(tr(admin?.lang)));
+      onSent(last, admin?.lang === 'ru' ? 'ru' : 'uz');
     } catch (e) {
       console.warn('notify admin failed:', e.message);
     }
@@ -319,20 +323,99 @@ const moderationMessage = (T, u, mode) => ({
   extra: { reply_markup: moderationKeyboard(T, u, mode) }
 });
 
-// Profil kartasini jamoaga yuboradi. chatId berilsa — aynan o'sha chatga (/moderatsiya ro'yxati uchun).
-export function sendModerationCard(ctx, u, mode = 'new', { chatId = null, lang = 'uz' } = {}) {
-  if (chatId) return deliver(ctx, chatId, moderationMessage(tr(lang), u, mode));
-  return notifyAdmins(ctx, (T) => moderationMessage(T, u, mode), u.role);
+const cardRow = (msg, userId, mode, lang) => ({ chat_id: msg.chat.id, message_id: msg.message_id, user_id: userId, mode, lang });
+
+// Profil kartasini jamoaga yuboradi va shu foydalanuvchining eski kartalarini o'chiradi: guruhda faqat
+// oxirgi ma'lumotlar qoladi. Yangi karta yuborilmay qolsa, eskilari joyida turadi.
+export async function sendModerationCard(ctx, u, mode = 'new') {
+  let old = [];
+  try {
+    old = await listModCards(ctx.db, u.tg_id);
+  } catch (e) {
+    console.warn('list moderation cards failed:', e.message);
+  }
+  const sent = [];
+  const last = await notifyAdmins(ctx, (T) => moderationMessage(T, u, mode), u.role, (msg, lang) =>
+    sent.push(cardRow(msg, u.tg_id, mode, lang))
+  );
+  if (!sent.length) return last;
+  try {
+    await addModCards(ctx.db, sent);
+    await removeModCards(ctx.db, await deleteCards(ctx, old));
+  } catch (e) {
+    console.warn('replace moderation cards failed:', e.message);
+  }
+  return last;
+}
+
+// /moderatsiya ro'yxati: kartani aynan shu chatga yuboradi. Qatorni qaytaradi: chaqiruvchi hammasini
+// bitta addModCards bilan yozadi (Cloudflare'ning 50 ta so'rov limiti).
+export async function sendModerationCardTo(ctx, u, chatId, lang = 'uz') {
+  return cardRow(await deliver(ctx, chatId, moderationMessage(tr(lang), u, 'new')), u.tg_id, 'new', lang);
+}
+
+// Kartalarni Telegramdan o'chiradi. Bot 48 soatdan eski xabarni (guruhda admin bo'lmasa) o'chira olmaydi:
+// unda ma'lumot va tugmalar olib tashlanadi. Endi kuzatish shart bo'lmagan kartalarni qaytaradi.
+async function deleteCards(ctx, cards) {
+  const finished = [];
+  for (const c of cards) {
+    try {
+      try {
+        await ctx.tg.remove(c.chat_id, c.message_id);
+      } catch (e) {
+        if (!(e instanceof TelegramError) || e.code !== 400) throw e;
+        await editMessage(ctx, c.chat_id, c.message_id, tr(c.lang).modReplaced, { reply_markup: { inline_keyboard: [] } });
+      }
+      finished.push(c);
+    } catch (e) {
+      console.warn('delete moderation card failed:', e.message);
+      // 400/403 — xabar yo'q yoki chatga kirib bo'lmaydi; boshqa xato (masalan, 429) keyingi safar qayta uriniladi
+      if (e instanceof TelegramError && (e.code === 400 || e.code === 403)) finished.push(c);
+    }
+  }
+  return finished;
+}
+
+// Qaror satri: kim tasdiqladi, rad etdi yoki blokladi
+export const decisionLine = (T, action, who) =>
+  action === 'a' ? T.modApproved(who) : action === 'b' ? T.modBlocked(who) : T.modRejected(who);
+
+// Qaror boshqa kartada yoki admin panelda qabul qilindi: qolgan kartalarda ham natija yoziladi, tugmalar olinadi.
+// pressed — tugmasi bosilgan karta ({ chatId, messageId }), uni bot.js o'zi tahrirlaydi.
+async function closeCards(ctx, target, action, moderatorId, pressed) {
+  try {
+    const cards = (await listModCards(ctx.db, target.tg_id)).filter(
+      (c) => !(pressed && c.chat_id === pressed.chatId && c.message_id === pressed.messageId)
+    );
+    if (!cards.length) return;
+    const moderator = await getUser(ctx.db, moderatorId);
+    const who = moderator?.name || moderator?.first_name || '';
+    for (const c of cards) {
+      const T = tr(c.lang);
+      const { text, extra } = moderationMessage(T, target, c.mode);
+      const keyboard = extra.reply_markup.inline_keyboard.map((row) => row.filter((b) => b.url)).filter((row) => row.length);
+      try {
+        await editMessage(ctx, c.chat_id, c.message_id, `${text}\n\n${decisionLine(T, action, who)}`, {
+          reply_markup: { inline_keyboard: keyboard }
+        });
+      } catch (e) {
+        console.warn('close moderation card failed:', e.message);
+      }
+    }
+  } catch (e) {
+    console.warn('close moderation cards failed:', e.message);
+  }
 }
 
 // Moderator qarori. action: 'a' — tasdiqlash, 'r' — rad etish, 'b' — bloklash (tasdiqlangan profilni)
-export async function moderate(ctx, moderatorId, targetId, action) {
+export async function moderate(ctx, moderatorId, targetId, action, pressed = null) {
   const status = action === 'a' ? 'approved' : 'rejected';
   const target = await getUser(ctx.db, targetId);
   if (!target || !isRegistered(target)) throw new AppError('gone', 404);
   if (!(await setModeration(ctx.db, targetId, status, moderatorId))) throw new AppError('already', 409);
   // Rad etilgan biznesning e'lonlari blogerlarga ko'rinmasin
   if (status === 'rejected' && target.role === 'business') await closeBusinessCampaigns(ctx.db, targetId);
+  await closeCards(ctx, target, action, moderatorId, pressed);
 
   // Jamoa kiritgan biznesning Telegrami yo'q
   if (isManagedId(targetId)) return { target, status };

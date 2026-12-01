@@ -106,6 +106,34 @@ export async function setModeration(db, id, status, moderatorId) {
   return res.meta.changes > 0;
 }
 
+// Jamoaga yuborilgan profil kartalari (mod_cards). Bitta batch — bitta so'rov (Cloudflare limiti).
+export async function addModCards(db, cards) {
+  if (!cards.length) return;
+  await db.batch(
+    cards.map((c) =>
+      db
+        .prepare('INSERT OR REPLACE INTO mod_cards (chat_id, message_id, user_id, mode, lang, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+        .bind(c.chat_id, c.message_id, c.user_id, c.mode, c.lang, now())
+    )
+  );
+}
+
+// Eng yangilari; limit — bitta so'rovda Telegramga juda ko'p murojaat qilinmasin
+export async function listModCards(db, userId, limit = 10) {
+  const { results } = await db
+    .prepare('SELECT * FROM mod_cards WHERE user_id = ?1 ORDER BY created_at DESC, message_id DESC LIMIT ?2')
+    .bind(userId, limit)
+    .all();
+  return results;
+}
+
+export async function removeModCards(db, cards) {
+  if (!cards.length) return;
+  await db.batch(
+    cards.map((c) => db.prepare('DELETE FROM mod_cards WHERE chat_id = ?1 AND message_id = ?2').bind(c.chat_id, c.message_id))
+  );
+}
+
 // E'lon bo'yicha qaror (holat haqiqatan o'zgarsagina)
 export async function setCampaignModeration(db, id, status, moderatorId) {
   const res = await db
