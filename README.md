@@ -7,7 +7,7 @@ Sayt oddiy HTML, CSS va JavaScript bilan yozilgan. Hech qanday o‘rnatish yoki 
 
 ## Saytda nimalar bor
 
-- **Bosh blok**: platforma g‘oyasi va ikki tugma ("Men biznes egasiman", "Men blogerman").
+- **Bosh blok**: platforma g‘oyasi va ikki tugma ("Men biznes egasiman", "Men blogerman"): ular `biznes.html` va `bloger.html` ga olib boradi, u yerdan botga o‘tiladi.
 - **Qanday ishlaydi**: biznes va bloger uchun 4 qadam (tablar bilan almashtiriladi).
 - **Nega Miqyos**: ikki tomon uchun foydalar.
 - **Reklama e’lonlari katalogi**: toifa, platforma va qidiruv bo‘yicha filtr, har bir e’longa ariza berish oynasi.
@@ -22,9 +22,14 @@ Sayt oddiy HTML, CSS va JavaScript bilan yozilgan. Hech qanday o‘rnatish yoki 
 
 ```
 index.html              sahifa va barcha o‘zbekcha matnlar
+biznes.html, bloger.html  biznes va bloger uchun alohida sahifalar (ruschasi i18n-pages.js da)
+keyslar.html            real keyslar (ma’lumot bot API’sidan, cases.js)
+privacy.html            maxfiylik siyosati
 assets/css/style.css    dizayn (ranglar fayl boshida)
 assets/js/config.js     sozlamalar: bot nomi, asosiy til
 assets/js/i18n.js       ruscha tarjimalar va skript matnlari
+assets/js/i18n-pages.js biznes va bloger sahifalarining ruscha tarjimalari
+assets/js/cases.js      "Real keyslar"
 assets/js/campaigns.js  namuna reklama e’lonlari va toifalar
 assets/js/main.js       sayt mantiqi
 assets/img/favicon.svg  brauzer ikonkasi

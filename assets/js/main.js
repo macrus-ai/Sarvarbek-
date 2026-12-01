@@ -153,6 +153,7 @@
   }
 
   function initTabs(group, onChange) {
+    if (!group) return;
     const tabs = $$('[role="tab"]', group);
     tabs.forEach((tab, i) => {
       tab.addEventListener('click', () => selectTab(group, tab, onChange));
@@ -188,6 +189,7 @@
   }
 
   function renderChips() {
+    if (!$('#cat-chips')) return;
     const cats = [{ id: 'all' }, ...DATA.categories];
     $('#cat-chips').innerHTML = cats.map((c) => {
       const label = c.id === 'all' ? t('allCats') : c[lang];
@@ -224,13 +226,16 @@
   // Sahifa uzayib ketmasligi uchun avval bir nechta e'lon ko'rinadi (telefonda 3 ta, kompyuterda 6 ta),
   // qolgani "Yana ko'rsatish" tugmasi bilan ochiladi.
   let showAll = false;
-  const pageSize = () => (window.matchMedia('(max-width: 620px)').matches ? 3 : 6);
+  // bloger.html da filtrlar yo'q: data-limit nechta karta ko'rinishini aytadi.
+  const pageSize = () => Number($('#cat-grid').dataset.limit) || (window.matchMedia('(max-width: 620px)').matches ? 3 : 6);
 
   function renderCampaigns() {
+    if (!$('#cat-grid')) return;
     const list = DATA.campaigns.filter((c) => matches(c, false));
     const shown = showAll ? list : list.slice(0, pageSize());
     const rest = list.length - shown.length;
     $('#cat-grid').innerHTML = shown.map(cardHTML).join('');
+    if (!$('#cat-count')) return;
     $('#cat-count').textContent = t('found', list.length);
     $('#cat-empty').hidden = list.length > 0;
     $('#cat-more-wrap').hidden = rest <= 0;
@@ -238,6 +243,7 @@
   }
 
   function initCatalog() {
+    if (!$('#cat-chips')) return;
     $('#cat-more').addEventListener('click', () => {
       showAll = true;
       renderCampaigns();
@@ -272,6 +278,7 @@
 
   /* ---------- Kalkulyator ---------- */
   function updateCalc() {
+    if (!$('#calc')) return;
     const cost = parseNum($('#calc-cost').value);
     const ad = parseNum($('#calc-ad').value);
     const n = Math.max(1, parseInt($('#calc-count').value, 10) || 1);
@@ -294,6 +301,7 @@
   }
 
   function initCalc() {
+    if (!$('#calc')) return;
     ['#calc-cost', '#calc-ad'].forEach((sel) => {
       const input = $(sel);
       input.addEventListener('input', updateCalc);

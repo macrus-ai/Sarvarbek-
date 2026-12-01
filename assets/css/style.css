@@ -2520,3 +2520,198 @@ output {
   .ccase-text, .ccase-results { padding: 16px; }
   .result-item { padding: 12px; }
 }
+
+/* ---------- Biznes va bloger sahifalari (biznes.html, bloger.html) ---------- */
+.role-switch {
+  display: inline-flex;
+  gap: 2px;
+  margin-bottom: 24px;
+  padding: 4px;
+  border: 1px solid var(--band-line);
+  border-radius: var(--r-m);
+  background: var(--band-fill);
+}
+.role-switch a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 16px;
+  border-radius: 9px;
+  color: var(--on-band-muted);
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.role-switch a:hover { color: #FFFFFF; }
+.role-switch a[aria-current] { background: #FFFFFF; color: #14112E; }
+.role-other { font-size: 0.92rem; }
+
+/* Bloger sahifasida urg'u marjon rangda */
+.is-blogger .hero {
+  background:
+    radial-gradient(820px 520px at 88% 0%, rgba(255, 107, 87, 0.42), transparent 62%),
+    radial-gradient(640px 420px at 100% 100%, rgba(99, 91, 255, 0.28), transparent 60%),
+    linear-gradient(180deg, var(--band), var(--band-2));
+}
+.is-blogger .section:not(.signup-band) .eyebrow { color: var(--saffron-ink); }
+.is-blogger .step-n,
+.is-blogger .b-icon { background: var(--saffron-soft); color: var(--saffron-ink); }
+
+.section-joined { padding-top: 0; }
+
+/* Nima berasiz: almashuv jadvali */
+.swap {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+.swap-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.3fr 24px 1.3fr;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 28px;
+}
+.swap-row + .swap-row { border-top: 1px solid var(--line); }
+.swap-row > .i { color: var(--saffron-ink); }
+.swap-row small { display: none; font-size: 0.8rem; color: var(--muted); }
+.swap-head { background: var(--surface-2); color: var(--muted); font-size: 0.88rem; }
+
+.sectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sectors li {
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(32px, 5vw, 72px);
+}
+.two .section-head { margin-bottom: 24px; }
+
+.ticks { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ticks li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; }
+.ticks .i { margin-top: 3px; color: var(--ok); }
+.ticks b { font-weight: 600; }
+.ticks p { color: var(--muted); }
+
+/* Bloger so'rovi namunasi */
+.rq {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.rq-top { display: flex; align-items: center; gap: 12px; }
+.rq-top > div { display: grid; min-width: 0; }
+.rq-top small { font-size: 0.88rem; color: var(--muted); }
+.rq-top .ava { width: 48px; height: 48px; flex: none; font-size: 18px; }
+.rq-top .b-icon { flex: none; }
+.rq-top .case-ok { margin-left: auto; white-space: nowrap; }
+.rq dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 18px 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--line);
+}
+.rq dl div { padding: 12px 14px; background: var(--surface); }
+.rq dt { font-size: 0.82rem; color: var(--muted); }
+.rq dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rq-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rq-btns .btn { cursor: default; }
+.rq-note { margin-top: 14px; font-size: 0.85rem; color: var(--muted); }
+
+.flow,
+.why { display: grid; margin: 0; padding: 0; list-style: none; }
+.flow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.why { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.flow li { padding: 24px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); }
+.flow .b-icon,
+.why .b-icon { margin-bottom: 14px; }
+.flow h3,
+.why h3 { margin-bottom: 6px; font-size: var(--h3); }
+.flow p,
+.why p { font-size: 0.95rem; color: var(--muted); }
+.flow .ok .b-icon { background: var(--ok-soft); color: var(--ok); }
+.flow .bad .b-icon { background: var(--saffron-soft); color: var(--saffron-ink); }
+
+.case-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+.flow + .case-cta { margin-top: 20px; }
+.case-cta h3 { margin-bottom: 6px; font-size: 1.25rem; }
+.case-cta p { max-width: 60ch; color: var(--muted); }
+.case-cta .btn { flex: none; }
+
+/* Bloger sahifasidagi telefon maketi: e'lonlar ro'yxati (ranglar qat'iy) */
+.app-ad { display: grid; gap: 5px; padding: 12px 14px; }
+.app-ad-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.app-ad b { font-size: 14px; }
+.app-ad .deal-row { margin-top: 2px; padding-top: 7px; }
+.app-ad .deal-price { font-size: 13.5px; }
+.app-fit {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #E2F5EE;
+  color: #0C7F61;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-sent { background: #EEEDFE; color: #4338CA; }
+
+@media (max-width: 900px) {
+  .two,
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .why { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .swap-head { display: none; }
+  .swap-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 18px 20px; }
+  .swap-head + .swap-row { border-top: 0; }
+  .swap-row > .i { display: none; }
+  .swap-row small { display: block; }
+  .case-cta { display: grid; }
+}
+
+@media (max-width: 560px) {
+  .role-switch { display: flex; }
+  .role-switch a { flex: 1; justify-content: center; }
+  .why { grid-template-columns: minmax(0, 1fr); }
+  .rq { padding: 20px 16px; }
+  .rq dl div { padding: 11px 10px; }
+  .rq dt { font-size: 0.76rem; }
+  .rq dd { font-size: 0.88rem; white-space: nowrap; }
+}
+
+/* Tor kompyuter ekranida boshqa rolga havola sig'maydi: u bosh blokdagi almashtirgichda bor */
+@media (min-width: 961px) and (max-width: 1140px) {
+  .nav a.nav-other { display: none; }
+}
