@@ -132,11 +132,12 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Moderatsiya guruhlariga @miqyosbot ni qo‘shish kerak (guruhlar o‘sha ID bilan ulangan qoladi). Qo‘shilmaguncha kartalar adminlarga shaxsan keladi.
 - Agentlar jadvali: Apps Script'dagi `BOT_TOKEN` xususiyatini yangi bot tokeniga almashtirish kerak (kalit tokendan hosil qilinadi).
 
-### Bizneslarga qoidalar xabari
+### Qoidalar (biznes va blogerlar)
 
 - `src/rules.js`: biznes egalariga 18 ta qoida (uz/ru) bir martalik xabar bo‘lib boradi. Faqat egasi ruxsat berganda: `settings` jadvalida `business_rules_notice = 'go'`. Cron har daqiqada 10 tadan yuboradi, tugagach `done` bo‘ladi.
 - Kimga: ro‘yxatdan o‘tgan, rad etilmagan va @miqyosbot ga yozgan bizneslar (`users.bot_id`). Jamoa kiritgan bizneslar (Telegrami yo‘q) va blogerlar olmaydi. Botni bloklaganlar o‘tkazib yuboriladi, Telegram "kuting" desa keyingi daqiqada davom etadi.
-- Yangi va eski bizneslar qoidalarni istalgan payt o‘qiydi: bosh menyudagi "📋 Qoidalar" tugmasi yoki `/qoidalar` buyrug‘i. Blogerga "bu qoidalar biznes egalari uchun" deyiladi.
+- Biznes ham, bloger ham o‘z qoidasini istalgan payt o‘qiydi: bosh menyudagi "📋 Qoidalar" tugmasi yoki `/qoidalar`.
+- Blogerlar uchun 21 ta qoida (`BLOGGER_RULES`) xuddi shunday yuboriladi: `blogger_rules_notice = 'go'`. Matn: `Loyiha/Muloqot shablonlari/Blogerlar/qoidalar-xabari.md`.
 - Matnning manbasi va tarixi: `Loyiha/Muloqot shablonlari/Bizneslar/qoidalar-xabari.md`.
 
 ## Texnik tuzilish

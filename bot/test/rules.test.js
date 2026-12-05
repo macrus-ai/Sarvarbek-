@@ -1,7 +1,7 @@
 // Bizneslarga qoidalar haqida bir martalik xabar (src/rules.js)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { BUSINESS_RULES } from '../src/rules.js';
+import { BLOGGER_RULES, BUSINESS_RULES } from '../src/rules.js';
 import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
 
 let tg;
@@ -71,7 +71,7 @@ test('qoidalar oz-ozdan yuboriladi va Telegram "kuting" desa keyingi daqiqada da
 });
 
 test('qoidalar matni Telegram chegarasiga sig‘adi', () => {
-  for (const text of Object.values(BUSINESS_RULES)) assert.ok(text.length < 4096);
+  for (const text of [...Object.values(BUSINESS_RULES), ...Object.values(BLOGGER_RULES)]) assert.ok(text.length < 4096);
 });
 
 test('ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormaydi', async () => {
@@ -102,7 +102,24 @@ test('biznes bosh menyudagi "📋 Qoidalar" tugmasi va /qoidalar bilan qoidalarn
   const blogger = tgUser(802);
   await registerBlogger(env, blogger);
   const bloggerHome = tg.sent(802).at(-1).body.reply_markup.inline_keyboard.flat();
-  assert.ok(!bloggerHome.some((b) => b.callback_data === 'rules:show'), 'blogerda tugma yo‘q');
+  assert.ok(bloggerHome.some((b) => b.callback_data === 'rules:show'), 'blogerda ham tugma bor');
   await say(env, blogger, '/qoidalar');
-  assert.equal(tg.sent(802).at(-1).body.text, 'Bu qoidalar biznes egalari uchun.');
+  assert.equal(tg.sent(802).at(-1).body.text, BLOGGER_RULES.uz);
+  await press(env, blogger, 'rules:show');
+  assert.equal(tg.sent(802).at(-1).body.text, BLOGGER_RULES.uz);
+});
+
+test('blogerlar qoidasi faqat blogerlarga, o‘z tilida va bir marta yuboriladi', async () => {
+  await registerBlogger(env, tgUser(901));
+  await registerBlogger(env, tgUser(902), { lang: 'ru' });
+  await registerBusiness(env, tgUser(903));
+
+  await putSetting('blogger_rules_notice', 'go');
+  await runCron(env);
+  await runCron(env);
+  assert.equal(rulesSent(901).length, 1);
+  assert.equal(rulesSent(901)[0].body.text, BLOGGER_RULES.uz);
+  assert.equal(rulesSent(902)[0].body.text, BLOGGER_RULES.ru);
+  assert.equal(rulesSent(903).length, 0, 'biznesga yuborilmaydi');
+  assert.equal(await setting('blogger_rules_notice'), 'done');
 });

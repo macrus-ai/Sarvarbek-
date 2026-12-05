@@ -1,10 +1,10 @@
-// Biznes egalariga qoidalar haqida bir martalik xabar.
+// Biznes egalari va blogerlar uchun qoidalar matni va ular haqida bir martalik xabar.
 //
-// Admin ruxsat bersa (settings: business_rules_notice = 'go'), cron har daqiqada keyingi bizneslarga
+// Admin ruxsat bersa (settings: business_rules_notice yoki blogger_rules_notice = 'go'), cron har daqiqada keyingilarga
 // yuboradi (index.js dagi scheduled). Davomi {"after": ID} ko'rinishida saqlanadi, tugagach — 'done'.
-// Faqat yangi botga yozgan (users.bot_id), ro'yxatdan o'tgan va bloklanmagan bizneslarga boradi.
+// Faqat yangi botga yozgan (users.bot_id), ro'yxatdan o'tgan va bloklanmaganlarga boradi.
 // Jamoa kiritgan bizneslar (managed.js, Telegrami yo'q) o'tkazib yuboriladi.
-// Matn manbasi: Loyiha/Muloqot shablonlari/Bizneslar/qoidalar-xabari.md
+// Matn manbasi: Loyiha/Muloqot shablonlari/{Bizneslar,Blogerlar}/qoidalar-xabari.md
 
 import { getSetting } from './db.js';
 import { TelegramError } from './telegram.js';
@@ -83,35 +83,123 @@ export const BUSINESS_RULES = {
   ].join('\n')
 };
 
-export const rulesText = (lang) => BUSINESS_RULES[lang === 'ru' ? 'ru' : 'uz'];
+export const BLOGGER_RULES = {
+  uz: [
+    '📋 <b>Miqyos: blogerlar uchun qoidalar</b>',
+    '',
+    'Assalomu alaykum! Bizneslar bilan hamkorlik hammaga adolatli bo‘lishi uchun asosiy qoidalarni eslatamiz:',
+    '',
+    '<b>Profil</b>',
+    '1. Har bir profil jamoa tekshiruvidan o‘tadi.',
+    '2. Ro‘yxatdan o‘tish 18 yoshdan. Yoshroq bo‘lsangiz, ota-onangiz roziligi bilan.',
+    '3. Faqat o‘zingizga tegishli sahifani kiriting. Bir kishiga bitta profil. Birovning sahifasi yoki statistikasidan foydalanish taqiqlanadi.',
+    '4. Statistikangiz haqiqiy bo‘lsin: sotib olingan obunachi, soxta ko‘rishlar va tahrirlangan skrinshot taqiqlanadi.',
+    '5. Obunachilar, ko‘rishlar yoki hududingiz o‘zgarsa, profilni yangilang.',
+    '',
+    '<b>So‘rov yuborish</b>',
+    '6. E’londagi mahsulot, format, muddat va hududni o‘qib, keyin so‘rov yuboring.',
+    '7. Biznes obunachilar, ko‘rishlar yoki hudud bo‘yicha talab qo‘ygan bo‘lsa, unga mos kelmaydigan bloger so‘rov yubora olmaydi.',
+    '8. Faqat bajara oladigan e’lonlarga so‘rov yuboring. Qabul qilingach, biznesga imkon qadar tez bog‘laning.',
+    '9. Biznesning Telegrami va telefoni so‘rovingiz qabul qilingandan keyingina ochiladi. Ulardan faqat shu hamkorlik uchun foydalaning.',
+    '',
+    '<b>Reklama</b>',
+    '10. Mahsulotni olgach, kelishilgan formatda va muddatda joylang.',
+    '11. Mahsulot nuqsonli yoki e’londagidan boshqacha bo‘lsa, joylashdan oldin biznesga va @Miqyos_menejer ga yozing.',
+    '12. Qonun bilan taqiqlangan yoki litsenziyasiz mahsulot va xizmatlarni (dori, qurol, qimor, tamaki, alkogol, moliyaviy piramida va h.k.) reklama qilmang.',
+    '13. Fikringiz halol bo‘lsin va post reklama ekanini ko‘rsating.',
+    '14. Postni kamida 30 kun o‘chirmang va yashirmang.',
+    '15. Biznesdan e’londa yozilmagan qo‘shimcha mahsulot yoki pul so‘ramang.',
+    '16. Hamkorlikni bajara olmasangiz, darhol biznesga yozing. Olingan mahsulotni qaytaring yoki biznes bilan kelishing.',
+    '',
+    '<b>Natija</b>',
+    '17. Post chiqqach, ilovadagi «So‘rovlarim» bo‘limida post havolasi va ko‘rishlar sonini yuboring.',
+    '18. Biznes «Muammo bor» desa, tuzatib, natijani qayta yuboring.',
+    '19. Tasdiqlangan hamkorlik saytdagi «Real keyslar» bo‘limiga chiqadi. Telegram ID va telefon ko‘rsatilmaydi.',
+    '',
+    '<b>Umumiy</b>',
+    '20. Bizneslar bilan hurmat bilan muloqot qiling. Qoidani buzgan akkaunt bloklanadi.',
+    '21. Blogerlar uchun platforma doim bepul, komissiya yo‘q.',
+    '',
+    `Savollar bo‘lsa: ${CONTACT}`
+  ].join('\n'),
+  ru: [
+    '📋 <b>Miqyos: правила для блогеров</b>',
+    '',
+    'Здравствуйте! Чтобы сотрудничество с бизнесом было честным для всех, напоминаем основные правила:',
+    '',
+    '<b>Профиль</b>',
+    '1. Каждый профиль проходит проверку командой.',
+    '2. Регистрация с 18 лет. Если вы младше, то только с согласия родителей.',
+    '3. Указывайте только свою страницу. Один человек — один профиль. Использовать чужую страницу или чужую статистику запрещено.',
+    '4. Статистика должна быть настоящей: купленные подписчики, накрутка просмотров и отредактированные скриншоты запрещены.',
+    '5. Если изменились подписчики, просмотры или регион, обновите профиль.',
+    '',
+    '<b>Отклики</b>',
+    '6. Прочитайте продукт, формат, срок и регион в объявлении и только потом отправляйте отклик.',
+    '7. Если бизнес указал требования по подписчикам, просмотрам или региону, неподходящий блогер не сможет отправить отклик.',
+    '8. Откликайтесь только на объявления, которые сможете выполнить. Когда вас приняли, свяжитесь с бизнесом как можно скорее.',
+    '9. Telegram и телефон бизнеса открываются только после того, как вашу заявку приняли. Используйте их только для этого сотрудничества.',
+    '',
+    '<b>Реклама</b>',
+    '10. Получив товар, опубликуйте рекламу в оговорённом формате и в срок.',
+    '11. Если товар с дефектом или отличается от указанного в объявлении, до публикации напишите бизнесу и @Miqyos_menejer.',
+    '12. Не рекламируйте запрещённые законом или нелицензированные товары и услуги (лекарства, оружие, азартные игры, табак, алкоголь, финансовые пирамиды и т.д.).',
+    '13. Отзыв должен быть честным, и пост должен быть обозначен как реклама.',
+    '14. Не удаляйте и не скрывайте пост минимум 30 дней.',
+    '15. Не просите у бизнеса дополнительные товары или деньги, которых нет в объявлении.',
+    '16. Если не можете выполнить сотрудничество, сразу напишите бизнесу. Верните полученный товар или договоритесь с бизнесом.',
+    '',
+    '<b>Результат</b>',
+    '17. После публикации отправьте ссылку на пост и число просмотров в разделе «Мои отклики» в приложении.',
+    '18. Если бизнес отметил «Есть проблема», исправьте и отправьте результат повторно.',
+    '19. Подтверждённое сотрудничество попадает в раздел «Реальные кейсы» на сайте. Telegram ID и телефон не показываются.',
+    '',
+    '<b>Общее</b>',
+    '20. Общайтесь с бизнесом уважительно. Аккаунт, нарушающий правила, блокируется.',
+    '21. Для блогеров платформа всегда бесплатна, комиссии нет.',
+    '',
+    `Вопросы: ${CONTACT}`
+  ].join('\n')
+};
+
+export const BLOGGER_NOTICE = 'blogger_rules_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+
+const AUDIENCES = {
+  business: { key: RULES_NOTICE, texts: BUSINESS_RULES },
+  blogger: { key: BLOGGER_NOTICE, texts: BLOGGER_RULES }
+};
+
+export const rulesText = (role, lang) => AUDIENCES[role].texts[lang === 'ru' ? 'ru' : 'uz'];
 
 const TARGETS_SQL = `SELECT tg_id, lang FROM users
-  WHERE role = 'business' AND registered_at IS NOT NULL AND COALESCE(moderation, '') <> 'rejected'
+  WHERE role = ?4 AND registered_at IS NOT NULL AND COALESCE(moderation, '') <> 'rejected'
     AND bot_id = ?1 AND tg_id > ?2 AND tg_id < ${MANAGED_BASE}
   ORDER BY tg_id LIMIT ?3`;
 
 // Kimlarga boradi (yuborishdan oldin sonini ko'rish uchun ham)
-export async function rulesTargets(db, botId, after = 0, limit = 1000000) {
-  const { results } = await db.prepare(TARGETS_SQL).bind(botId, after, limit).all();
+export async function rulesTargets(db, role, botId, after = 0, limit = 1000000) {
+  const { results } = await db.prepare(TARGETS_SQL).bind(botId, after, limit, role).all();
   return results;
 }
 
 const isTemporary = (e) => !(e instanceof TelegramError) || e.code === 429 || !e.code || e.code >= 500;
 
 // Sozlamani faqat u hali `from` bo'lsa o'zgartiradi. true — o'zgartirdik (navbat bizniki).
-async function swapState(db, from, to) {
+async function swapState(db, key, from, to) {
   const r = await db
     .prepare('UPDATE settings SET value = ?1, updated_at = ?2 WHERE key = ?3 AND value = ?4')
-    .bind(to, now(), RULES_NOTICE, from)
+    .bind(to, now(), key, from)
     .run();
   return r.meta.changes > 0;
 }
 
-// Bitta ishga tushish. Qaytaradi: { sent, skipped, done } yoki null (ish yo'q yoki navbatni boshqa ishga tushish oldi).
+// Bitta ishga tushish (role: 'business' yoki 'blogger'). Qaytaradi: { sent, skipped, done } yoki null
+// (ish yo'q yoki navbatni boshqa ishga tushish oldi).
 // Ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormasligi uchun guruh yuborishdan OLDIN band qilinadi:
 // sozlama guruh oxiridagi id ga suriladi. Telegram "kuting" desa, yuborilmay qolganlar uchun orqaga qaytariladi.
-export async function noticeBusinessRules(ctx, { limit = 10 } = {}) {
-  const state = await getSetting(ctx.db, RULES_NOTICE);
+export async function noticeRules(ctx, role, { limit = 10 } = {}) {
+  const { key } = AUDIENCES[role];
+  const state = await getSetting(ctx.db, key);
   if (!state || state === 'done') return null;
 
   let after = 0;
@@ -123,20 +211,20 @@ export async function noticeBusinessRules(ctx, { limit = 10 } = {}) {
     }
   }
 
-  const targets = await rulesTargets(ctx.db, botIdOf(ctx.env.BOT_TOKEN), after, limit);
+  const targets = await rulesTargets(ctx.db, role, botIdOf(ctx.env.BOT_TOKEN), after, limit);
   const last = targets.length ? targets[targets.length - 1].tg_id : after;
   const claimed = targets.length < limit ? 'done' : JSON.stringify({ after: last });
-  if (!(await swapState(ctx.db, state, claimed))) return null;
+  if (!(await swapState(ctx.db, key, state, claimed))) return null;
 
   let sent = 0;
   let skipped = 0;
   let stopped = false;
   for (const u of targets) {
     try {
-      await ctx.tg.send(u.tg_id, rulesText(u.lang));
+      await ctx.tg.send(u.tg_id, rulesText(role, u.lang));
       sent += 1;
     } catch (e) {
-      // "Kuting" yoki tarmoq xatosi: keyingi daqiqada shu biznesdan davom etamiz.
+      // "Kuting" yoki tarmoq xatosi: keyingi daqiqada shu odamdan davom etamiz.
       // Botni bloklagan (403) yoki chat topilmagan (400) — o'tkazib yuboramiz.
       if (isTemporary(e)) {
         stopped = true;
@@ -146,6 +234,6 @@ export async function noticeBusinessRules(ctx, { limit = 10 } = {}) {
     }
     after = u.tg_id;
   }
-  if (stopped) await swapState(ctx.db, claimed, after ? JSON.stringify({ after }) : 'go');
+  if (stopped) await swapState(ctx.db, key, claimed, after ? JSON.stringify({ after }) : 'go');
   return { sent, skipped, done: !stopped && claimed === 'done' };
 }
