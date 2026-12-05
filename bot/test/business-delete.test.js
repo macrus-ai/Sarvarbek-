@@ -54,6 +54,7 @@ test('biznesni o‘chirish: e’lon va so‘rovlar o‘chadi, qaytadan ro‘yxat
   await say(env, business, 'Aziz');
   await say(env, business, 'Yangi do‘kon');
   await press(env, business, 'cat:food');
+  await press(env, business, 'rgn:tashkent_city');
   await shareContact(env, business, '998901112233');
   assert.match(lastText(900), /moderatsiyada/);
   const card = tg.sent(ADMIN).at(-1).body.text;

@@ -346,6 +346,7 @@
       return [
         fact('Kompaniya', esc(u.company)),
         fact('Toifa', esc(u.category)),
+        fact('Hudud', esc(u.region)),
         fact('Ism', esc(u.name)),
         fact('Telegram', tgLink(u)),
         fact('Telefon', esc(u.phone))
@@ -1025,6 +1026,7 @@
         ['Telegram ID', (r) => (r.managed ? 'jamoa kiritgan' : r.id), 13],
         ['Kompaniya', (r) => r.company, 26],
         ['Toifa', (r) => r.category, 18],
+        ['Hudud', (r) => r.region, 20],
         ['Kontakt (ism)', (r) => r.name, 20],
         ['Telegram', (r) => (r.username ? `@${r.username}` : ''), 18],
         ['Telefon', (r) => r.phone, 18],

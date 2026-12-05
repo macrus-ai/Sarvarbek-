@@ -25,7 +25,7 @@ import { botIdOf, esc, guessLang, isAdmin, isManagedId, isRegistered, normalizeP
 // Ro'yxatdan o'tish qadamlari.
 // Bloger ko'rishlari: Instagram — reels, postlar, istoriya (reach), qamrov (accounts); boshqalar — faqat reach.
 const FLOW = {
-  business: ['name', 'company', 'category', 'phone'],
+  business: ['name', 'company', 'category', 'region', 'phone'],
   blogger: [
     'name', 'platform', 'profile', 'followers', 'reels', 'posts', 'reach', 'accounts', 'stats', 'niche', 'region', 'phone'
   ]
@@ -141,7 +141,7 @@ async function ask(ctx, user, step) {
     case 'niche':
       return send(id, T.askNiche, { reply_markup: nicheButtons() });
     case 'region':
-      return send(id, T.askRegion, {
+      return send(id, user.role === 'business' ? T.askBizRegion : T.askRegion, {
         reply_markup: { inline_keyboard: rows(REGIONS.map((r) => ({ text: r[lang], callback_data: `rgn:${r.id}` })), 2) }
       });
     case 'platform':

@@ -122,7 +122,7 @@ function profileLines(u, lang) {
   const phone = `📞 ${esc(formatPhone(u.phone))}`;
   const language = `🌐 ${u.lang === 'ru' ? 'Русский' : 'O‘zbekcha'}`;
   if (u.role === 'business') {
-    return [`🏪 <b>${esc(u.company)}</b> · ${esc(catLabel(u.category, lang))}`, person, phone, language];
+    return [`🏪 <b>${esc(u.company)}</b> · ${esc(catLabel(u.category, lang))}`, regionLine(u.region, lang), person, phone, language].filter(Boolean);
   }
   const stats = u.stats_file_id
     ? (ru ? '📊 Скриншот статистики — на фото' : '📊 Statistika skrinshoti — rasmda')
@@ -185,6 +185,7 @@ const uz = {
   errStats: 'Iltimos, skrinshotni rasm (foto) sifatida yuboring yoki “Keyinroq yuboraman” tugmasini bosing.',
   askFollowers: 'Obunachilaringiz soni qancha?',
   askNiche: 'Blogingiz yo‘nalishini tanlang:',
+  askBizRegion: '📍 Biznesingiz qaysi hududda joylashgan?',
   askRegion:
     '📍 Auditoriyangiz (obunachilaringizning asosiy qismi) qaysi hududda?\n\nBizneslar o‘z hududidagi auditoriyaga reklama qiladi. Masalan, Samarqanddagi kafe Samarqand auditoriyasiga ega blogerni qidiradi.',
   askPhone:
@@ -494,7 +495,7 @@ const uz = {
   stats: (s) =>
     `📊 <b>Statistika</b>\nBizneslar: ${s.businesses}\nBlogerlar: ${s.bloggers}\nModeratsiyada: ${s.pending} profil, ${s.pending_ads} e’lon\nFaol e’lonlar: ${s.active}\nSo‘rovlar: ${s.applications} (qabul qilingan: ${s.accepted})`,
   summaryBusiness: (u) =>
-    `🏪 ${esc(u.company)}\n👤 ${esc(u.name)}\n🏷 ${esc(catLabel(u.category, 'uz'))}\n📞 ${esc(formatPhone(u.phone))}`,
+    `🏪 ${esc(u.company)}\n👤 ${esc(u.name)}\n🏷 ${esc(catLabel(u.category, 'uz'))}${u.region ? `\n${regionLine(u.region, 'uz')}` : ''}\n📞 ${esc(formatPhone(u.phone))}`,
   summaryBlogger: (u) =>
     [
       `👤 ${esc(u.name)}`,
@@ -580,6 +581,7 @@ const ru = {
   errStats: 'Пожалуйста, отправьте скриншот как фото или нажмите «Отправлю позже».',
   askFollowers: 'Сколько у вас подписчиков?',
   askNiche: 'Выберите тематику блога:',
+  askBizRegion: '📍 В каком регионе находится ваш бизнес?',
   askRegion:
     '📍 В каком регионе ваша аудитория (большая часть подписчиков)?\n\nБизнес рекламируется для аудитории своего региона. Например, кафе в Самарканде ищет блогера с самаркандской аудиторией.',
   askPhone:
@@ -883,7 +885,7 @@ const ru = {
   stats: (s) =>
     `📊 <b>Статистика</b>\nБизнесы: ${s.businesses}\nБлогеры: ${s.bloggers}\nНа модерации: профилей ${s.pending}, объявлений ${s.pending_ads}\nАктивные объявления: ${s.active}\nОтклики: ${s.applications} (принято: ${s.accepted})`,
   summaryBusiness: (u) =>
-    `🏪 ${esc(u.company)}\n👤 ${esc(u.name)}\n🏷 ${esc(catLabel(u.category, 'ru'))}\n📞 ${esc(formatPhone(u.phone))}`,
+    `🏪 ${esc(u.company)}\n👤 ${esc(u.name)}\n🏷 ${esc(catLabel(u.category, 'ru'))}${u.region ? `\n${regionLine(u.region, 'ru')}` : ''}\n📞 ${esc(formatPhone(u.phone))}`,
   summaryBlogger: (u) =>
     [
       `👤 ${esc(u.name)}`,

@@ -38,6 +38,7 @@ export function sheetRow(u) {
       row: {
         Nomi: u.company || '',
         Soha: catLabel(u.category, 'uz'),
+        Shahar: regionLabel(u.region, 'uz'),
         Aloqa: joinFilled([u.name, formatPhone(u.phone), telegram]),
         Manba: 'Telegram bot',
         Izoh: note
