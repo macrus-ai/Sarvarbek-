@@ -151,3 +151,20 @@ test('rad etilganda qoidalar yuborilmaydi', async () => {
   assert.equal(rulesSent(953).length, 0);
 });
 
+test('ommaviy xabarda qoidani olgan, tasdiq kutayotgan odamga tasdiqda ikkinchi marta bormaydi', async () => {
+  await registerBlogger(env, tgUser(961), { approve: false });
+  await registerBlogger(env, tgUser(962), { approve: false });
+  await press(env, tgUser(999), 'mod:r:962', '#Yangi'); // rad etilgan: ommaviy xabarni olmaydi
+  tg.clear();
+  await putSetting('blogger_rules_notice', 'go');
+  await runCron(env);
+  assert.equal(rulesSent(961).length, 1);
+  await say(env, tgUser(962), '/start');
+  await env.DB.prepare("UPDATE users SET moderation = 'pending' WHERE tg_id = 962").run(); // qayta yuborgan
+
+  await press(env, tgUser(999), 'mod:a:961', '#Yangi');
+  await press(env, tgUser(999), 'mod:a:962', '#Yangi');
+  assert.equal(rulesSent(961).length, 1, 'ikkinchi marta bormaydi');
+  assert.equal(rulesSent(962).length, 1, 'olmagan odamga tasdiqda boradi');
+});
+

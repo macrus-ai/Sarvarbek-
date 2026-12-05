@@ -6,9 +6,9 @@ import {
   getSetting, getUser, insertApplication, listModCards, openAdsForBlogger, removeModCards, setApplicationNotify, setCampaignModeration, setModeration
 } from './db.js';
 import { followersLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.js';
-import { rulesText } from './rules.js';
+import { approvalRules } from './rules.js';
 import { TelegramError } from './telegram.js';
-import { adminIds, isAdmin, isApproved, isManagedId, isRegistered, profileUrl } from './util.js';
+import { adminIds, botIdOf, isAdmin, isApproved, isManagedId, isRegistered, profileUrl } from './util.js';
 
 export class AppError extends Error {
   constructor(code, status = 400, extra = {}) {
@@ -428,7 +428,8 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
       const text = target.role === 'business' ? T.approvedBusiness : T.approvedBlogger;
       await ctx.tg.send(targetId, text, { reply_markup: homeKeyboard(T, ctx, target.role) });
       // Tasdiq xabaridan keyin darhol rolga mos qoidalar
-      await ctx.tg.send(targetId, rulesText(target.role, target.lang));
+      const rules = await approvalRules(ctx.db, target, botIdOf(ctx.env.BOT_TOKEN));
+      if (rules) await ctx.tg.send(targetId, rules);
     } else {
       await ctx.tg.send(targetId, T.rejectedNotice, { reply_markup: resubmitKeyboard(T) });
     }

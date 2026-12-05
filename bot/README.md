@@ -136,7 +136,7 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 
 - `src/rules.js`: biznes egalariga 18 ta qoida (uz/ru) bir martalik xabar bo‘lib boradi. Faqat egasi ruxsat berganda: `settings` jadvalida `business_rules_notice = 'go'`. Cron har daqiqada 10 tadan yuboradi, tugagach `done` bo‘ladi.
 - Kimga: ro‘yxatdan o‘tgan, rad etilmagan va @miqyosbot ga yozgan bizneslar (`users.bot_id`). Jamoa kiritgan bizneslar (Telegrami yo‘q) va blogerlar olmaydi. Botni bloklaganlar o‘tkazib yuboriladi, Telegram "kuting" desa keyingi daqiqada davom etadi.
-- Moderator profilni tasdiqlaganda, tasdiq xabaridan keyin darhol rolga mos qoidalar yuboriladi (`services.js` dagi `moderate`). Jamoa kiritgan biznesga (Telegrami yo‘q) yuborilmaydi.
+- Moderator profilni tasdiqlaganda, tasdiq xabaridan keyin darhol rolga mos qoidalar yuboriladi (`services.js` dagi `moderate`). Tasdiq kutayotganida ommaviy xabarni olganlarga ikkinchi marta bormaydi (`settings.<rol>_rules_notice_started` bo‘yicha). Jamoa kiritgan biznesga (Telegrami yo‘q) yuborilmaydi.
 - Biznes ham, bloger ham o‘z qoidasini istalgan payt o‘qiydi: bosh menyudagi "📋 Qoidalar" tugmasi yoki `/qoidalar`.
 - Blogerlar uchun 21 ta qoida (`BLOGGER_RULES`) xuddi shunday yuboriladi: `blogger_rules_notice = 'go'`. Matn: `Loyiha/Muloqot shablonlari/Blogerlar/qoidalar-xabari.md`.
 - Matnning manbasi va tarixi: `Loyiha/Muloqot shablonlari/Bizneslar/qoidalar-xabari.md`.

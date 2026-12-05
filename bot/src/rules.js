@@ -6,7 +6,7 @@
 // Jamoa kiritgan bizneslar (managed.js, Telegrami yo'q) o'tkazib yuboriladi.
 // Matn manbasi: Loyiha/Muloqot shablonlari/{Bizneslar,Blogerlar}/qoidalar-xabari.md
 
-import { getSetting } from './db.js';
+import { getSetting, setSetting } from './db.js';
 import { TelegramError } from './telegram.js';
 import { MANAGED_BASE, botIdOf, now } from './util.js';
 
@@ -171,6 +171,18 @@ const AUDIENCES = {
 
 export const rulesText = (role, lang) => AUDIENCES[role].texts[lang === 'ru' ? 'ru' : 'uz'];
 
+// Ommaviy xabar boshlangan vaqt (soniya)
+const startedKey = (key) => `${key}_started`;
+
+// Yangi tasdiqlangan foydalanuvchiga yuboriladigan qoidalar yoki null (ommaviy xabarda allaqachon olgan).
+// user — qarordan OLDINGI yozuv. Ommaviy xabar hali hech moderatsiyadan o'tmagan, undan oldin ro'yxatdan
+// o'tgan va shu botga yozganlarga borgan. Avval rad etilgan bo'lsa, olmagan bo'lishi mumkin — yuboriladi.
+export async function approvalRules(db, user, botId) {
+  const started = Number(await getSetting(db, startedKey(AUDIENCES[user.role].key))) || 0;
+  const got = started && !user.moderated_at && user.registered_at <= started && Number(user.bot_id) === botId;
+  return got ? null : rulesText(user.role, user.lang);
+}
+
 const TARGETS_SQL = `SELECT tg_id, lang FROM users
   WHERE role = ?4 AND registered_at IS NOT NULL AND COALESCE(moderation, '') <> 'rejected'
     AND bot_id = ?1 AND tg_id > ?2 AND tg_id < ${MANAGED_BASE}
@@ -215,6 +227,7 @@ export async function noticeRules(ctx, role, { limit = 10 } = {}) {
   const last = targets.length ? targets[targets.length - 1].tg_id : after;
   const claimed = targets.length < limit ? 'done' : JSON.stringify({ after: last });
   if (!(await swapState(ctx.db, key, state, claimed))) return null;
+  if (state === 'go') await setSetting(ctx.db, startedKey(key), now());
 
   let sent = 0;
   let skipped = 0;
