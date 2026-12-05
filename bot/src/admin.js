@@ -254,7 +254,15 @@ async function listUsers(db, url) {
   }
   const whereSql = where.join(' AND ');
   const pageNo = pageOf(url);
-  const total = (await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE ${whereSql}`).bind(...args).first()).n;
+  // Filtrga mos jami son va rollar bo'yicha sonlar (panelda ro'yxat ustida ko'rinadi)
+  const counts = await db
+    .prepare(
+      `SELECT COUNT(*) AS n, COALESCE(SUM(role = 'blogger'), 0) AS bloggers, COALESCE(SUM(role = 'business'), 0) AS businesses
+       FROM users WHERE ${whereSql}`
+    )
+    .bind(...args)
+    .first();
+  const total = counts.n;
   const { results } = await db
     .prepare(
       `SELECT u.*,
@@ -266,7 +274,13 @@ async function listUsers(db, url) {
     )
     .bind(...args)
     .all();
-  return { users: results.map(userOut), total, page: pageNo, pageSize: PAGE_SIZE };
+  return {
+    users: results.map(userOut),
+    total,
+    counts: { bloggers: counts.bloggers, businesses: counts.businesses },
+    page: pageNo,
+    pageSize: PAGE_SIZE
+  };
 }
 
 const CAMPAIGN_ADMIN_SELECT = `
