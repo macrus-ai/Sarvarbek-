@@ -6,9 +6,9 @@
 // Jamoa kiritgan bizneslar (managed.js, Telegrami yo'q) o'tkazib yuboriladi.
 // Matn manbasi: Loyiha/Muloqot shablonlari/Bizneslar/qoidalar-xabari.md
 
-import { getSetting, setSetting } from './db.js';
+import { getSetting } from './db.js';
 import { TelegramError } from './telegram.js';
-import { MANAGED_BASE, botIdOf } from './util.js';
+import { MANAGED_BASE, botIdOf, now } from './util.js';
 
 export const RULES_NOTICE = 'business_rules_notice'; // 'go' — boshlash, {"after": ID} — davomi, 'done' — tugadi
 
@@ -98,7 +98,18 @@ export async function rulesTargets(db, botId, after = 0, limit = 1000000) {
 
 const isTemporary = (e) => !(e instanceof TelegramError) || e.code === 429 || !e.code || e.code >= 500;
 
-// Bitta ishga tushish. Qaytaradi: { sent, skipped, done } yoki null (ish yo'q).
+// Sozlamani faqat u hali `from` bo'lsa o'zgartiradi. true — o'zgartirdik (navbat bizniki).
+async function swapState(db, from, to) {
+  const r = await db
+    .prepare('UPDATE settings SET value = ?1, updated_at = ?2 WHERE key = ?3 AND value = ?4')
+    .bind(to, now(), RULES_NOTICE, from)
+    .run();
+  return r.meta.changes > 0;
+}
+
+// Bitta ishga tushish. Qaytaradi: { sent, skipped, done } yoki null (ish yo'q yoki navbatni boshqa ishga tushish oldi).
+// Ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormasligi uchun guruh yuborishdan OLDIN band qilinadi:
+// sozlama guruh oxiridagi id ga suriladi. Telegram "kuting" desa, yuborilmay qolganlar uchun orqaga qaytariladi.
 export async function noticeBusinessRules(ctx, { limit = 10 } = {}) {
   const state = await getSetting(ctx.db, RULES_NOTICE);
   if (!state || state === 'done') return null;
@@ -113,6 +124,10 @@ export async function noticeBusinessRules(ctx, { limit = 10 } = {}) {
   }
 
   const targets = await rulesTargets(ctx.db, botIdOf(ctx.env.BOT_TOKEN), after, limit);
+  const last = targets.length ? targets[targets.length - 1].tg_id : after;
+  const claimed = targets.length < limit ? 'done' : JSON.stringify({ after: last });
+  if (!(await swapState(ctx.db, state, claimed))) return null;
+
   let sent = 0;
   let skipped = 0;
   let stopped = false;
@@ -121,7 +136,7 @@ export async function noticeBusinessRules(ctx, { limit = 10 } = {}) {
       await ctx.tg.send(u.tg_id, rulesText(u.lang));
       sent += 1;
     } catch (e) {
-      // "Kuting" yoki tarmoq xatosi: keyingi daqiqada shu bizneslardan davom etamiz.
+      // "Kuting" yoki tarmoq xatosi: keyingi daqiqada shu biznesdan davom etamiz.
       // Botni bloklagan (403) yoki chat topilmagan (400) — o'tkazib yuboramiz.
       if (isTemporary(e)) {
         stopped = true;
@@ -131,7 +146,6 @@ export async function noticeBusinessRules(ctx, { limit = 10 } = {}) {
     }
     after = u.tg_id;
   }
-  const done = !stopped && targets.length < limit;
-  await setSetting(ctx.db, RULES_NOTICE, done ? 'done' : JSON.stringify({ after }));
-  return { sent, skipped, done };
+  if (stopped) await swapState(ctx.db, claimed, after ? JSON.stringify({ after }) : 'go');
+  return { sent, skipped, done: !stopped && claimed === 'done' };
 }

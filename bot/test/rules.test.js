@@ -73,3 +73,16 @@ test('qoidalar oz-ozdan yuboriladi va Telegram "kuting" desa keyingi daqiqada da
 test('qoidalar matni Telegram chegarasiga sig‘adi', () => {
   for (const text of Object.values(BUSINESS_RULES)) assert.ok(text.length < 4096);
 });
+
+test('ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormaydi', async () => {
+  const ids = Array.from({ length: 13 }, (_, i) => 700 + i);
+  for (const id of ids) await registerBusiness(env, tgUser(id));
+  await putSetting('business_rules_notice', 'go');
+
+  await Promise.all([runCron(env), runCron(env)]);
+  await Promise.all([runCron(env), runCron(env)]);
+  await runCron(env);
+  assert.equal(await setting('business_rules_notice'), 'done');
+  assert.ok(ids.every((id) => rulesSent(id).length === 1), 'har biriga aynan bitta xabar');
+});
+
