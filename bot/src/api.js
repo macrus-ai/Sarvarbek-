@@ -8,6 +8,7 @@ import {
   countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, listActiveCampaigns, listBloggerApplications,
   listBusinessCampaigns, listBusinessRequests, setCampaignImage, setCampaignStatus, touchUser, updateUser
 } from './db.js';
+import { accessOut, assertCanPost, ensureAccess } from './access.js';
 import { tr } from './i18n.js';
 import { imageOut, newImageKey, pickSizes, sniffImage, statsImageUrl } from './images.js';
 import { decideResultBy, resultOut, reviewResult, submitResult, validateReview } from './results.js';
@@ -242,7 +243,8 @@ export async function handleApi(request, ctx) {
   try {
     const user = await touchUser(ctx.db, auth.user, guessLang(auth.user.language_code));
     if (method === 'GET' && path === '/api/me') {
-      return json({ user: userOut(user), registered: isRegistered(user), meta: META });
+      const u = await ensureAccess(ctx.db, user);
+      return json({ user: { ...userOut(u), access: await accessOut(ctx.db, u) }, registered: isRegistered(u), meta: META });
     }
     if (!isRegistered(user)) throw new AppError('not_registered', 403);
     // Moderatsiyadan o'tmagan profil ilovadan foydalana olmaydi
@@ -317,6 +319,8 @@ async function route(ctx, user, method, path, url, request) {
   if (method === 'POST' && path === '/api/campaigns') {
     requireRole(user, 'business');
     const data = validateCampaign(await readBody(request));
+    // Bepul sinov (10 kun, 2 e'lon) yoki pullik ta'rif muddati (access.js)
+    await assertCanPost(db, user);
     if ((await countActiveCampaigns(db, id)) >= LIMITS.activeCampaigns) {
       throw new AppError('too_many_campaigns', 409, { limit: LIMITS.activeCampaigns });
     }
@@ -352,6 +356,8 @@ async function route(ctx, user, method, path, url, request) {
       if (!current || current.business_id !== id) throw new AppError('not_found', 404);
       // Rad etilgan e'lonni qayta ochib bo'lmaydi: yangisini joylash kerak
       if (status === 'active' && current.moderation === 'rejected') throw new AppError('campaign_rejected', 409);
+      // Muddat tugagan bo'lsa, yopilgan e'lonni qayta ochib bo'lmaydi
+      if (status === 'active' && current.status !== 'active') await assertCanPost(db, user, { newAd: false });
       if (status === 'active' && current.status !== 'active' && (await countActiveCampaigns(db, id)) >= LIMITS.activeCampaigns) {
         throw new AppError('too_many_campaigns', 409, { limit: LIMITS.activeCampaigns });
       }

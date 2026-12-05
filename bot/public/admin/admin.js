@@ -71,6 +71,8 @@
     result_decided: 'Bu natija bo‘yicha qaror allaqachon qabul qilingan.',
     result_missing: 'Bloger hali natija yubormagan.',
     too_many_campaigns: 'Bu biznesda faol e’lonlar soni chegaraga yetgan. Avval bittasini yoping.',
+    access_expired: 'Bu biznesning ta’rif muddati tugagan. Avval biznes kartasida ta’rifni uzaytiring.',
+    trial_ads_used: 'Bepul sinovdagi 2 ta e’lon ishlatilgan. Biznes kartasida pullik ta’rif oching.',
     duplicate_phone: 'Bu telefon raqami bilan boshqa biznes bor.',
     forbidden: 'Biznes bloklangan: avval uni tasdiqlang.',
     image_too_large: 'Rasm hajmi 5 MB dan oshmasin.',
@@ -679,6 +681,7 @@
       openDrawer(`${drawerHead(u.role === 'business' ? u.company || u.name : u.name, `${esc(ROLE[u.role] || '—')} · ${u.managed ? '' : `ID ${u.id} · `}${date(u.registeredAt || u.createdAt)}`, `${userPill(u)}${teamPill(u)}`)}
         ${u.managed ? '<p class="notice">Bu biznesni jamoa boshqaradi: blogerlarning so‘rovlari e’lonlar guruhiga va “So‘rovlar” bo‘limiga keladi.</p>' : ''}
         <section class="card"><dl class="facts">${userFacts(u)}${fact('Til', u.lang === 'ru' ? 'Ruscha' : 'O‘zbekcha')}</dl></section>
+        ${u.role === 'business' && u.moderation === 'approved' ? accessCard(u) : ''}
         ${photo(u.statsImage, 'Statistika')}
         <div class="btn-row">${actions.join('')}</div>
         ${related}`);
@@ -727,7 +730,10 @@
     phone: 'Raqamni +998 90 123 45 67 ko‘rinishida yozing',
     consent: 'Biznesning roziligisiz qo‘shib bo‘lmaydi',
     review: 'Matn 300 belgidan oshmasin',
-    note: 'Matn 300 belgidan oshmasin'
+    note: 'Matn 300 belgidan oshmasin',
+    plan: 'Ta’rif turini tanlang',
+    from: 'Boshlanish sanasini tanlang',
+    until: 'Tugash sanasi boshlanishidan keyin bo‘lsin'
   };
 
   const field = (name, label, control, hint = '') =>
@@ -952,6 +958,65 @@
       const newId = id || (await api('/api/admin/businesses', { method: 'POST', body: { ...body, consent: fd.get('consent') === '1' } })).id;
       toast(id ? 'Saqlandi' : 'Biznes qo‘shildi. Endi e’lon qo‘shing.');
       return () => openUser(newId);
+    });
+  }
+
+  /* ---------- Biznes ta'rifi (bepul sinov / pullik) ---------- */
+  const PLAN = { trial: 'Bepul sinov', paid: 'Pullik ta’rif' };
+  const dmy = (ymd) => (ymd ? ymd.split('-').reverse().join('.') : '—');
+  const addDays = (ymd, n) => {
+    const d = ymd ? new Date(`${ymd}T00:00:00Z`) : new Date(Date.now() + 5 * 3600 * 1000);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+
+  function accessCard(u) {
+    const a = u.access;
+    const status = !a ? pill('muted', 'Belgilanmagan') : a.active ? pill('active', `Ochiq · ${a.daysLeft} kun qoldi`) : pill('rejected', 'Yopilgan');
+    return `<section class="card"><h3 class="section-title" style="margin:0 0 8px">Ta’rif ${status}</h3><dl class="facts">
+        ${a ? fact('Turi', esc(PLAN[a.plan] || a.plan)) : ''}
+        ${a ? fact('Muddati', `${esc(dmy(a.from))} – ${esc(dmy(a.until))}`) : ''}
+        ${a?.adsLimit ? fact('E’lonlar', `${a.adsUsed} / ${a.adsLimit}`) : ''}
+        ${a?.note ? fact('Izoh', esc(a.note)) : ''}
+      </dl>
+      <p class="muted small">Tugash kuni soat 00:00 da bot faol e’lonlarni o‘zi yopadi va biznesga xabar beradi. Bir kun oldin eslatma boradi.</p>
+      <div class="btn-row"><button type="button" class="btn btn-primary" data-act="biz-access" data-id="${u.id}">${a?.plan === 'paid' ? 'Ta’rifni uzaytirish' : 'Pullik ta’rif ochish'}</button></div>
+    </section>`;
+  }
+
+  async function editAccess(id) {
+    openDrawer(loading);
+    try {
+      const { user: u } = await api(`/api/admin/users/${id}`);
+      const a = u.access;
+      const today = addDays(null, 0);
+      // Uzaytirishda yangi davr eski tugash sanasidan boshlanadi (agar u hali kelmagan bo'lsa)
+      const from = a?.plan === 'paid' && a.active ? a.until : today;
+      openDrawer(`${drawerHead('Ta’rif', esc(u.company || u.name), '')}
+        <p class="notice">Biznes shu sanalar oralig‘ida e’lon joylay oladi (pullik ta’rifda e’lonlar soni cheklanmaydi). Tugash kuni bot dostupni o‘zi yopadi.</p>
+        <form class="edit-form" data-access="${id}" novalidate>
+          ${field('plan', 'Turi', `<select class="control" name="plan">${options([['paid', 'Pullik ta’rif'], ['trial', 'Bepul sinov (2 ta e’lon)']], 'paid')}</select>`)}
+          ${field('from', 'Ochilgan sana', input('from', from, 'type="date"'))}
+          ${field('until', 'Tugash sanasi', input('until', addDays(from, 30), 'type="date"'), 'Shu kuni soat 00:00 da dostup yopiladi')}
+          ${field('note', 'Izoh', input('note', a?.plan === 'paid' ? a.note : '', 'maxlength="200" placeholder="Masalan: 1 oy, 300 000 so‘m, Click"'), 'Faqat jamoaga ko‘rinadi')}
+          <div class="btn-row sticky-actions">
+            <button type="button" class="btn btn-soft" data-act="open-user" data-id="${id}">Bekor qilish</button>
+            <button type="submit" class="btn btn-primary">${icon('check')}<span>Saqlash</span></button>
+          </div>
+        </form>`);
+    } catch (e) {
+      drawerError(e);
+    }
+  }
+
+  function saveAccess(form) {
+    const fd = new FormData(form);
+    const body = Object.fromEntries(['plan', 'from', 'until', 'note'].map((k) => [k, String(fd.get(k) || '').trim()]));
+    const id = Number(form.dataset.access);
+    return submitForm(form, async () => {
+      const { access } = await api(`/api/admin/users/${id}/access`, { method: 'POST', body });
+      toast(access.active ? `Ta’rif ochildi: ${dmy(access.from)} – ${dmy(access.until)}. Biznesga xabar bordi.` : 'Saqlandi');
+      return () => openUser(id);
     });
   }
 
@@ -1256,6 +1321,9 @@
       case 'biz-claim':
         claimBusiness(id);
         break;
+      case 'biz-access':
+        editAccess(id);
+        break;
       case 'copy-claim': {
         const box = document.getElementById('claim-link');
         box.select();
@@ -1319,9 +1387,11 @@
     }
     const biz = event.target.closest('form[data-edit-biz]');
     const result = event.target.closest('form[data-result]');
-    if (biz || result) {
+    const access = event.target.closest('form[data-access]');
+    if (biz || result || access) {
       event.preventDefault();
       if (biz) saveBusiness(biz);
+      else if (access) saveAccess(access);
       else saveResult(result);
       return;
     }

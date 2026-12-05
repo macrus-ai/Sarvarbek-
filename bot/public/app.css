@@ -1048,3 +1048,6 @@ textarea.control { min-height: 92px; resize: vertical; }
 .star-btn[aria-pressed="true"] { color: #F5A524; }
 .star-btn[aria-pressed="true"] .i { fill: currentColor; }
 .btn .i { width: 18px; height: 18px; }
+
+/* Biznes ta'rifi (E'lonlarim tepasida) */
+.access-note { margin-bottom: 12px; }

@@ -44,7 +44,7 @@ export const BUSINESS_RULES = {
     '',
     '<b>Umumiy</b>',
     '17. Blogerlar bilan hurmat bilan muloqot qiling. Qoidani qayta-qayta buzgan biznes akkaunti bloklanishi mumkin.',
-    '18. Ishga tushirish davrida platforma bepul. Yagona xarajatingiz: blogerga beriladigan mahsulot yoki xizmat.',
+    '18. Yangi biznes uchun dastlabki 10 kun va 2 ta e’lon bepul. Keyin e’lon joylash uchun pullik ta’rif ulanadi (menejer orqali). Muddat tugaganda faol e’lonlar avtomatik yopiladi.',
     '',
     `Savollar bo‘lsa: ${CONTACT}`
   ].join('\n'),
@@ -77,7 +77,7 @@ export const BUSINESS_RULES = {
     '',
     '<b>Общее</b>',
     '17. Общайтесь с блогерами уважительно. Аккаунт бизнеса, неоднократно нарушающего правила, может быть заблокирован.',
-    '18. В период запуска платформа бесплатна. Ваш единственный расход: товар или услуга для блогера.',
+    '18. Для нового бизнеса первые 10 дней и 2 объявления бесплатны. Дальше для размещения объявлений подключается платный тариф (через менеджера). Когда срок заканчивается, активные объявления закрываются автоматически.',
     '',
     `Вопросы: ${CONTACT}`
   ].join('\n')

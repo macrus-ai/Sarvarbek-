@@ -6,6 +6,7 @@ import {
   getSetting, getUser, insertApplication, listModCards, openAdsForBlogger, removeModCards, setApplicationNotify, setCampaignModeration, setModeration
 } from './db.js';
 import { followersLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.js';
+import { ensureAccess } from './access.js';
 import { approvalRules } from './rules.js';
 import { TelegramError } from './telegram.js';
 import { adminIds, botIdOf, isAdmin, isApproved, isManagedId, isRegistered, profileUrl } from './util.js';
@@ -417,6 +418,8 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
   if (!(await setModeration(ctx.db, targetId, status, moderatorId))) throw new AppError('already', 409);
   // Rad etilgan biznesning e'lonlari blogerlarga ko'rinmasin
   if (status === 'rejected' && target.role === 'business') await closeBusinessCampaigns(ctx.db, targetId);
+  // Tasdiqlangan biznesda bepul sinov shu paytdan boshlanadi (10 kun, 2 e'lon)
+  if (status === 'approved') await ensureAccess(ctx.db, { ...target, moderation: 'approved' });
   await closeCards(ctx, target, action, moderatorId, pressed);
 
   // Jamoa kiritgan biznesning Telegrami yo'q

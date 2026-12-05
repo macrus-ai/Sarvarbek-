@@ -132,6 +132,14 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Moderatsiya guruhlariga @miqyosbot ni qo‘shish kerak (guruhlar o‘sha ID bilan ulangan qoladi). Qo‘shilmaguncha kartalar adminlarga shaxsan keladi.
 - Agentlar jadvali: Apps Script'dagi `BOT_TOKEN` xususiyatini yangi bot tokeniga almashtirish kerak (kalit tokendan hosil qilinadi).
 
+### Biznes ta’rifi (bepul sinov va pullik ta’rif)
+
+- Biznes tasdiqlangach **10 kunlik bepul sinov** boshlanadi: shu davrda **2 ta** reklama e’loni joylash mumkin (rad etilgan e’lon hisoblanmaydi). Bu yangilanish joylanganda platformada turgan bizneslarning sinovi shu kundan boshlandi.
+- Keyin **pullik ta’rif** admin panelda, biznes kartasidagi “Ta’rif” bo‘limida ochiladi: ochilgan sana, tugash sanasi va izoh (masalan, summa). Pullik ta’rifda e’lonlar soni cheklanmaydi (faqat bir vaqtdagi faol e’lonlar chegarasi).
+- Muddat **tugash kunining boshida (Toshkent, 00:00)** bot o‘zi dostupni yopadi: faol e’lonlar yopiladi, yangi e’lon joylab va yopilganini qayta ochib bo‘lmaydi. Biznesga va jamoaga (biznes guruhiga) xabar boradi. Bir kun oldin biznesga eslatma boradi. Adminlar esidan chiqsa ham hammasi avtomatik.
+- Mini ilovada “E’lonlarim” tepasida holat ko‘rinadi: qolgan kunlar va e’lonlar soni yoki ta’rif muddati.
+- Kod: `src/access.js` (cron `index.js` dagi `scheduled` da), migratsiya `0016_business_access.sql`, testlar `test/access.test.js`.
+
 ### Qoidalar (biznes va blogerlar)
 
 - `src/rules.js`: biznes egalariga 18 ta qoida (uz/ru) bir martalik xabar bo‘lib boradi. Faqat egasi ruxsat berganda: `settings` jadvalida `business_rules_notice = 'go'`. Cron har daqiqada 10 tadan yuboradi, tugagach `done` bo‘ladi.

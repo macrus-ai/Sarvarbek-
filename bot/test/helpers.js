@@ -307,7 +307,10 @@ export async function approve(env, user) {
 export async function registerBusiness(
   env,
   user,
-  { company = 'Tabiiy kosmetika', category = 'beauty', region = 'tashkent_city', lang = 'uz', approve: approved = true } = {}
+  {
+    company = 'Tabiiy kosmetika', category = 'beauty', region = 'tashkent_city', lang = 'uz', approve: approved = true,
+    paid = true // pullik ta'rif (bir yil): testlar bepul sinovdagi 2 ta e'lon chegarasiga tiqilmasin. false — bepul sinov qoladi
+  } = {}
 ) {
   await say(env, user, '/start');
   await press(env, user, `lang:${lang}`);
@@ -318,6 +321,17 @@ export async function registerBusiness(
   await press(env, user, `rgn:${region}`);
   await shareContact(env, user, '998901112233');
   if (approved) await approve(env, user);
+  if (approved && paid) await givePaidAccess(env, user.id);
+}
+
+// Biznesga pullik ta'rif (access.js): bugundan days kun
+export async function givePaidAccess(env, id, days = 365) {
+  const ts = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    "UPDATE users SET access_plan = 'paid', access_from = ?1, access_until = ?2, access_warned_at = NULL, access_closed_at = NULL WHERE tg_id = ?3"
+  )
+    .bind(ts, ts + days * 86400, id)
+    .run();
 }
 
 // Blogerni bot orqali to'liq ro'yxatdan o'tkazadi
