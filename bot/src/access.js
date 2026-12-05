@@ -16,6 +16,26 @@ export const TRIAL_DAYS = 10;
 export const TRIAL_ADS = 2;
 export const CONTACT = '@Miqyos_menejer · +998 93 000 84 99';
 
+// Pullik ta'rif narxlari (so'm). O'zgartirilsa: mini ilova (public/app.js, priceList), admin paneldagi paketlar
+// (public/admin/admin.js, PACKAGES) va qoidalar (rules.js, 18-band) ham yangilanadi.
+export const PRICE_TEXT = {
+  uz: '💳 <b>Ta’riflar:</b>\n• 1 oy — 199 000 so‘m\n• 3 oy — 499 000 so‘m\n• 6 oy — 899 000 so‘m',
+  ru: '💳 <b>Тарифы:</b>\n• 1 месяц — 199 000 сум\n• 3 месяца — 499 000 сум\n• 6 месяцев — 899 000 сум'
+};
+// Boshlanish aksiyasi: pullik ta'rifdagi bizneslar PROMO_LIMIT taga yetguncha xabarlarda ko'rsatiladi
+export const PROMO_LIMIT = 10;
+const PROMO_TEXT = {
+  uz: '🎁 Dastlabki 10 ta biznesga aksiya: oyiga 99 000 so‘m (3 oygacha).',
+  ru: '🎁 Акция для первых 10 бизнесов: 99 000 сум в месяц (до 3 месяцев).'
+};
+
+export async function promoOpen(db) {
+  const n = await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'business' AND access_plan = 'paid'").first('n');
+  return Number(n) < PROMO_LIMIT;
+}
+
+const priceBlock = (lang, promo) => `${PRICE_TEXT[lang]}${promo ? `\n${PROMO_TEXT[lang]}` : ''}`;
+
 const DAY = 86400;
 const TZ = 5 * 3600; // Toshkent, UTC+5
 // Bitta cron ishga tushishida nechta biznes (Cloudflare bepul tarifi: 50 ta tashqi so'rov)
@@ -86,6 +106,7 @@ export async function accessOut(db, user) {
     adsUsed: trial ? Number(await trialAdsUsed(db, user)) || 0 : null,
     adsLimit: trial ? TRIAL_ADS : null,
     note: user.access_note || null,
+    promo: await promoOpen(db),
     closedAt: user.access_closed_at || null
   };
 }
@@ -151,6 +172,7 @@ export async function runAccessCron(ctx) {
     )
     .bind(ts, CRON_BATCH)
     .all();
+  let promo = null; // aksiya hali ochiqmi (faqat kerak bo'lganda so'raladi)
   for (const u of expired) {
     const [closed] = await ctx.db.batch([
       ctx.db
@@ -161,9 +183,10 @@ export async function runAccessCron(ctx) {
     result.closed++;
     const n = closed?.meta?.changes ?? 0;
     if (u.moderation === 'approved' && !isManagedId(u.tg_id)) {
-      const T = TEXT[u.lang === 'ru' ? 'ru' : 'uz'];
+      const lang = u.lang === 'ru' ? 'ru' : 'uz';
+      promo ??= await promoOpen(ctx.db);
       try {
-        await ctx.tg.send(u.tg_id, T.closed(u.access_plan, n));
+        await ctx.tg.send(u.tg_id, TEXT[lang].closed(u.access_plan, n, priceBlock(lang, promo)));
       } catch (e) {
         console.warn('access closed notice failed:', e.message);
       }
@@ -183,9 +206,10 @@ export async function runAccessCron(ctx) {
     await ctx.db.prepare('UPDATE users SET access_warned_at = ?1 WHERE tg_id = ?2').bind(ts, u.tg_id).run();
     result.warned++;
     if (isManagedId(u.tg_id)) continue;
-    const T = TEXT[u.lang === 'ru' ? 'ru' : 'uz'];
+    const lang = u.lang === 'ru' ? 'ru' : 'uz';
+    promo ??= await promoOpen(ctx.db);
     try {
-      await ctx.tg.send(u.tg_id, T.warn(u.access_plan, fmtDate(u.access_until)));
+      await ctx.tg.send(u.tg_id, TEXT[lang].warn(u.access_plan, fmtDate(u.access_until), priceBlock(lang, promo)));
     } catch (e) {
       console.warn('access warn notice failed:', e.message);
     }
@@ -198,13 +222,13 @@ export async function runAccessCron(ctx) {
 
 const TEXT = {
   uz: {
-    warn: (plan, date) =>
+    warn: (plan, date, prices) =>
       `⏳ <b>${plan === 'trial' ? 'Bepul sinov muddati' : 'Ta’rifingiz muddati'} ${date} kuni tugaydi.</b>\n\n` +
-      `Shundan keyin faol e’lonlaringiz yopiladi va yangi e’lon joylab bo‘lmaydi. ` +
-      `Davom ettirish uchun pullik ta’rif ulang: ${CONTACT}`,
-    closed: (plan, n) =>
+      `Shundan keyin faol e’lonlaringiz yopiladi va yangi e’lon joylab bo‘lmaydi.\n\n` +
+      `${prices}\n\nDavom ettirish uchun pullik ta’rif ulang: ${CONTACT}`,
+    closed: (plan, n, prices) =>
       `🔒 <b>${plan === 'trial' ? 'Bepul sinov muddati tugadi.' : 'Ta’rifingiz muddati tugadi.'}</b>\n\n` +
-      `${n ? `Faol e’lonlaringiz (${n} ta) yopildi. ` : ''}Yangi e’lon joylash uchun pullik ta’rif ulang: ${CONTACT}`,
+      `${n ? `Faol e’lonlaringiz (${n} ta) yopildi.\n\n` : ''}${prices}\n\nYangi e’lon joylash uchun pullik ta’rif ulang: ${CONTACT}`,
     opened: (plan, from, until) =>
       `✅ <b>${plan === 'trial' ? 'Bepul sinov' : 'Pullik ta’rif'} ochildi: ${from} – ${until}.</b>\n\n` +
       `Endi reklama e’loni joylashingiz mumkin. Yopilgan e’lonlarni ilovadagi «E’lonlarim» bo‘limidan qayta ochish mumkin. ` +
@@ -215,13 +239,13 @@ const TEXT = {
       `Ta’rifni admin panelda, biznes kartasida uzaytirish mumkin.`
   },
   ru: {
-    warn: (plan, date) =>
+    warn: (plan, date, prices) =>
       `⏳ <b>${plan === 'trial' ? 'Бесплатный пробный период' : 'Срок вашего тарифа'} заканчивается ${date}.</b>\n\n` +
-      `После этого активные объявления закроются, и разместить новое будет нельзя. ` +
-      `Чтобы продолжить, подключите платный тариф: ${CONTACT}`,
-    closed: (plan, n) =>
+      `После этого активные объявления закроются, и разместить новое будет нельзя.\n\n` +
+      `${prices}\n\nЧтобы продолжить, подключите платный тариф: ${CONTACT}`,
+    closed: (plan, n, prices) =>
       `🔒 <b>${plan === 'trial' ? 'Бесплатный пробный период закончился.' : 'Срок вашего тарифа закончился.'}</b>\n\n` +
-      `${n ? `Активные объявления (${n}) закрыты. ` : ''}Чтобы размещать объявления, подключите платный тариф: ${CONTACT}`,
+      `${n ? `Активные объявления (${n}) закрыты.\n\n` : ''}${prices}\n\nЧтобы размещать объявления, подключите платный тариф: ${CONTACT}`,
     opened: (plan, from, until) =>
       `✅ <b>${plan === 'trial' ? 'Пробный период' : 'Платный тариф'} открыт: ${from} – ${until}.</b>\n\n` +
       `Теперь можно размещать объявления. Закрытые объявления можно снова открыть в разделе «Мои объявления». ` +

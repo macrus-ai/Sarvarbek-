@@ -1051,3 +1051,4 @@ textarea.control { min-height: 92px; resize: vertical; }
 
 /* Biznes ta'rifi (E'lonlarim tepasida) */
 .access-note { margin-bottom: 12px; }
+.access-prices { flex-basis: 100%; font-size: 13px; font-weight: 400; }
