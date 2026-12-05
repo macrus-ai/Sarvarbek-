@@ -26,9 +26,8 @@ export const homeKeyboard = (T, ctx, role) => ({
   inline_keyboard: [
     [{ text: T.openApp, web_app: { url: appUrl(ctx) } }],
     // Biznesni o'chirish tugmasi bu yerda yo'q: tasodifan bosilmasin. U faqat ilova ichida (E'lonlarim sahifasining pastida)
-    ...(role === 'business'
-      ? [[{ text: T.rulesButton, callback_data: 'rules:show' }]]
-      : [[{ text: T.updateProfile, callback_data: 'reg:restart' }]])
+    ...(role === 'business' ? [] : [[{ text: T.updateProfile, callback_data: 'reg:restart' }]]),
+    [{ text: T.rulesButton, callback_data: 'rules:show' }]
   ]
 });
 export const pendingKeyboard = (T) => ({ inline_keyboard: [[{ text: T.editProfile, callback_data: 'reg:restart' }]] });

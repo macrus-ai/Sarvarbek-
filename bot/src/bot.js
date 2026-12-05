@@ -265,11 +265,11 @@ function notifySettings(ctx, user) {
   return ctx.tg.send(user.tg_id, T.notifyStatus(on), { reply_markup: notifyKeyboard(T, on) });
 }
 
-// /qoidalar yoki bosh menyudagi "📋 Qoidalar" tugmasi: biznes egalari uchun qoidalar (rules.js)
+// /qoidalar yoki bosh menyudagi "📋 Qoidalar" tugmasi: rolga mos qoidalar (rules.js)
 function sendRules(ctx, user) {
   const T = tr(user.lang);
-  if (user.role !== 'business') return ctx.tg.send(user.tg_id, T.rulesBusinessOnly);
-  return ctx.tg.send(user.tg_id, rulesText(user.lang));
+  if (user.role !== 'business' && user.role !== 'blogger') return ctx.tg.send(user.tg_id, T.notRegistered);
+  return ctx.tg.send(user.tg_id, rulesText(user.role, user.lang));
 }
 
 // Biznes ma'lumotlarini yangilamaydi: hammasini o'chirib, qaytadan ro'yxatdan o'tadi (eski e'lonlar qolmaydi)
