@@ -10,8 +10,10 @@
 //   qolganlari              — mini ilova fayllari (public/)
 //
 //   scheduled (cron, har daqiqada, wrangler.toml) — yangi e'lonlar haqida blogerlarga xabar (broadcast.js),
-//                 eski botdagi rasmlarni ko'chirish va eski foydalanuvchilarga xabar (oldbot.js)
+//                 eski botdagi rasmlarni ko'chirish va eski foydalanuvchilarga xabar (oldbot.js),
+//                 biznes ta'rifi muddati tugaganda dostupni yopish (access.js)
 
+import { runAccessCron } from './access.js';
 import { handleAdmin } from './admin.js';
 import { handleApi } from './api.js';
 import { handleUpdate } from './bot.js';
@@ -97,6 +99,13 @@ export default {
       if (r) console.log('old bot notice:', JSON.stringify(r));
     } catch (e) {
       console.error('old bot notice failed:', e);
+    }
+    // Biznes ta'rifi: muddati tugaganlarning e'lonlarini yopish, ertaga tugaydiganlarga eslatma (access.js)
+    try {
+      const r = await runAccessCron(ctx);
+      if (r) console.log('business access:', JSON.stringify(r));
+    } catch (e) {
+      console.error('business access cron failed:', e);
     }
     // Qoidalar haqida bir martalik xabar (settings: business_rules_notice / blogger_rules_notice = 'go' bo'lsa)
     for (const role of ['business', 'blogger']) {

@@ -9,6 +9,8 @@
 
   /* ---------- Matnlar ---------- */
   const fmt = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  // '2026-12-31' -> '31.12.2026'
+  const dmy = (ymd) => (ymd ? String(ymd).split('-').reverse().join('.') : '');
 
   const TEXT = {
     uz: {
@@ -270,6 +272,12 @@
       err_views_low: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak.`,
       err_views_unknown: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak. Avval profilingizga ko‘rishlarni kiriting.`,
       err_too_many_campaigns: (d) => `Bir vaqtda ${d.limit} tadan ortiq faol e’lon bo‘lmaydi. Eskisini yoping.`,
+      err_access_expired: (d) => `${d.plan === 'paid' ? 'Ta’rifingiz muddati tugagan.' : 'Bepul sinov muddati tugagan.'} E’lon joylash uchun pullik ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
+      err_trial_ads_used: (d) => `Bepul sinovdagi ${d.limit || 2} ta e’lon ishlatildi. Yana e’lon joylash uchun pullik ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
+      accessTrial: (a) => `🎁 Bepul sinov: ${a.daysLeft} kun qoldi · e’lonlar ${a.adsUsed}/${a.adsLimit}`,
+      accessPaid: (a) => `✅ Ta’rif: ${dmy(a.from)} – ${dmy(a.until)} (${a.daysLeft} kun qoldi)`,
+      accessExpired: (a) => `🔒 ${a.plan === 'paid' ? 'Ta’rif' : 'Bepul sinov'} muddati tugagan. Davom ettirish uchun: @Miqyos_menejer`,
+      accessTrialFull: '🔒 Bepul sinovdagi e’lonlar ishlatildi. Davom ettirish uchun pullik ta’rif: @Miqyos_menejer',
       err_image_invalid: 'Bu fayl rasm emas yoki buzilgan. JPG yoki PNG rasm tanlang.',
       err_image_too_large: (d) => `Rasm ${d.limitMb || 5} MB dan katta bo‘lmasin.`,
       err_image_failed: 'Rasmni yuklab bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.',
@@ -539,6 +547,12 @@
       err_views_low: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем.`,
       err_views_unknown: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем. Сначала укажите просмотры в профиле.`,
       err_too_many_campaigns: (d) => `Одновременно можно держать не больше ${d.limit} активных объявлений. Закройте старое.`,
+      err_access_expired: (d) => `${d.plan === 'paid' ? 'Срок вашего тарифа закончился.' : 'Пробный период закончился.'} Чтобы размещать объявления, подключите платный тариф: ${d.contact || '@Miqyos_menejer'}`,
+      err_trial_ads_used: (d) => `${d.limit || 2} объявления пробного периода использованы. Чтобы размещать ещё, подключите платный тариф: ${d.contact || '@Miqyos_menejer'}`,
+      accessTrial: (a) => `🎁 Пробный период: осталось ${a.daysLeft} дн. · объявления ${a.adsUsed}/${a.adsLimit}`,
+      accessPaid: (a) => `✅ Тариф: ${dmy(a.from)} – ${dmy(a.until)} (осталось ${a.daysLeft} дн.)`,
+      accessExpired: (a) => `🔒 Срок ${a.plan === 'paid' ? 'тарифа' : 'пробного периода'} закончился. Чтобы продолжить: @Miqyos_menejer`,
+      accessTrialFull: '🔒 Объявления пробного периода использованы. Чтобы продолжить, подключите платный тариф: @Miqyos_menejer',
       err_image_invalid: 'Файл не похож на изображение. Выберите фото JPG или PNG.',
       err_image_too_large: (d) => `Фото должно быть не больше ${d.limitMb || 5} МБ.`,
       err_image_failed: 'Не удалось загрузить фото. Попробуйте чуть позже.',
@@ -1095,10 +1109,19 @@
   }
 
   // Biznes: o'z reklama e'lonlari
+  // Biznesning ta'rifi: bepul sinov (kun va e'lonlar), pullik ta'rif muddati yoki "tugagan"
+  function accessHTML() {
+    const a = state.user?.access;
+    if (!a) return '';
+    if (!a.active) return `<div class="notice notice-danger access-note">${esc(t('accessExpired', a))}</div>`;
+    if (a.plan === 'trial' && a.adsUsed >= a.adsLimit) return `<div class="notice notice-warn access-note">${esc(t('accessTrialFull'))}</div>`;
+    return `<div class="notice access-note">${esc(t(a.plan === 'trial' ? 'accessTrial' : 'accessPaid', a))}</div>`;
+  }
+
   function myCampaignsHTML() {
     const list = state.data.myCampaigns;
     const head = `<div class="head-row"><h1 class="view-title">${esc(t('myCampaignsTitle'))}</h1>
-      <button type="button" class="btn btn-primary btn-sm" data-act="new" aria-label="${esc(t('newCampaign'))}">${icon('plus')}<span>${esc(t('newShort'))}</span></button></div>`;
+      <button type="button" class="btn btn-primary btn-sm" data-act="new" aria-label="${esc(t('newCampaign'))}">${icon('plus')}<span>${esc(t('newShort'))}</span></button></div>${accessHTML()}`;
     if (!list) return head + skeleton(2);
     // Eng pastda, ko'zga tashlanmaydigan kichik havola (tasodifan bosilmasin)
     const danger = `<div class="danger-zone"><button type="button" class="danger-link" data-act="delete-business">${esc(t('deleteBusiness'))}</button></div>`;
@@ -1613,6 +1636,8 @@
           description: f.description
         }
       });
+      // Bepul sinovdagi e'lonlar hisobi
+      if (state.user?.access?.plan === 'trial') state.user.access.adsUsed += 1;
       // Rasm alohida yuklanadi. U yuklanmasa ham e'lon joylangan bo'ladi.
       let imageFailed = false;
       if (f.image) {

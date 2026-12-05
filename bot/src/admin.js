@@ -3,6 +3,7 @@
 //   - GET /admin/login?t=... — havola ochilganda brauzerga sessiya cookie'si beriladi (30 kun);
 //   - /api/admin/* — panel API'si (faqat ADMIN_IDS dagilar uchun).
 
+import { accessOut, assertCanPost, ensureAccess, setAccess } from './access.js';
 import { readImage, uploadImage, validateCampaign } from './api.js';
 import { ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers } from './constants.js';
 import {
@@ -641,6 +642,7 @@ async function route(ctx, admin, method, path, url, request) {
     const business = await getManaged(db, Number(m[1]));
     if (!isApproved(business)) throw new AppError('forbidden', 403);
     const data = validateCampaign(await readJson(request));
+    await assertCanPost(db, business);
     if ((await countActiveCampaigns(db, business.tg_id)) >= LIMITS.activeCampaigns) {
       throw new AppError('too_many_campaigns', 409, { limit: LIMITS.activeCampaigns });
     }
@@ -681,6 +683,14 @@ async function route(ctx, admin, method, path, url, request) {
     return json({ ok: true });
   }
 
+  // Biznes ta'rifi: bepul sinov yoki pullik (boshlanish va tugash sanasi). Tugash kuni cron dostupni yopadi.
+  if (method === 'POST' && (m = path.match(/^\/api\/admin\/users\/(\d+)\/access$/))) {
+    const business = await getUser(db, Number(m[1]));
+    if (!business || business.role !== 'business') throw new AppError('not_found', 404);
+    await setAccess(ctx, admin.id, business, await readJson(request));
+    return json({ access: await accessOut(db, await getUser(db, business.tg_id)) });
+  }
+
   // Foydalanuvchi: batafsil, moderatsiya qarori, o'chirish
   if ((m = path.match(/^\/api\/admin\/users\/(\d+)(\/moderation)?$/))) {
     const id = Number(m[1]);
@@ -708,6 +718,7 @@ async function route(ctx, admin, method, path, url, request) {
       .first();
     if (!row) throw new AppError('not_found', 404);
     const user = userOut(row);
+    if (row.role === 'business') user.access = await accessOut(db, await ensureAccess(db, row));
     const related =
       row.role === 'business'
         ? { campaigns: (await listCampaigns(db, null, { businessId: id })).campaigns }
