@@ -1832,6 +1832,10 @@ output {
   color: var(--muted);
 }
 
+.offer-prices { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 320px; }
+.offer-prices li { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.offer-prices b { white-space: nowrap; }
+.offer-promo { margin: 0; font-weight: 600; font-size: .95rem; }
 .offer-main .btn { margin-top: 8px; }
 
 .offer-list {
