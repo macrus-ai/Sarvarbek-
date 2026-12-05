@@ -458,6 +458,14 @@
     history.replaceState(null, '', `#/${kind}`);
   }
 
+  // Filtrga mos sonlar: jami, blogerlar, bizneslar (rol yoki holat o'zgarsa ham yangilanadi)
+  function userCounts(data) {
+    const c = data.counts || {};
+    const chip = (label, value, color) =>
+      `<span class="count-chip"><i style="background:${color}"></i>${label}: <strong>${fmt(value || 0)}</strong></span>`;
+    return `<div class="counts" aria-live="polite">${chip('Jami', data.total, 'var(--ink)')}${chip('Blogerlar', c.bloggers, 'var(--c-blogger)')}${chip('Bizneslar', c.businesses, 'var(--c-business)')}</div>`;
+  }
+
   async function viewUsers() {
     applyHashFilters('users');
     const f = state.filters.users;
@@ -483,6 +491,7 @@
         <select class="control" name="status" aria-label="Holat">${options([['', 'Barcha holatlar'], ['pending', 'Moderatsiyada'], ['approved', 'Tasdiqlangan'], ['rejected', 'Rad etilgan'], ['incomplete', 'Ro‘yxatdan o‘tmoqda']], f.status)}</select>
         <button class="btn btn-primary" type="submit">Qidirish</button>
       </form>
+      ${userCounts(data)}
       ${data.users.length ? `<div class="table-wrap"><table>
         <thead><tr><th>Ism</th><th>Rol</th><th>Ma’lumot</th><th>Hudud</th><th>Telefon</th><th>Holat</th><th>Sana</th></tr></thead>
         <tbody>${rows}</tbody></table></div>` : '<div class="card empty">Hech kim topilmadi.</div>'}

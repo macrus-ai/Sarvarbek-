@@ -453,6 +453,15 @@ a.kpi:hover { transform: translateY(-4px); box-shadow: var(--shadow); background
 input.control { flex: 1 1 220px; min-width: 0; }
 select.control { flex: 0 1 auto; }
 
+/* Filtrga mos sonlar */
+.counts { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
+.count-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--card-line); color: var(--text); font-size: 14px;
+}
+.count-chip i { width: 8px; height: 8px; border-radius: 50%; }
+.count-chip strong { font-variant-numeric: tabular-nums; }
+
 /* ---------- Jadval ---------- */
 .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--card-line); border-radius: 22px; box-shadow: var(--shadow-sm); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }

@@ -171,6 +171,10 @@ test('panel: qidiruv, foydalanuvchi tafsiloti, so‘rovlar va o‘chirish', asyn
   assert.deepEqual(await find('1521'), [1521]); // Telegram ID
   assert.deepEqual(await find('100%'), []);
   assert.equal((await panel(cookie, '/api/admin/users?role=business')).data.total, 1);
+  const businessOnly = (await panel(cookie, '/api/admin/users?role=business')).data;
+  assert.deepEqual(businessOnly.counts, { bloggers: 0, businesses: 1 });
+  const all = (await panel(cookie, '/api/admin/users')).data;
+  assert.equal(all.counts.bloggers + all.counts.businesses, all.total);
 
   const biz = (await panel(cookie, '/api/admin/users/1521')).data;
   assert.equal(biz.user.company, 'Gul do‘koni');
