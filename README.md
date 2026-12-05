@@ -12,7 +12,7 @@ Sayt oddiy HTML, CSS va JavaScript bilan yozilgan. Hech qanday o‘rnatish yoki 
 - **Nega Miqyos**: ikki tomon uchun foydalar.
 - **Reklama e’lonlari katalogi**: toifa, platforma va qidiruv bo‘yicha filtr, har bir e’longa ariza berish oynasi.
 - **Kalkulyator**: barter pullik reklamaga nisbatan qancha tejashini hisoblaydi.
-- **Xizmatlar** (`#xizmatlar`): brendlarga nima qilib berishimiz (6 ta karta) va yagona tarif, hozircha bepul.
+- **Xizmatlar** (`#xizmatlar`): brendlarga nima qilib berishimiz (6 ta karta) va tarif: 10 kun va 2 ta e’lon bepul, keyin pullik.
 - **Savollar (FAQ)**, **Ro‘yxatdan o‘tish** (Telegram botga havolalar va QR-kod).
 - **Ikki til**: o‘zbekcha (asosiy) va ruscha. Tanlangan til brauzerda eslab qolinadi.
 - **Telegram bot**: ro‘yxatdan o‘tish va ariza berish [@miqyosbot](https://t.me/miqyosbot) orqali.
