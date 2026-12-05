@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { BUSINESS_RULES } from '../src/rules.js';
-import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, tgUser } from './helpers.js';
+import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
 
 let tg;
 let env;
@@ -86,3 +86,23 @@ test('ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormaydi', async () 
   assert.ok(ids.every((id) => rulesSent(id).length === 1), 'har biriga aynan bitta xabar');
 });
 
+
+test('biznes bosh menyudagi "📋 Qoidalar" tugmasi va /qoidalar bilan qoidalarni o‘qiydi', async () => {
+  const biz = tgUser(801);
+  await registerBusiness(env, biz, { lang: 'ru' });
+  const home = tg.sent(801).at(-1).body.reply_markup.inline_keyboard.flat();
+  const button = home.find((b) => b.callback_data === 'rules:show');
+  assert.equal(button.text, '📋 Правила');
+
+  await press(env, biz, 'rules:show');
+  assert.equal(tg.sent(801).at(-1).body.text, BUSINESS_RULES.ru);
+  await say(env, biz, '/qoidalar');
+  assert.equal(tg.sent(801).at(-1).body.text, BUSINESS_RULES.ru);
+
+  const blogger = tgUser(802);
+  await registerBlogger(env, blogger);
+  const bloggerHome = tg.sent(802).at(-1).body.reply_markup.inline_keyboard.flat();
+  assert.ok(!bloggerHome.some((b) => b.callback_data === 'rules:show'), 'blogerda tugma yo‘q');
+  await say(env, blogger, '/qoidalar');
+  assert.equal(tg.sent(802).at(-1).body.text, 'Bu qoidalar biznes egalari uchun.');
+});

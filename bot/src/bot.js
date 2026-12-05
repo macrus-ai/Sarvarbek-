@@ -18,6 +18,7 @@ import {
 } from './services.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
+import { rulesText } from './rules.js';
 import { addToSheet } from './sheets.js';
 import { checkInstagram } from './igcheck.js';
 import { botIdOf, esc, guessLang, isAdmin, isManagedId, isRegistered, normalizePhone, normalizeProfile, now, privacyUrl } from './util.js';
@@ -264,6 +265,13 @@ function notifySettings(ctx, user) {
   return ctx.tg.send(user.tg_id, T.notifyStatus(on), { reply_markup: notifyKeyboard(T, on) });
 }
 
+// /qoidalar yoki bosh menyudagi "📋 Qoidalar" tugmasi: biznes egalari uchun qoidalar (rules.js)
+function sendRules(ctx, user) {
+  const T = tr(user.lang);
+  if (user.role !== 'business') return ctx.tg.send(user.tg_id, T.rulesBusinessOnly);
+  return ctx.tg.send(user.tg_id, rulesText(user.lang));
+}
+
 // Biznes ma'lumotlarini yangilamaydi: hammasini o'chirib, qaytadan ro'yxatdan o'tadi (eski e'lonlar qolmaydi)
 function askDeleteBusiness(ctx, user) {
   const T = tr(user.lang);
@@ -432,6 +440,7 @@ async function onMessage(msg, ctx) {
     if (cmd === 'help') return ctx.tg.send(id, T.help);
     if (cmd === 'app') return isRegistered(user) ? sendHome(ctx, user) : ctx.tg.send(id, T.notRegistered);
     if (cmd === 'xabarlar' || cmd === 'notify') return notifySettings(ctx, user);
+    if (cmd === 'qoidalar' || cmd === 'rules') return sendRules(ctx, user);
     if (cmd === 'stats' && isAdmin(id, ctx.env)) return ctx.tg.send(id, T.stats(await getStats(ctx.db)));
     if (cmd === 'moderatsiya' && isAdmin(id, ctx.env)) return sendPendingList(ctx, id, user.lang);
     if (cmd === 'korishlar' && isAdmin(id, ctx.env)) return viewsCommand(ctx, id, text.split(/\s+/).slice(1));
@@ -590,6 +599,11 @@ async function onCallback(cq, ctx) {
       await updateUser(ctx.db, user.tg_id, { notify_ads: on ? 1 : 0 });
       await ack();
       return ctx.tg.send(user.tg_id, on ? T.notifyOn : T.notifyOff, { reply_markup: notifyKeyboard(T, on) });
+    }
+    // Bosh menyudagi "📋 Qoidalar" tugmasi
+    case 'rules': {
+      await ack();
+      return sendRules(ctx, user);
     }
     // "Orqaga": faqat hozirgi savolning o'zidagi tugma ishlaydi
     case 'back': {

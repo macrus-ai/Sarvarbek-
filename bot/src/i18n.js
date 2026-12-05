@@ -219,6 +219,7 @@ const uz = {
   editProfile: '✏️ Ma’lumotlarni o‘zgartirish',
   openApp: '🚀 Ilovani ochish',
   updateProfile: '✏️ Ma’lumotlarni yangilash',
+  rulesButton: '📋 Qoidalar',
   deleteBusiness: '🗑 Biznesni o‘chirish',
   bizDeleteConfirm:
     'Biznesingiz, barcha reklama e’lonlaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi. Keyin qaytadan ro‘yxatdan o‘tasiz va profilingiz yana moderatsiyadan o‘tadi.\n\nDavom etilsinmi?',
@@ -349,6 +350,7 @@ const uz = {
   notifyStatus: (on) =>
     `${on ? '🔔 Sizga mos yangi reklama e’lonlari haqida xabarlar <b>yoqilgan</b>.' : '🔕 Yangi reklama e’lonlari haqida xabarlar <b>o‘chirilgan</b>.'}\n\nMos e’lon: platformangiz, auditoriyangiz hududi (yoki butun O‘zbekiston) va obunachilar talabi to‘g‘ri keladi.`,
   notifyBloggersOnly: 'Bu sozlama blogerlar uchun.',
+  rulesBusinessOnly: 'Bu qoidalar biznes egalari uchun.',
   imageSaved: (title) => `🖼 «${esc(title)}» reklama e’loniga rasm qo‘shildi. Blogerlar uni ilovada ko‘radi.`,
   adminClose: '🚫 E’lonni yopish',
   adminClosed: '🚫 <b>Siz yopdingiz.</b>',
@@ -511,6 +513,7 @@ const uz = {
     { command: 'start', description: 'Ro‘yxatdan o‘tish yoki bosh menyu' },
     { command: 'app', description: 'Ilovani ochish' },
     { command: 'xabarlar', description: 'Yangi e’lonlar haqida xabarlar' },
+    { command: 'qoidalar', description: 'Biznes egalari uchun qoidalar' },
     { command: 'lang', description: 'Tilni o‘zgartirish' },
     { command: 'privacy', description: 'Maxfiylik siyosati' },
     { command: 'help', description: 'Yordam' }
@@ -615,6 +618,7 @@ const ru = {
   editProfile: '✏️ Изменить данные',
   openApp: '🚀 Открыть приложение',
   updateProfile: '✏️ Обновить данные',
+  rulesButton: '📋 Правила',
   deleteBusiness: '🗑 Удалить бизнес',
   bizDeleteConfirm:
     'Ваш бизнес, все рекламные объявления и отклики на них будут удалены навсегда. Затем вы зарегистрируетесь заново, и профиль снова пройдёт модерацию.\n\nПродолжить?',
@@ -741,6 +745,7 @@ const ru = {
   notifyStatus: (on) =>
     `${on ? '🔔 Уведомления о подходящих новых объявлениях <b>включены</b>.' : '🔕 Уведомления о новых объявлениях <b>отключены</b>.'}\n\nПодходящее объявление: совпадают ваша платформа, регион аудитории (или весь Узбекистан) и требование по подписчикам.`,
   notifyBloggersOnly: 'Эта настройка для блогеров.',
+  rulesBusinessOnly: 'Эти правила для бизнеса.',
   imageSaved: (title) => `🖼 Фото добавлено к рекламному объявлению «${esc(title)}». Блогеры увидят его в приложении.`,
   adminClose: '🚫 Закрыть объявление',
   adminClosed: '🚫 <b>Вы закрыли объявление.</b>',
@@ -901,6 +906,7 @@ const ru = {
     { command: 'start', description: 'Регистрация или главное меню' },
     { command: 'app', description: 'Открыть приложение' },
     { command: 'xabarlar', description: 'Уведомления о новых объявлениях' },
+    { command: 'qoidalar', description: 'Правила для бизнеса' },
     { command: 'lang', description: 'Сменить язык' },
     { command: 'privacy', description: 'Политика конфиденциальности' },
     { command: 'help', description: 'Помощь' }
