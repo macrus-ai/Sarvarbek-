@@ -173,6 +173,11 @@ test('panel: qidiruv, foydalanuvchi tafsiloti, so‘rovlar va o‘chirish', asyn
   assert.equal((await panel(cookie, '/api/admin/users?role=business')).data.total, 1);
   const businessOnly = (await panel(cookie, '/api/admin/users?role=business')).data;
   assert.deepEqual(businessOnly.counts, { bloggers: 0, businesses: 1 });
+  // Obunachilar oralig'i bo'yicha filtr (bloger: 10000-50000)
+  const byFollowers = async (f) => (await panel(cookie, `/api/admin/users?followers=${encodeURIComponent(f)}`)).data.users.map((u) => u.id);
+  assert.deepEqual(await byFollowers('10000-50000'), [1520]);
+  assert.deepEqual(await byFollowers('1000-5000'), []);
+  assert.equal((await panel(cookie, '/api/admin/users?followers=xato')).data.total, 2); // noma'lum qiymat e'tiborsiz
   const all = (await panel(cookie, '/api/admin/users')).data;
   assert.equal(all.counts.bloggers + all.counts.businesses, all.total);
 
