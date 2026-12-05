@@ -87,7 +87,7 @@ test('yangi bloger moderatsiyada: ilova yopiq, admin tasdiqlagach ochiladi', asy
 
   tg.clear();
   await approve(env, blogger);
-  const approved = tg.sent(700).at(-1);
+  const approved = tg.sent(700).findLast((c) => /tasdiqlandi/.test(c.body.text));
   assert.match(approved.body.text, /Profilingiz tasdiqlandi/);
   assert.ok(approved.body.reply_markup.inline_keyboard[0][0].web_app);
   assert.match(tg.last('editMessageText').body.text, /Tasdiqlandi/);

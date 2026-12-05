@@ -31,9 +31,11 @@ test('qoidalar faqat admin ruxsat bersa, faqat bizneslarga, o‘z tilida va bir 
   await registerBusiness(env, tgUser(506));
   tg.failChat(506, 403); // botni bloklagan
 
+  tg.clear();
   await runCron(env);
   assert.equal(rulesSent(501).length, 0, 'ruxsatsiz yuborilmaydi');
 
+  tg.clear();
   await putSetting('business_rules_notice', 'go');
   await runCron(env);
   assert.equal(rulesSent(501)[0].body.text, BUSINESS_RULES.uz);
@@ -53,6 +55,7 @@ test('qoidalar oz-ozdan yuboriladi va Telegram "kuting" desa keyingi daqiqada da
   for (const id of ids) await registerBusiness(env, tgUser(id));
   tg.failChat(603, 429, 'Too Many Requests: retry after 5');
 
+  tg.clear();
   await putSetting('business_rules_notice', 'go');
   await runCron(env);
   assert.equal(rulesSent(602).length, 1);
@@ -77,6 +80,7 @@ test('qoidalar matni Telegram chegarasiga sig‘adi', () => {
 test('ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormaydi', async () => {
   const ids = Array.from({ length: 13 }, (_, i) => 700 + i);
   for (const id of ids) await registerBusiness(env, tgUser(id));
+  tg.clear();
   await putSetting('business_rules_notice', 'go');
 
   await Promise.all([runCron(env), runCron(env)]);
@@ -90,7 +94,7 @@ test('ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormaydi', async () 
 test('biznes bosh menyudagi "📋 Qoidalar" tugmasi va /qoidalar bilan qoidalarni o‘qiydi', async () => {
   const biz = tgUser(801);
   await registerBusiness(env, biz, { lang: 'ru' });
-  const home = tg.sent(801).at(-1).body.reply_markup.inline_keyboard.flat();
+  const home = tg.sent(801).findLast((c) => c.body.reply_markup).body.reply_markup.inline_keyboard.flat();
   const button = home.find((b) => b.callback_data === 'rules:show');
   assert.equal(button.text, '📋 Правила');
 
@@ -101,7 +105,7 @@ test('biznes bosh menyudagi "📋 Qoidalar" tugmasi va /qoidalar bilan qoidalarn
 
   const blogger = tgUser(802);
   await registerBlogger(env, blogger);
-  const bloggerHome = tg.sent(802).at(-1).body.reply_markup.inline_keyboard.flat();
+  const bloggerHome = tg.sent(802).findLast((c) => c.body.reply_markup).body.reply_markup.inline_keyboard.flat();
   assert.ok(bloggerHome.some((b) => b.callback_data === 'rules:show'), 'blogerda ham tugma bor');
   await say(env, blogger, '/qoidalar');
   assert.equal(tg.sent(802).at(-1).body.text, BLOGGER_RULES.uz);
@@ -114,6 +118,7 @@ test('blogerlar qoidasi faqat blogerlarga, o‘z tilida va bir marta yuboriladi'
   await registerBlogger(env, tgUser(902), { lang: 'ru' });
   await registerBusiness(env, tgUser(903));
 
+  tg.clear();
   await putSetting('blogger_rules_notice', 'go');
   await runCron(env);
   await runCron(env);
@@ -123,3 +128,43 @@ test('blogerlar qoidasi faqat blogerlarga, o‘z tilida va bir marta yuboriladi'
   assert.equal(rulesSent(903).length, 0, 'biznesga yuborilmaydi');
   assert.equal(await setting('blogger_rules_notice'), 'done');
 });
+
+test('tasdiqlangan zahoti tasdiq xabaridan keyin rolga mos qoidalar keladi', async () => {
+  await registerBusiness(env, tgUser(951), { approve: false });
+  await registerBlogger(env, tgUser(952), { approve: false, lang: 'ru' });
+  assert.equal(rulesSent(951).length + rulesSent(952).length, 0, 'tasdiqsiz yuborilmaydi');
+  tg.clear();
+
+  await press(env, tgUser(999), 'mod:a:951', '#Yangi');
+  await press(env, tgUser(999), 'mod:a:952', '#Yangi');
+  for (const [id, text] of [[951, BUSINESS_RULES.uz], [952, BLOGGER_RULES.ru]]) {
+    const messages = tg.sent(id);
+    assert.ok(messages[0].body.reply_markup, 'avval tasdiq xabari (bosh menyu bilan)');
+    assert.equal(messages[1].body.text, text);
+    assert.equal(rulesSent(id).length, 1);
+  }
+});
+
+test('rad etilganda qoidalar yuborilmaydi', async () => {
+  await registerBlogger(env, tgUser(953), { approve: false });
+  await press(env, tgUser(999), 'mod:r:953', '#Yangi');
+  assert.equal(rulesSent(953).length, 0);
+});
+
+test('ommaviy xabarda qoidani olgan, tasdiq kutayotgan odamga tasdiqda ikkinchi marta bormaydi', async () => {
+  await registerBlogger(env, tgUser(961), { approve: false });
+  await registerBlogger(env, tgUser(962), { approve: false });
+  await press(env, tgUser(999), 'mod:r:962', '#Yangi'); // rad etilgan: ommaviy xabarni olmaydi
+  tg.clear();
+  await putSetting('blogger_rules_notice', 'go');
+  await runCron(env);
+  assert.equal(rulesSent(961).length, 1);
+  await say(env, tgUser(962), '/start');
+  await env.DB.prepare("UPDATE users SET moderation = 'pending' WHERE tg_id = 962").run(); // qayta yuborgan
+
+  await press(env, tgUser(999), 'mod:a:961', '#Yangi');
+  await press(env, tgUser(999), 'mod:a:962', '#Yangi');
+  assert.equal(rulesSent(961).length, 1, 'ikkinchi marta bormaydi');
+  assert.equal(rulesSent(962).length, 1, 'olmagan odamga tasdiqda boradi');
+});
+

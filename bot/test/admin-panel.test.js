@@ -129,7 +129,7 @@ test('panel: statistika, profil va e’lonlar moderatsiyasi', async () => {
   const ok = await panel(cookie, '/api/admin/users/1510/moderation', { method: 'POST', body: { action: 'approve' } });
   assert.equal(ok.status, 200);
   assert.equal(ok.data.user.moderation, 'approved');
-  assert.match(lastText(1510), /Profilingiz tasdiqlandi/);
+  assert.ok(tg.sent(1510).some((c) => /Profilingiz tasdiqlandi/.test(c.body.text)));
   const again = await panel(cookie, '/api/admin/users/1510/moderation', { method: 'POST', body: { action: 'approve' } });
   assert.equal(again.status, 409);
 
