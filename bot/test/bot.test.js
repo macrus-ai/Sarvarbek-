@@ -72,8 +72,7 @@ test('biznes bot orqali ro‘yxatdan o‘tadi', async () => {
 
   // Admin tasdiqlagach ilova ochiladi
   await approve(env, user);
-  const approved = tg.sent(10).at(-1);
-  assert.match(approved.body.text, /Profilingiz tasdiqlandi/);
+  const approved = tg.sent(10).findLast((c) => /Profilingiz tasdiqlandi/.test(c.body.text));
   assert.equal(approved.body.reply_markup.inline_keyboard[0][0].web_app.url, `${ORIGIN}/`);
 
   const me = await api(env, user, '/api/me');
