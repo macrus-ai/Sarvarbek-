@@ -1,0 +1,88 @@
+// Bizneslarga qoidalar haqida bir martalik xabar (src/rules.js)
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, test } from 'node:test';
+import { BUSINESS_RULES } from '../src/rules.js';
+import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, tgUser } from './helpers.js';
+
+let tg;
+let env;
+beforeEach(() => {
+  tg = fakeTelegram();
+  env = createEnv();
+});
+afterEach(() => tg.restore());
+
+const setting = (key) => env.DB.prepare('SELECT value FROM settings WHERE key = ?1').bind(key).first('value');
+const putSetting = (key, value) =>
+  env.DB.prepare(
+    'INSERT INTO settings (key, value, updated_at) VALUES (?1, ?2, 0) ON CONFLICT (key) DO UPDATE SET value = excluded.value'
+  )
+    .bind(key, value)
+    .run();
+const rulesSent = (id) => tg.sent(id).filter((c) => c.body.text.startsWith('📋'));
+
+test('qoidalar faqat admin ruxsat bersa, faqat bizneslarga, o‘z tilida va bir marta yuboriladi', async () => {
+  await registerBusiness(env, tgUser(501));
+  await registerBusiness(env, tgUser(502), { lang: 'ru' });
+  await registerBlogger(env, tgUser(503));
+  await registerBusiness(env, tgUser(504), { approve: false }); // moderatsiyada — yuboriladi
+  await registerBusiness(env, tgUser(505));
+  await press(env, tgUser(999), 'mod:r:505', '#Yangi'); // rad etilgan — yuborilmaydi
+  await registerBusiness(env, tgUser(506));
+  tg.failChat(506, 403); // botni bloklagan
+
+  await runCron(env);
+  assert.equal(rulesSent(501).length, 0, 'ruxsatsiz yuborilmaydi');
+
+  await putSetting('business_rules_notice', 'go');
+  await runCron(env);
+  assert.equal(rulesSent(501)[0].body.text, BUSINESS_RULES.uz);
+  assert.equal(rulesSent(502)[0].body.text, BUSINESS_RULES.ru);
+  assert.equal(rulesSent(502)[0].body.parse_mode, 'HTML');
+  assert.equal(rulesSent(503).length, 0, 'blogerga yuborilmaydi');
+  assert.equal(rulesSent(504).length, 1);
+  assert.equal(rulesSent(505).length, 0, 'rad etilgan biznesga yuborilmaydi');
+  assert.equal(await setting('business_rules_notice'), 'done');
+
+  await runCron(env);
+  assert.equal(rulesSent(501).length, 1, 'qayta yuborilmaydi');
+});
+
+test('qoidalar oz-ozdan yuboriladi va Telegram "kuting" desa keyingi daqiqada davom etadi', async () => {
+  const ids = Array.from({ length: 15 }, (_, i) => 600 + i);
+  for (const id of ids) await registerBusiness(env, tgUser(id));
+  tg.failChat(603, 429, 'Too Many Requests: retry after 5');
+
+  await putSetting('business_rules_notice', 'go');
+  await runCron(env);
+  assert.equal(rulesSent(602).length, 1);
+  assert.equal(rulesSent(604).length, 0, '429 da to‘xtaydi');
+  assert.deepEqual(JSON.parse(await setting('business_rules_notice')), { after: 602 });
+
+  tg.unfailChat(603);
+  await runCron(env);
+  assert.deepEqual(JSON.parse(await setting('business_rules_notice')), { after: 612 }, 'bir daqiqada 10 tadan');
+  assert.equal(rulesSent(613).length, 0);
+  await runCron(env);
+  assert.equal(await setting('business_rules_notice'), 'done');
+  // Soxta Telegram xato qaytargan urinishni ham yozib qoladi: 603 ga bitta xato + bitta yetib borgan xabar
+  assert.equal(rulesSent(603).length, 2);
+  assert.ok(ids.filter((id) => id !== 603).every((id) => rulesSent(id).length === 1), 'hech kimga ikki marta bormaydi');
+});
+
+test('qoidalar matni Telegram chegarasiga sig‘adi', () => {
+  for (const text of Object.values(BUSINESS_RULES)) assert.ok(text.length < 4096);
+});
+
+test('ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormaydi', async () => {
+  const ids = Array.from({ length: 13 }, (_, i) => 700 + i);
+  for (const id of ids) await registerBusiness(env, tgUser(id));
+  await putSetting('business_rules_notice', 'go');
+
+  await Promise.all([runCron(env), runCron(env)]);
+  await Promise.all([runCron(env), runCron(env)]);
+  await runCron(env);
+  assert.equal(await setting('business_rules_notice'), 'done');
+  assert.ok(ids.every((id) => rulesSent(id).length === 1), 'har biriga aynan bitta xabar');
+});
+
