@@ -53,6 +53,8 @@ test('biznes bot orqali ro‘yxatdan o‘tadi', async () => {
   assert.match(lastText(10), /tugmalardan birini/);
 
   await press(env, user, 'cat:beauty');
+  assert.match(lastText(10), /Biznesingiz qaysi hududda/);
+  await press(env, user, 'rgn:samarkand');
   const phoneQuestion = tg.sent(10).at(-1);
   assert.match(phoneQuestion.body.text, /telefon raqamingizni/);
   assert.equal(phoneQuestion.body.reply_markup.keyboard[0][0].request_contact, true);
@@ -79,6 +81,9 @@ test('biznes bot orqali ro‘yxatdan o‘tadi', async () => {
   assert.equal(me.data.user.role, 'business');
   assert.equal(me.data.user.company, 'Tabiiy kosmetika');
   assert.equal(me.data.user.category, 'beauty');
+  assert.equal(me.data.user.region, 'samarkand');
+  assert.match(done.body.text, /📍 Samarqand/);
+  assert.ok(tg.sent(999).some((c) => /#Yangi_biznes[\s\S]*📍 Samarqand/.test(c.body.text)));
 });
 
 test('bloger ruscha ro‘yxatdan o‘tadi, telefonni qo‘lda yozadi', async () => {
@@ -207,8 +212,9 @@ test('biznes sohasi: soha tanlanganda turlar chiqadi, orqaga sohalarga qaytaradi
   const back = tg.last('editMessageText').body.reply_markup.inline_keyboard.flat();
   assert.equal(back.filter((b) => b.callback_data.startsWith('sec:')).length, 17);
 
-  // Tur tanlandi: keyingi savol (telefon) va tur saqlanadi
+  // Tur tanlandi: keyingi savol (hudud, keyin telefon) va tur saqlanadi
   await press(env, user, 'cat:dental');
+  await press(env, user, 'rgn:andijan');
   assert.match(lastText(24), /telefon raqamingizni/);
   await shareContact(env, user, '998901112299');
   assert.equal((await api(env, user, '/api/me')).data.user.category, 'dental');

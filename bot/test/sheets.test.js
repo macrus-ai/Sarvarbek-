@@ -66,6 +66,7 @@ test('yangi biznes "Brendlar" varag‘iga yoziladi', async () => {
   assert.deepEqual(posts[0].row, {
     Nomi: 'Zaytun osh markazi',
     Soha: posts[0].row.Soha,
+    Shahar: 'Toshkent shahri',
     Aloqa: 'Aziz; +998 90 111 22 33',
     Manba: 'Telegram bot',
     Izoh: 'Telegram ID: 1710'

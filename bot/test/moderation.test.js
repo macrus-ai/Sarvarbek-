@@ -118,6 +118,7 @@ test('rad etilgan biznes qayta yuboradi va yana moderatsiyaga tushadi', async ()
   await say(env, business, 'Aziz');
   await say(env, business, 'To‘g‘rilangan nom');
   await press(env, business, 'cat:food');
+  await press(env, business, 'rgn:tashkent_city');
   await shareContact(env, business, '998901112233');
   assert.match(lastText(710), /moderatsiyada/);
   assert.match(lastText(ADMIN), /#Yangi_biznes/);

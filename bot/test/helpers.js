@@ -307,7 +307,7 @@ export async function approve(env, user) {
 export async function registerBusiness(
   env,
   user,
-  { company = 'Tabiiy kosmetika', category = 'beauty', lang = 'uz', approve: approved = true } = {}
+  { company = 'Tabiiy kosmetika', category = 'beauty', region = 'tashkent_city', lang = 'uz', approve: approved = true } = {}
 ) {
   await say(env, user, '/start');
   await press(env, user, `lang:${lang}`);
@@ -315,6 +315,7 @@ export async function registerBusiness(
   await say(env, user, 'Aziz');
   await say(env, user, company);
   await press(env, user, `cat:${category}`);
+  await press(env, user, `rgn:${region}`);
   await shareContact(env, user, '998901112233');
   if (approved) await approve(env, user);
 }
