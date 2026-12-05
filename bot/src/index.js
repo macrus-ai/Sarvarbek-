@@ -22,6 +22,7 @@ import { tr } from './i18n.js';
 import { IMAGE_PATH, STATS_PATH, serveImage, serveStatsImage } from './images.js';
 import { BOT_USERNAME, moveOldFiles, noticeOldUsers, oldTelegram, oldWebhook, setupOldBot } from './oldbot.js';
 import { handlePublic } from './results.js';
+import { noticeBusinessRules } from './rules.js';
 import { createTelegram, webhookSecret } from './telegram.js';
 import { json } from './util.js';
 
@@ -96,6 +97,13 @@ export default {
       if (r) console.log('old bot notice:', JSON.stringify(r));
     } catch (e) {
       console.error('old bot notice failed:', e);
+    }
+    // Bizneslarga qoidalar haqida bir martalik xabar (settings: business_rules_notice = 'go' bo'lsa)
+    try {
+      const r = await noticeBusinessRules(ctx);
+      if (r) console.log('business rules notice:', JSON.stringify(r));
+    } catch (e) {
+      console.error('business rules notice failed:', e);
     }
   }
 };
