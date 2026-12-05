@@ -44,7 +44,7 @@ export const BUSINESS_RULES = {
     '',
     '<b>Umumiy</b>',
     '17. Blogerlar bilan hurmat bilan muloqot qiling. Qoidani qayta-qayta buzgan biznes akkaunti bloklanishi mumkin.',
-    '18. Yangi biznes uchun dastlabki 10 kun va 2 ta e’lon bepul. Keyin e’lon joylash uchun pullik ta’rif ulanadi (menejer orqali). Muddat tugaganda faol e’lonlar avtomatik yopiladi.',
+    '18. Yangi biznes uchun dastlabki 10 kun va 2 ta e’lon bepul. Keyin e’lon joylash uchun pullik ta’rif ulanadi (menejer orqali): 1 oy 199 000, 3 oy 499 000, 6 oy 899 000 so‘m. Muddat tugaganda faol e’lonlar avtomatik yopiladi.',
     '',
     `Savollar bo‘lsa: ${CONTACT}`
   ].join('\n'),
@@ -77,7 +77,7 @@ export const BUSINESS_RULES = {
     '',
     '<b>Общее</b>',
     '17. Общайтесь с блогерами уважительно. Аккаунт бизнеса, неоднократно нарушающего правила, может быть заблокирован.',
-    '18. Для нового бизнеса первые 10 дней и 2 объявления бесплатны. Дальше для размещения объявлений подключается платный тариф (через менеджера). Когда срок заканчивается, активные объявления закрываются автоматически.',
+    '18. Для нового бизнеса первые 10 дней и 2 объявления бесплатны. Дальше для размещения объявлений подключается платный тариф (через менеджера): 1 месяц 199 000, 3 месяца 499 000, 6 месяцев 899 000 сум. Когда срок заканчивается, активные объявления закрываются автоматически.',
     '',
     `Вопросы: ${CONTACT}`
   ].join('\n')

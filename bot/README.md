@@ -137,6 +137,7 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Biznes tasdiqlangach **10 kunlik bepul sinov** boshlanadi: shu davrda **2 ta** reklama e’loni joylash mumkin (rad etilgan e’lon hisoblanmaydi). Bu yangilanish joylanganda platformada turgan bizneslarning sinovi shu kundan boshlandi.
 - Keyin **pullik ta’rif** admin panelda, biznes kartasidagi “Ta’rif” bo‘limida ochiladi: ochilgan sana, tugash sanasi va izoh (masalan, summa). Pullik ta’rifda e’lonlar soni cheklanmaydi (faqat bir vaqtdagi faol e’lonlar chegarasi).
 - Muddat **tugash kunining boshida (Toshkent, 00:00)** bot o‘zi dostupni yopadi: faol e’lonlar yopiladi, yangi e’lon joylab va yopilganini qayta ochib bo‘lmaydi. Biznesga va jamoaga (biznes guruhiga) xabar boradi. Bir kun oldin biznesga eslatma boradi. Adminlar esidan chiqsa ham hammasi avtomatik.
+- **Narxlar:** 1 oy 199 000, 3 oy 499 000, 6 oy 899 000 so‘m. Aksiya: pullik ta’rifdagi bizneslar 10 taga yetguncha xabarlarda “oyiga 99 000 so‘m (3 oygacha)” ham chiqadi. Admin paneldagi “Ta’rif” formasida tayyor paketlar bor. Narx o‘zgarsa: `access.js` (`PRICE_TEXT`), `public/app.js` (`priceList`), `public/admin/admin.js` (`PACKAGES`), `rules.js` (18-band).
 - Mini ilovada “E’lonlarim” tepasida holat ko‘rinadi: qolgan kunlar va e’lonlar soni yoki ta’rif muddati.
 - Kod: `src/access.js` (cron `index.js` dagi `scheduled` da), migratsiya `0016_business_access.sql`, testlar `test/access.test.js`.
 

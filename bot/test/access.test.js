@@ -81,6 +81,8 @@ test('muddat tugaganda cron e’lonlarni yopadi, biznes va jamoaga xabar; yangi 
   const c = await env.DB.prepare('SELECT status FROM campaigns WHERE id = ?1').bind(id).first();
   assert.equal(c.status, 'closed');
   assert.ok(texts(100).some((t) => /Bepul sinov muddati tugadi/.test(t) && /@Miqyos_menejer/.test(t)));
+  assert.ok(texts(100).some((t) => /199 000/.test(t) && /899 000/.test(t) && /99 000 so‘m \(3 oygacha\)/.test(t)));
+  assert.equal((await api(env, business, '/api/me')).data.user.access.promo, true);
   assert.ok(texts(ADMIN).some((t) => /Dostup yopildi/.test(t)));
   assert.ok((await row(100)).access_closed_at);
 

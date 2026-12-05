@@ -278,6 +278,8 @@
       accessPaid: (a) => `✅ Ta’rif: ${dmy(a.from)} – ${dmy(a.until)} (${a.daysLeft} kun qoldi)`,
       accessExpired: (a) => `🔒 ${a.plan === 'paid' ? 'Ta’rif' : 'Bepul sinov'} muddati tugagan. Davom ettirish uchun: @Miqyos_menejer`,
       accessTrialFull: '🔒 Bepul sinovdagi e’lonlar ishlatildi. Davom ettirish uchun pullik ta’rif: @Miqyos_menejer',
+      priceList: 'Ta’riflar: 1 oy — 199 000 so‘m · 3 oy — 499 000 so‘m · 6 oy — 899 000 so‘m',
+      pricePromo: '🎁 Dastlabki 10 ta biznesga: oyiga 99 000 so‘m (3 oygacha)',
       err_image_invalid: 'Bu fayl rasm emas yoki buzilgan. JPG yoki PNG rasm tanlang.',
       err_image_too_large: (d) => `Rasm ${d.limitMb || 5} MB dan katta bo‘lmasin.`,
       err_image_failed: 'Rasmni yuklab bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.',
@@ -553,6 +555,8 @@
       accessPaid: (a) => `✅ Тариф: ${dmy(a.from)} – ${dmy(a.until)} (осталось ${a.daysLeft} дн.)`,
       accessExpired: (a) => `🔒 Срок ${a.plan === 'paid' ? 'тарифа' : 'пробного периода'} закончился. Чтобы продолжить: @Miqyos_menejer`,
       accessTrialFull: '🔒 Объявления пробного периода использованы. Чтобы продолжить, подключите платный тариф: @Miqyos_menejer',
+      priceList: 'Тарифы: 1 месяц — 199 000 сум · 3 месяца — 499 000 сум · 6 месяцев — 899 000 сум',
+      pricePromo: '🎁 Первым 10 бизнесам: 99 000 сум в месяц (до 3 месяцев)',
       err_image_invalid: 'Файл не похож на изображение. Выберите фото JPG или PNG.',
       err_image_too_large: (d) => `Фото должно быть не больше ${d.limitMb || 5} МБ.`,
       err_image_failed: 'Не удалось загрузить фото. Попробуйте чуть позже.',
@@ -1113,9 +1117,14 @@
   function accessHTML() {
     const a = state.user?.access;
     if (!a) return '';
-    if (!a.active) return `<div class="notice notice-danger access-note">${esc(t('accessExpired', a))}</div>`;
-    if (a.plan === 'trial' && a.adsUsed >= a.adsLimit) return `<div class="notice notice-warn access-note">${esc(t('accessTrialFull'))}</div>`;
-    return `<div class="notice access-note">${esc(t(a.plan === 'trial' ? 'accessTrial' : 'accessPaid', a))}</div>`;
+    // Narxlar: sinovda, muddat tugaganda yoki tugashiga 3 kun qolganda
+    const prices = a.plan === 'trial' || !a.active || a.daysLeft <= 3
+      ? `<span class="access-prices">${esc(t('priceList'))}${a.promo ? `<br>${esc(t('pricePromo'))}` : ''}</span>`
+      : '';
+    const box = (cls, text) => `<div class="notice ${cls} access-note">${esc(text)}${prices}</div>`;
+    if (!a.active) return box('notice-danger', t('accessExpired', a));
+    if (a.plan === 'trial' && a.adsUsed >= a.adsLimit) return box('notice-warn', t('accessTrialFull'));
+    return box('', t(a.plan === 'trial' ? 'accessTrial' : 'accessPaid', a));
   }
 
   function myCampaignsHTML() {

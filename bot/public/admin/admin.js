@@ -963,6 +963,26 @@
 
   /* ---------- Biznes ta'rifi (bepul sinov / pullik) ---------- */
   const PLAN = { trial: 'Bepul sinov', paid: 'Pullik ta’rif' };
+  // Tayyor paketlar: tanlansa tugash sanasi va izoh o'zi to'ladi (narxlar: src/access.js, PRICE_TEXT)
+  const PACKAGES = {
+    m1: { months: 1, label: '1 oy — 199 000 so‘m' },
+    m3: { months: 3, label: '3 oy — 499 000 so‘m' },
+    m6: { months: 6, label: '6 oy — 899 000 so‘m' },
+    promo: { months: 1, label: 'Aksiya: 1 oy — 99 000 so‘m' }
+  };
+  const addMonths = (ymd, n) => {
+    const [y, m, d] = ymd.split('-').map(Number);
+    const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+  };
+  function applyPackage(form) {
+    const p = PACKAGES[form.elements.package.value];
+    const from = form.elements.from.value;
+    if (!p || !from) return;
+    form.elements.plan.value = 'paid';
+    form.elements.until.value = addMonths(from, p.months);
+    form.elements.note.value = p.label;
+  }
   const dmy = (ymd) => (ymd ? ymd.split('-').reverse().join('.') : '—');
   const addDays = (ymd, n) => {
     const d = ymd ? new Date(`${ymd}T00:00:00Z`) : new Date(Date.now() + 5 * 3600 * 1000);
@@ -995,10 +1015,11 @@
       openDrawer(`${drawerHead('Ta’rif', esc(u.company || u.name), '')}
         <p class="notice">Biznes shu sanalar oralig‘ida e’lon joylay oladi (pullik ta’rifda e’lonlar soni cheklanmaydi). Tugash kuni bot dostupni o‘zi yopadi.</p>
         <form class="edit-form" data-access="${id}" novalidate>
+          ${field('package', 'Paket', `<select class="control" name="package">${options([...Object.entries(PACKAGES).map(([k, p]) => [k, p.label]), ['', 'Boshqa (qo‘lda)']], 'm1')}</select>`, 'Aksiya: faqat dastlabki 10 ta biznesga, 3 oygacha')}
           ${field('plan', 'Turi', `<select class="control" name="plan">${options([['paid', 'Pullik ta’rif'], ['trial', 'Bepul sinov (2 ta e’lon)']], 'paid')}</select>`)}
           ${field('from', 'Ochilgan sana', input('from', from, 'type="date"'))}
-          ${field('until', 'Tugash sanasi', input('until', addDays(from, 30), 'type="date"'), 'Shu kuni soat 00:00 da dostup yopiladi')}
-          ${field('note', 'Izoh', input('note', a?.plan === 'paid' ? a.note : '', 'maxlength="200" placeholder="Masalan: 1 oy, 300 000 so‘m, Click"'), 'Faqat jamoaga ko‘rinadi')}
+          ${field('until', 'Tugash sanasi', input('until', addMonths(from, 1), 'type="date"'), 'Shu kuni soat 00:00 da dostup yopiladi')}
+          ${field('note', 'Izoh', input('note', PACKAGES.m1.label, 'maxlength="200" placeholder="Masalan: 1 oy — 199 000 so‘m, Click"'), 'Faqat jamoaga ko‘rinadi')}
           <div class="btn-row sticky-actions">
             <button type="button" class="btn btn-soft" data-act="open-user" data-id="${id}">Bekor qilish</button>
             <button type="submit" class="btn btn-primary">${icon('check')}<span>Saqlash</span></button>
@@ -1421,6 +1442,8 @@
         if (x !== box && (box.value === 'all' || x.value === 'all')) x.checked = false;
       });
     }
+    const access = box.closest('form[data-access]');
+    if (access && (box.name === 'package' || box.name === 'from')) applyPackage(access);
     const form = event.target.closest('form[data-form]');
     if (form && event.target.tagName === 'SELECT') form.requestSubmit();
   });
