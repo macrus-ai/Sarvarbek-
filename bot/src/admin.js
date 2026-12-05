@@ -4,7 +4,7 @@
 //   - /api/admin/* — panel API'si (faqat ADMIN_IDS dagilar uchun).
 
 import { readImage, uploadImage, validateCampaign } from './api.js';
-import { ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS } from './constants.js';
+import { ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers } from './constants.js';
 import {
   closeCampaignByAdmin, countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, getSetting, getStats, getUser,
   setCampaignImage, setSetting, updateCampaignByAdmin
@@ -237,6 +237,9 @@ async function listUsers(db, url) {
   if (role === 'managed') add('tg_id >= ?', MANAGED_BASE);
   else if (role === 'blogger' || role === 'business') add('role = ?', role);
   if (['pending', 'approved', 'rejected'].includes(status)) add('moderation = ?', status);
+  // Obunachilar oralig'i (faqat blogerlarda bor): '1000-5000' kabi aniq qiymat
+  const followers = url.searchParams.get('followers');
+  if (followers && findFollowers(followers)) add('followers = ?', followers);
   if (q) {
     // Ism, kompaniya, username, profil; telefon — faqat raqamlari bo'yicha; Telegram ID — aniq
     args.push(like(q));

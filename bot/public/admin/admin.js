@@ -11,7 +11,8 @@
     stats: null,
     bot: null,
     filters: {
-      users: { q: '', role: '', status: '', page: 1 },
+      moderation: { role: '', followers: '', page: 1 },
+      users: { q: '', role: '', status: '', followers: '', page: 1 },
       ads: { q: '', moderation: '', status: '', page: 1 },
       requests: { status: '', page: 1 }
     },
@@ -37,6 +38,15 @@
   const AD_STATUS = { active: 'Faol', closed: 'Yopiq' };
   const APP_STATUS = { pending: 'Kutilmoqda', accepted: 'Qabul qilingan', rejected: 'Rad etilgan' };
   const ROLE = { blogger: 'Bloger', business: 'Biznes' };
+  // Obunachilar oraliqlari (bot/src/constants.js dagi FOLLOWERS bilan bir xil)
+  const FOLLOWER_OPTIONS = [
+    ['0-1000', '1 000 gacha'],
+    ['1000-5000', '1 000 – 5 000'],
+    ['5000-10000', '5 000 – 10 000'],
+    ['10000-50000', '10 000 – 50 000'],
+    ['50000-100000', '50 000 – 100 000'],
+    ['100000+', '100 000+']
+  ];
 
   const pill = (cls, text) => `<span class="pill pill-${esc(cls)}">${esc(text)}</span>`;
   const userPill = (u) => (u.registered ? pill(u.moderation || 'muted', MODERATION[u.moderation] || '—') : pill('muted', 'Ro‘yxatdan o‘tmoqda'));
@@ -422,14 +432,24 @@
   }
 
   async function viewModeration() {
+    const f = state.filters.moderation;
+    // Obunachilar faqat blogerlarda bor: oraliq tanlansa rol "Bloger" bo'ladi
+    if (f.followers && f.role === 'business') f.role = 'blogger';
     const [users, ads] = await Promise.all([
-      api('/api/admin/users?status=pending'),
+      api(`/api/admin/users?${query({ status: 'pending', ...f })}`),
       api('/api/admin/campaigns?moderation=pending&status=active')
     ]);
-    const usersHtml = users.users.length ? `<div class="queue">${users.users.map(userCard).join('')}</div>` : '<div class="card empty">Tasdiq kutayotgan profil yo‘q.</div>';
+    const filtered = f.role || f.followers;
+    const usersHtml = users.users.length
+      ? `<div class="queue">${users.users.map(userCard).join('')}</div>${pager(users, 'moderation')}`
+      : `<div class="card empty">${filtered ? 'Bu filtrga mos profil yo‘q.' : 'Tasdiq kutayotgan profil yo‘q.'}</div>`;
+    const filters = `<form class="filters" data-form="moderation">
+        <select class="control" name="role" aria-label="Rol">${options([['', 'Barcha rollar'], ['blogger', 'Blogerlar'], ['business', 'Bizneslar']], f.role)}</select>
+        <select class="control" name="followers" aria-label="Obunachilar soni">${options([['', 'Obunachilar: hammasi'], ...FOLLOWER_OPTIONS], f.followers)}</select>
+      </form>`;
     const adsHtml = ads.campaigns.length ? `<div class="queue">${ads.campaigns.map(adCard).join('')}</div>` : '<div class="card empty">Tasdiq kutayotgan e’lon yo‘q.</div>';
     return `<div class="head"><div><h1>Moderatsiya</h1><p>Tasdiqlansa foydalanuvchiga botda xabar boradi</p></div></div>
-      <h2 class="section-title">Profillar ${users.total ? pill('pending', users.total) : ''}</h2>${usersHtml}
+      <h2 class="section-title">Profillar ${users.total ? pill('pending', users.total) : ''}</h2>${filters}${usersHtml}
       <h2 class="section-title">Reklama e’lonlari ${ads.total ? pill('pending', ads.total) : ''}</h2>${adsHtml}`;
   }
 
@@ -490,6 +510,7 @@
         <input id="u-q" class="control" name="q" type="search" placeholder="Ism, kompaniya, @username, telefon yoki ID" value="${esc(f.q)}">
         <select class="control" name="role" aria-label="Rol">${options([['', 'Barcha rollar'], ['blogger', 'Blogerlar'], ['business', 'Bizneslar'], ['managed', 'Jamoa kiritgan bizneslar']], f.role)}</select>
         <select class="control" name="status" aria-label="Holat">${options([['', 'Barcha holatlar'], ['pending', 'Moderatsiyada'], ['approved', 'Tasdiqlangan'], ['rejected', 'Rad etilgan'], ['incomplete', 'Ro‘yxatdan o‘tmoqda']], f.status)}</select>
+        <select class="control" name="followers" aria-label="Obunachilar soni">${options([['', 'Obunachilar: hammasi'], ...FOLLOWER_OPTIONS], f.followers)}</select>
         <button class="btn btn-primary" type="submit">Qidirish</button>
       </form>
       ${userCounts(data)}
@@ -1310,7 +1331,7 @@
     const kind = form.dataset.form;
     if (kind === 'search') {
       // Tepadagi qidiruv: foydalanuvchilar ro'yxatida, boshqa filtrlarsiz
-      Object.assign(state.filters.users, { q: String(new FormData(form).get('q') || '').trim(), role: '', status: '', page: 1 });
+      Object.assign(state.filters.users, { q: String(new FormData(form).get('q') || '').trim(), role: '', status: '', followers: '', page: 1 });
       if (currentRoute() === 'users') render();
       else location.hash = '#/users';
       return;
