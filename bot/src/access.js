@@ -22,14 +22,16 @@ export const PRICE_TEXT = {
   uz: '💳 <b>Ta’riflar:</b>\n• 1 oy — 199 000 so‘m\n• 3 oy — 499 000 so‘m\n• 6 oy — 899 000 so‘m',
   ru: '💳 <b>Тарифы:</b>\n• 1 месяц — 199 000 сум\n• 3 месяца — 499 000 сум\n• 6 месяцев — 899 000 сум'
 };
-// Boshlanish aksiyasi: pullik ta'rifdagi bizneslar PROMO_LIMIT taga yetguncha xabarlarda ko'rsatiladi
-export const PROMO_LIMIT = 10;
+// Boshlanish aksiyasi: PROMO_END gacha va pullik ta'rifdagi bizneslar PROMO_LIMIT taga yetguncha ko'rsatiladi
+export const PROMO_LIMIT = 30;
+export const PROMO_END = '2026-12-16'; // shu kun 00:00 (Toshkent) dan boshlab yo'q: "15-dekabrgacha"
 const PROMO_TEXT = {
-  uz: '🎁 Dastlabki 10 ta biznesga aksiya: oyiga 99 000 so‘m (3 oygacha).',
-  ru: '🎁 Акция для первых 10 бизнесов: 99 000 сум в месяц (до 3 месяцев).'
+  uz: '🎁 Birinchi 30 ta biznesga aksiya: oyiga 99 000 so‘m (3 oygacha), 15-dekabrgacha to‘laganlar uchun.',
+  ru: '🎁 Акция для первых 30 бизнесов: 99 000 сум в месяц (до 3 месяцев), при оплате до 15 декабря.'
 };
 
-export async function promoOpen(db) {
+export async function promoOpen(db, at = now()) {
+  if (at >= dayStart(PROMO_END)) return false;
   const n = await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'business' AND access_plan = 'paid'").first('n');
   return Number(n) < PROMO_LIMIT;
 }

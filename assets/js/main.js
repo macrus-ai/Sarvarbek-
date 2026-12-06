@@ -47,6 +47,9 @@
     });
   }
 
+  /* ---------- Muddatli aksiya: 15-dekabr (Toshkent) o'tgach yashiriladi ---------- */
+  if (Date.now() >= Date.parse('2026-12-16T00:00:00+05:00')) $$('.offer-promo').forEach((el) => { el.hidden = true; });
+
   /* ---------- Til ---------- */
   function collectI18n() {
     $$('[data-i18n]').forEach((el) => { el._uz = el.innerHTML; });
