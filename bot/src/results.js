@@ -9,7 +9,7 @@
 //
 // Ochiq API (kirishsiz, sayt uchun): GET /public/cases va GET /public/cases/<public_id>
 
-import { DEFAULT_SITE_URL, LIMITS, PLATFORM_HOSTS, sectorOfCategory } from './constants.js';
+import { dealTypeOf, DEFAULT_SITE_URL, LIMITS, PLATFORM_HOSTS, sectorOfCategory } from './constants.js';
 import {
   decideResult, ensurePublicId, getApplicationFull, getCaseBusiness, listCaseBusinesses, listCaseCampaigns,
   listCaseResults, listConfirmedResults, saveResult, saveReview, setCaseHidden, setResultViews
@@ -346,6 +346,7 @@ export async function handlePublic(request, ctx) {
         id: c.id,
         title: c.title,
         category: label(catLabel, c.category),
+        dealType: dealTypeOf(c),
         value: c.value,
         platforms: String(c.platforms || '').split(',').filter(Boolean),
         format: c.format,

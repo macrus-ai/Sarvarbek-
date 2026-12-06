@@ -1,6 +1,7 @@
 // Mini ilova uchun API. Har bir so'rov Telegram initData bilan tekshiriladi.
 
 import {
+  DEAL_TYPES, dealTypeOf,
   ALL_REGIONS, CATEGORIES, FOLLOWERS, LIMITS, NICHES, PLATFORMS, REGIONS, SECTORS, findSector, isCategory,
   isPlatform, isRegion, normalizeRegions
 } from './constants.js';
@@ -53,6 +54,7 @@ function campaignOut(c, viewerId, viewer) {
     id: c.id,
     title: c.title,
     category: c.category,
+    dealType: dealTypeOf(c),
     value: c.value,
     platforms: String(c.platforms || '').split(',').filter(Boolean),
     format: c.format,
@@ -88,6 +90,7 @@ function myApplicationOut(a) {
     campaign: {
       id: a.campaign_id,
       title: a.title,
+      dealType: dealTypeOf(a),
       value: a.value,
       format: a.format,
       days: a.days,
@@ -167,6 +170,8 @@ export function validateCampaign(b) {
   const city = text(b.city);
   const description = text(b.description);
   const value = toInt(b.value);
+  // Eski mini ilova tur yubormaydi: barter
+  const dealType = b.dealType == null || b.dealType === '' ? 'barter' : b.dealType;
   const minFollowers = b.minFollowers === '' || b.minFollowers == null ? 0 : toInt(b.minFollowers);
   const minViews = b.minViews === '' || b.minViews == null ? 0 : toInt(b.minViews);
   const days = toInt(b.days);
@@ -179,6 +184,7 @@ export function validateCampaign(b) {
   if (title.length < LIMITS.titleMin || title.length > LIMITS.titleMax) errors.push('title');
   if (!isCategory(b.category)) errors.push('category');
   if (!between(value, LIMITS.valueMin, LIMITS.valueMax)) errors.push('value');
+  if (!DEAL_TYPES.includes(dealType)) errors.push('dealType');
   if (!platforms.length || !platforms.every(isPlatform)) errors.push('platforms');
   if (format.length < 2 || format.length > LIMITS.formatMax) errors.push('format');
   if (!between(minFollowers, 0, LIMITS.followersMax)) errors.push('minFollowers');
@@ -190,7 +196,7 @@ export function validateCampaign(b) {
   if (description.length > LIMITS.descriptionMax) errors.push('description');
 
   if (errors.length) throw new AppError('invalid', 400, { fields: errors });
-  return { title, category: b.category, value, platforms, format, minFollowers, minViews, days, slots, city, region, description };
+  return { title, category: b.category, dealType, value, platforms, format, minFollowers, minViews, days, slots, city, region, description };
 }
 
 function requireRole(user, role) {

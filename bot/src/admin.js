@@ -5,7 +5,7 @@
 
 import { accessOut, assertCanPost, ensureAccess, setAccess } from './access.js';
 import { readImage, uploadImage, validateCampaign } from './api.js';
-import { ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers } from './constants.js';
+import { dealTypeOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers } from './constants.js';
 import {
   closeCampaignByAdmin, countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, getSetting, getStats, getUser,
   setCampaignImage, setSetting, updateCampaignByAdmin
@@ -173,6 +173,7 @@ function campaignOut(c) {
   return {
     id: c.id,
     title: c.title,
+    dealType: dealTypeOf(c),
     managed: isManagedId(c.business_id),
     business: { id: c.business_id, company: c.business_name || '', contact: c.business_contact || '' },
     category: catLabel(c.category, UZ),
@@ -417,6 +418,7 @@ function campaignExportOut(c) {
     category: o.category,
     region: o.region || '',
     city: o.city,
+    dealType: o.dealType === 'money' ? 'Pullik' : 'Barter',
     value: o.value,
     platforms: o.platforms.join(', '),
     format: o.format,

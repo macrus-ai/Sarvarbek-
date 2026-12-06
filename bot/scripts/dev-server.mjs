@@ -54,7 +54,7 @@ async function seed() {
     region: 'tashkent_city', city: 'Chilonzor', minFollowers: 0
   })).data.campaign;
   const c2 = (await createCampaign(env, users[100], {
-    title: 'Yangi qahva menyusi tatimi', category: 'cafe', value: 90000, format: '3 ta Stories', slots: 5,
+    title: 'Yangi qahva menyusi tatimi', category: 'cafe', dealType: 'money', value: 90000, format: '3 ta Stories', slots: 5,
     region: 'tashkent_city', minFollowers: 0
   })).data.campaign;
   const c3 = (await createCampaign(env, users[101], {
