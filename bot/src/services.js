@@ -39,7 +39,7 @@ export function menuKeyboard(T, role) {
   return {
     keyboard: [
       [b('app')],
-      role === 'blogger' ? [b('xabarlar'), b('qoidalar')] : [b('qoidalar')],
+      role === 'blogger' ? [b('xabarlar'), b('qoidalar')] : [b('qoidalar'), b('taklif')],
       [b('lang'), b('privacy'), b('help')]
     ],
     resize_keyboard: true

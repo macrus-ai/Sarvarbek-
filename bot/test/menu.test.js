@@ -8,6 +8,8 @@ test('pastki tugmalar: blogerda "Xabarlar" bor, biznesda yo‘q', () => {
   const labels = (role) => menuKeyboard(tr('uz'), role).keyboard.flat().map((b) => b.text);
   assert.ok(labels('blogger').includes(tr('uz').menu.xabarlar));
   assert.ok(!labels('business').includes(tr('uz').menu.xabarlar));
+  assert.ok(labels('business').includes(tr('uz').menu.taklif));
+  assert.ok(!labels('blogger').includes(tr('uz').menu.taklif));
   // web_app tugma bo‘lmasligi kerak: pastki klaviaturadan ochilgan ilovada initData yo‘q
   assert.ok(menuKeyboard(tr('ru'), 'business').keyboard.flat().every((b) => !b.web_app));
 });
