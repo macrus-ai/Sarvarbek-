@@ -118,14 +118,15 @@
       deleteBusinessConfirm: 'Biznesingiz, barcha reklama e’lonlaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi. Keyin qaytadan ro‘yxatdan o‘tasiz. Davom etilsinmi?',
       campaignClosed: 'E’lon yopildi',
       campaignReopened: 'E’lon qayta ochildi',
-      fTitle: 'Mahsulot yoki xizmat',
+      offerNote: '🤝 Bu savdo e’loni emas, blogerga taklif. Barterda yozgan mahsulot yoki xizmatingizni bloger bepul oladi, pullik e’londa unga pul to‘laysiz. Evaziga u sizni reklama qiladi.',
+      fTitle: 'Blogerga nima berasiz?',
       fTitlePh: 'Masalan, Tabiiy yuz kremi',
       fCategory: 'Toifa',
       choose: 'Tanlang',
-      fValue: 'Mahsulot qiymati, so‘m',
+      fValue: 'Blogerga beriladigan narsaning qiymati, so‘m',
       fValuePh: '150 000',
       fPlatforms: 'Platformalar',
-      fFormat: 'Reklama formati',
+      fFormat: 'Evaziga qanday reklama xohlaysiz?',
       fFormatPh: 'Masalan, 1 Reels + 2 Stories',
       fMin: 'Kamida obunachi',
       fMinHint: 'Bo‘sh qoldirsangiz — shart yo‘q. Kamroq obunachili blogerlar so‘rov yubora olmaydi',
@@ -407,14 +408,15 @@
       deleteBusinessConfirm: 'Бизнес, все ваши объявления и отклики на них будут удалены безвозвратно. Затем вы зарегистрируетесь заново. Продолжить?',
       campaignClosed: 'Объявление закрыто',
       campaignReopened: 'Объявление снова открыто',
-      fTitle: 'Товар или услуга',
+      offerNote: '🤝 Это не объявление о продаже, а предложение блогеру. В бартере блогер получает указанный товар или услугу бесплатно, в платном объявлении вы платите ему деньгами. Взамен он рекламирует вас.',
+      fTitle: 'Что вы даёте блогеру?',
       fTitlePh: 'Например, натуральный крем для лица',
       fCategory: 'Категория',
       choose: 'Выберите',
-      fValue: 'Стоимость продукта, сум',
+      fValue: 'Стоимость того, что получит блогер, сум',
       fValuePh: '150 000',
       fPlatforms: 'Платформы',
-      fFormat: 'Формат рекламы',
+      fFormat: 'Какую рекламу хотите взамен?',
       fFormatPh: 'Например, 1 Reels + 2 Stories',
       fMin: 'Минимум подписчиков',
       fMinHint: 'Оставьте пустым — без требований. Блогеры с меньшим числом подписчиков не смогут откликнуться',
@@ -1397,6 +1399,7 @@
       .join('');
 
     return `<h1 class="view-title">${esc(t('newCampaign'))}</h1>
+      <div class="notice access-note">${esc(t('offerNote'))}</div>
       <form class="form card" id="campaign-form" novalidate>
         <div class="field">
           <span class="label">${esc(t('fDeal'))}</span>

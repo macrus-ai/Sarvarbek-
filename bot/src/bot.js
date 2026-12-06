@@ -652,6 +652,8 @@ async function onCallback(cq, ctx) {
       // Biznesdan blogerga o'tganda eski e'lonlar yopiladi
       if (user.role === 'business' && value === 'blogger') await closeBusinessCampaigns(ctx.db, user.tg_id);
       await updateUser(ctx.db, user.tg_id, { role: value, reg_step: 'name' });
+      // Biznes egalari platformani do'kon deb o'ylamasin
+      if (value === 'business') await ctx.tg.send(chatId, T.notShop);
       return ask(ctx, { ...user, role: value, reg_step: 'name' }, 'name');
     }
     // Biznes sohasi: katta soha tanlanganda xabar o'sha sohaning turlariga almashadi ("list" — sohalarga qaytish)
