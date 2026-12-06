@@ -323,9 +323,11 @@
         <section class="card">
           <div class="card-head"><div><h2>Foydalanuvchilar tarkibi</h2><p>Bosib, ro‘yxatni oching</p></div></div>
           ${donut([
-            { label: 'Blogerlar', value: s.bloggers, color: 'var(--c-blogger)', href: '#/users?role=blogger' },
-            { label: 'Bizneslar', value: s.businesses, color: 'var(--c-business)', href: '#/users?role=business' },
-            { label: 'Ro‘yxatda', value: s.incomplete, color: 'var(--c-incomplete)', href: '#/users?status=incomplete' }
+            // Moderatsiyadagilar blogerlar/bizneslardan ayirib, alohida bo'lak qilib ko'rsatiladi
+            { label: 'Blogerlar', value: Math.max(0, s.bloggers - (s.pendingBloggers || 0)), color: 'var(--c-blogger)', href: '#/users?role=blogger' },
+            { label: 'Bizneslar', value: Math.max(0, s.businesses - (s.pendingBusinesses || 0)), color: 'var(--c-business)', href: '#/users?role=business' },
+            { label: 'Moderatsiyada', value: s.pendingUsers, color: 'var(--c-pending)', href: '#/users?status=pending' },
+            { label: 'Ro‘yxatdan o‘tayotganlar', value: s.incomplete, color: 'var(--c-incomplete)', href: '#/users?status=incomplete' }
           ])}
         </section>
       </div>
