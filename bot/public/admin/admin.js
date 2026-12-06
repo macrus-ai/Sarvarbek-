@@ -1015,7 +1015,7 @@
       openDrawer(`${drawerHead('Ta’rif', esc(u.company || u.name), '')}
         <p class="notice">Biznes shu sanalar oralig‘ida e’lon joylay oladi (pullik ta’rifda e’lonlar soni cheklanmaydi). Tugash kuni bot dostupni o‘zi yopadi.</p>
         <form class="edit-form" data-access="${id}" novalidate>
-          ${field('package', 'Paket', `<select class="control" name="package">${options([...Object.entries(PACKAGES).map(([k, p]) => [k, p.label]), ['', 'Boshqa (qo‘lda)']], 'm1')}</select>`, 'Aksiya: faqat dastlabki 10 ta biznesga, 3 oygacha')}
+          ${field('package', 'Paket', `<select class="control" name="package">${options([...Object.entries(PACKAGES).map(([k, p]) => [k, p.label]), ['', 'Boshqa (qo‘lda)']], 'm1')}</select>`, 'Aksiya: birinchi 30 ta biznesga, 15-dekabrgacha to‘laganlarga, 3 oygacha')}
           ${field('plan', 'Turi', `<select class="control" name="plan">${options([['paid', 'Pullik ta’rif'], ['trial', 'Bepul sinov (2 ta e’lon)']], 'paid')}</select>`)}
           ${field('from', 'Ochilgan sana', input('from', from, 'type="date"'))}
           ${field('until', 'Tugash sanasi', input('until', addMonths(from, 1), 'type="date"'), 'Shu kuni soat 00:00 da dostup yopiladi')}
