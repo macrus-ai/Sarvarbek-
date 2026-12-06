@@ -178,6 +178,11 @@ test('panel: qidiruv, foydalanuvchi tafsiloti, so‘rovlar va o‘chirish', asyn
   assert.deepEqual(await byFollowers('10000-50000'), [1520]);
   assert.deepEqual(await byFollowers('1000-5000'), []);
   assert.equal((await panel(cookie, '/api/admin/users?followers=xato')).data.total, 2); // noma'lum qiymat e'tiborsiz
+  // Hudud bo'yicha filtr (ikkalasi ham Toshkent shahri)
+  const byRegion = async (r) => (await panel(cookie, `/api/admin/users?region=${encodeURIComponent(r)}`)).data.users.map((u) => u.id).sort();
+  assert.deepEqual(await byRegion('tashkent_city'), [1520, 1521]);
+  assert.deepEqual(await byRegion('samarkand'), []);
+  assert.equal((await panel(cookie, '/api/admin/users?region=xato')).data.total, 2);
   const all = (await panel(cookie, '/api/admin/users')).data;
   assert.equal(all.counts.bloggers + all.counts.businesses, all.total);
 
