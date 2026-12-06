@@ -229,7 +229,8 @@ const uz = {
   rulesButton: '📋 Qoidalar',
   // Pastki tugmalar klaviaturasi (services.js menuKeyboard)
   menuReady: '👇 Menyu tugmalari pastda. Yopilsa, yozish maydonining o‘ng tomonidagi belgini bosing.',
-  menu: { app: '🏠 Bosh menyu', xabarlar: '🔔 Xabarlar', qoidalar: '📋 Qoidalar', lang: '🌐 Til', privacy: '🔒 Maxfiylik', help: '❓ Yordam' },
+  menu: { app: '🏠 Bosh menyu', xabarlar: '🔔 Xabarlar', qoidalar: '📋 Qoidalar', lang: '🌐 Til', privacy: '🔒 Maxfiylik', help: '❓ Yordam', taklif: '📄 Tijorat taklifi' },
+  taklifCaption: '📄 <b>Miqyos tijorat taklifi</b>\n\nSavollar bo‘lsa: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   deleteBusiness: '🗑 Biznesni o‘chirish',
   bizDeleteConfirm:
     'Biznesingiz, barcha reklama e’lonlaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi. Keyin qaytadan ro‘yxatdan o‘tasiz va profilingiz yana moderatsiyadan o‘tadi.\n\nDavom etilsinmi?',
@@ -634,7 +635,8 @@ const ru = {
   updateProfile: '✏️ Обновить данные',
   rulesButton: '📋 Правила',
   menuReady: '👇 Кнопки меню внизу. Если они скрыты, нажмите значок справа в поле ввода.',
-  menu: { app: '🏠 Главное меню', xabarlar: '🔔 Уведомления', qoidalar: '📋 Правила', lang: '🌐 Язык', privacy: '🔒 Конфиденциальность', help: '❓ Помощь' },
+  menu: { app: '🏠 Главное меню', xabarlar: '🔔 Уведомления', qoidalar: '📋 Правила', lang: '🌐 Язык', privacy: '🔒 Конфиденциальность', help: '❓ Помощь', taklif: '📄 Коммерческое предложение' },
+  taklifCaption: '📄 <b>Коммерческое предложение Miqyos</b>\n\nЕсли есть вопросы: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   deleteBusiness: '🗑 Удалить бизнес',
   bizDeleteConfirm:
     'Ваш бизнес, все рекламные объявления и отклики на них будут удалены навсегда. Затем вы зарегистрируетесь заново, и профиль снова пройдёт модерацию.\n\nПродолжить?',

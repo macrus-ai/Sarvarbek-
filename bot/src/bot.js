@@ -447,6 +447,7 @@ async function onMessage(msg, ctx) {
     if (cmd === 'help') return ctx.tg.send(id, T.help);
     if (cmd === 'app') return isRegistered(user) ? sendHome(ctx, user) : ctx.tg.send(id, T.notRegistered);
     if (cmd === 'xabarlar' || cmd === 'notify') return notifySettings(ctx, user);
+    if (cmd === 'taklif') return ctx.tg.document(id, `${ctx.origin}/Miqyos-tijorat-taklifi.pdf`, T.taklifCaption);
     if (cmd === 'qoidalar' || cmd === 'rules') return sendRules(ctx, user);
     if (cmd === 'stats' && isAdmin(id, ctx.env)) return ctx.tg.send(id, T.stats(await getStats(ctx.db)));
     if (cmd === 'moderatsiya' && isAdmin(id, ctx.env)) return sendPendingList(ctx, id, user.lang);

@@ -104,6 +104,9 @@ export function createTelegram(token) {
     // Yangi rasmni yuklaydi; javobdagi message.photo da file_id'lar bo'ladi
     uploadPhoto: (chatId, file, caption, extra = {}) =>
       upload('sendPhoto', 'photo', file, { chat_id: chatId, caption, parse_mode: 'HTML', ...extra }),
+    // Faylni (PDF) havola bo'yicha yuboradi: Telegram uni o'zi yuklab oladi
+    document: (chatId, document, caption, extra = {}) =>
+      call('sendDocument', { chat_id: chatId, document, caption, parse_mode: 'HTML', ...extra }),
     editCaption: (chatId, messageId, caption, extra = {}) =>
       call('editMessageCaption', { chat_id: chatId, message_id: messageId, caption, parse_mode: 'HTML', ...extra }),
     // Faqat tugmalarni almashtiradi (matn va rasm o'zgarmaydi)
