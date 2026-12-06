@@ -251,14 +251,14 @@ export async function createCampaign(db, businessId, c) {
     .prepare(
       `INSERT INTO campaigns
          (business_id, title, category, value, platforms, format, min_followers, days, slots, city, description,
-          region, moderation, status, created_at, updated_at, min_views)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'active', ?14, ?14, ?15)
+          region, moderation, status, created_at, updated_at, min_views, deal_type)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'active', ?14, ?14, ?15, ?16)
        RETURNING id`
     )
     .bind(
       businessId, c.title, c.category, c.value, c.platforms.join(','), c.format,
       c.minFollowers, c.days, c.slots, c.city || null, c.description || null, c.region || 'all',
-      c.moderation || 'pending', ts, c.minViews || 0
+      c.moderation || 'pending', ts, c.minViews || 0, c.dealType || 'barter'
     )
     .first();
   return row.id;
@@ -297,7 +297,7 @@ export function insertApplication(db, campaignId, bloggerId, message) {
 export function getApplicationFull(db, id) {
   return db
     .prepare(
-      `SELECT a.*, c.title, c.business_id, c.slots, c.format, c.status AS campaign_status,
+      `SELECT a.*, c.title, c.deal_type, c.value, c.business_id, c.slots, c.format, c.status AS campaign_status,
          b.name AS business_contact, b.company, b.phone AS business_phone, b.username AS business_username, b.lang AS business_lang,
          g.name AS blogger_name, g.phone AS blogger_phone, g.username AS blogger_username, g.lang AS blogger_lang,
          g.platform, g.profile, g.followers, g.niche, g.region, g.reach, g.reels_reach, g.reels_views, g.posts_views,
@@ -450,7 +450,7 @@ export function getCaseBusiness(db, publicId) {
 export async function listCaseCampaigns(db, businessId) {
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.title, c.category, c.value, c.platforms, c.format, c.region, c.city, c.status,
+      `SELECT c.id, c.title, c.category, c.value, c.deal_type, c.platforms, c.format, c.region, c.city, c.status,
          c.image_file_id, c.image_key, c.created_at,
          (SELECT COUNT(*) FROM applications a WHERE a.campaign_id = c.id AND a.status = 'accepted') AS accepted
        FROM campaigns c
@@ -531,7 +531,7 @@ export async function listBloggerApplications(db, bloggerId) {
     .prepare(
       `SELECT a.id, a.status, a.message, a.created_at, a.updated_at,
          a.result_status, a.post_url, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
-         c.id AS campaign_id, c.title, c.value, c.format, c.days, c.city, c.region, c.status AS campaign_status,
+         c.id AS campaign_id, c.title, c.value, c.deal_type, c.format, c.days, c.city, c.region, c.status AS campaign_status,
          c.image_file_id, c.image_key,
          b.company,
          CASE WHEN a.status = 'accepted' THEN b.name END AS contact_name,
@@ -702,12 +702,12 @@ export async function updateCampaignByAdmin(db, id, c) {
   const res = await db
     .prepare(
       `UPDATE campaigns SET title = ?1, category = ?2, value = ?3, platforms = ?4, format = ?5, min_followers = ?6,
-         days = ?7, slots = ?8, city = ?9, description = ?10, region = ?11, updated_at = ?12, min_views = ?14
+         days = ?7, slots = ?8, city = ?9, description = ?10, region = ?11, updated_at = ?12, min_views = ?14, deal_type = ?15
        WHERE id = ?13`
     )
     .bind(
       c.title, c.category, c.value, c.platforms.join(','), c.format, c.minFollowers, c.days, c.slots,
-      c.city || null, c.description || null, c.region || 'all', now(), id, c.minViews || 0
+      c.city || null, c.description || null, c.region || 'all', now(), id, c.minViews || 0, c.dealType || 'barter'
     )
     .run();
   return res.meta.changes;

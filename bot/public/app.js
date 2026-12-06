@@ -38,6 +38,18 @@
       slotsLeft: (n) => `${n} ta o‘rin bor`,
       full: 'O‘rinlar to‘lgan',
       value: 'Mahsulot qiymati',
+      valueMoney: 'To‘lov (har bir blogerga)',
+      dealBarter: '🤝 Barter',
+      dealMoney: '💵 Pul',
+      fDeal: 'E’lon turi',
+      fDealBarter: 'Blogerga mahsulot yoki xizmat berasiz',
+      fDealMoney: 'Blogerga pul to‘laysiz',
+      moneyNote: 'To‘lov biznes va bloger o‘rtasida bevosita amalga oshadi. Miqyos pulni ushlamaydi va komissiya olmaydi.',
+      fTitleMoney: 'Nimani reklama qilamiz',
+      fTitleMoneyPh: 'Masalan, Yangi ochilgan kafe',
+      fValueMoney: 'Bitta blogerga to‘lov, so‘m',
+      fValueMoneyPh: '200 000',
+      fDescMoneyPh: 'Reklama shartlari, to‘lov qachon va qanday beriladi',
       format: 'Format',
       requirement: 'Talab',
       deadline: 'Muddat',
@@ -216,8 +228,8 @@
       loadErrorTitle: 'Yuklab bo‘lmadi',
       loadErrorText: 'Internet aloqasini tekshirib, qayta urinib ko‘ring.',
       retry: 'Qayta urinish',
-      // Xavfsiz barter: natija
-      resultTitle: 'Xavfsiz barter: natija',
+      // Xavfsiz hamkorlik: natija
+      resultTitle: 'Xavfsiz hamkorlik: natija',
       resultHint: 'Reklamani joylagach, post havolasini yuboring. Biznes tekshirib, «Bajarildi» deb tasdiqlaydi va hamkorlik Miqyos saytidagi keyslarda chiqadi.',
       postUrl: 'Post havolasi',
       postUrlPh: 'https://instagram.com/reel/...',
@@ -311,6 +323,18 @@
       slotsLeft: (n) => `Осталось мест: ${n}`,
       full: 'Мест нет',
       value: 'Стоимость продукта',
+      valueMoney: 'Оплата (каждому блогеру)',
+      dealBarter: '🤝 Бартер',
+      dealMoney: '💵 Деньги',
+      fDeal: 'Тип объявления',
+      fDealBarter: 'Вы даёте блогеру товар или услугу',
+      fDealMoney: 'Вы платите блогеру деньгами',
+      moneyNote: 'Оплата проходит напрямую между бизнесом и блогером. Miqyos деньги не удерживает и комиссию не берёт.',
+      fTitleMoney: 'Что рекламируем',
+      fTitleMoneyPh: 'Например, новое кафе',
+      fValueMoney: 'Оплата одному блогеру, сум',
+      fValueMoneyPh: '200 000',
+      fDescMoneyPh: 'Условия рекламы, когда и как будет оплата',
       format: 'Формат',
       requirement: 'Требование',
       deadline: 'Срок',
@@ -493,8 +517,8 @@
       loadErrorTitle: 'Не удалось загрузить',
       loadErrorText: 'Проверьте интернет и попробуйте ещё раз.',
       retry: 'Повторить',
-      // Безопасный бартер: результат
-      resultTitle: 'Безопасный бартер: результат',
+      // Безопасная сделка: результат
+      resultTitle: 'Безопасная сделка: результат',
       resultHint: 'После публикации рекламы отправьте ссылку на пост. Бизнес проверит и подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.',
       postUrl: 'Ссылка на пост',
       postUrlPh: 'https://instagram.com/reel/...',
@@ -582,7 +606,7 @@
     // Biznes: so'rovlar filtri (status: pending | accepted | all, campaign: e'lon id yoki 0)
     req: { status: 'pending', campaign: 0, region: '', sort: 'new' },
     scroll: {},
-    // Xavfsiz barter: bloger havolani o'zgartiryapti (so'rov id → true), biznes tanlagan baho (so'rov id → 1..5)
+    // Xavfsiz hamkorlik: bloger havolani o'zgartiryapti (so'rov id → true), biznes tanlagan baho (so'rov id → 1..5)
     resultEdit: {},
     rating: {},
     busy: false
@@ -976,6 +1000,10 @@
   const cardImage = (c) =>
     c.image ? `<img class="card-img" src="${esc(c.image.thumb)}" alt="" loading="lazy" decoding="async">` : '';
 
+  // E'lon turi belgisi: barter yoki pul
+  const dealTag = (c) => `<span class="deal deal-${c.dealType === 'money' ? 'money' : 'barter'}">${esc(t(c.dealType === 'money' ? 'dealMoney' : 'dealBarter'))}</span>`;
+  const dealRow = (c) => `<span class="deal-value">${dealTag(c)}<span class="value">${money(c.value)}</span></span>`;
+
   function campaignCardHTML(c) {
     let status = `<span class="slots">${esc(t('slotsLeft', c.left))}</span>`;
     if (c.myStatus) status = statusPill(c.myStatus);
@@ -987,11 +1015,11 @@
       <div class="row"><span class="tag">${esc(catName(c.category))}</span>${status}</div>
       <h3>${esc(c.title)}</h3>
       ${where ? `<p class="muted">${esc(where)}</p>` : ''}
-      <div class="row"><span class="value">${money(c.value)}</span><span class="platforms">${c.platforms.map((p) => `<span>${esc(p)}</span>`).join('')}</span></div>
+      <div class="row">${dealRow(c)}<span class="platforms">${c.platforms.map((p) => `<span>${esc(p)}</span>`).join('')}</span></div>
     </a>`;
   }
 
-  /* ---------- Xavfsiz barter: natija ---------- */
+  /* ---------- Xavfsiz hamkorlik: natija ---------- */
   const stars = (n) => (n ? `<span class="stars" aria-label="${esc(t('ratingN', n))}">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>` : '');
 
   // Post havolasi, ko'rishlar, blogerning izohi (ikkala tomonga ham)
@@ -1105,7 +1133,7 @@
       return `<article class="card">
         <div class="row"><span class="muted">${esc(a.campaign.businessName)}</span>${statusPill(a.status)}</div>
         <div class="title-row">${thumb}<h3>${esc(a.campaign.title)}</h3></div>
-        <div class="row"><span class="value">${money(a.campaign.value)}</span><span class="muted">${esc(a.campaign.format)}</span></div>
+        <div class="row">${dealRow(a.campaign)}<span class="muted">${esc(a.campaign.format)}</span></div>
         ${footer}
         <span class="muted small">${date(a.createdAt)}</span>
       </article>`;
@@ -1142,7 +1170,7 @@
         ${cardImage(c)}
         <div class="row"><span class="tag">${esc(catName(c.category))}</span>${adStatusPill(c)}</div>
         <h3>${esc(c.title)}</h3>
-        <div class="row"><span class="value">${money(c.value)}</span><span class="muted">${esc(t('acceptedOf', c.accepted, c.slots))}</span></div>
+        <div class="row">${dealRow(c)}<span class="muted">${esc(t('acceptedOf', c.accepted, c.slots))}</span></div>
         ${c.pending ? `<span class="pending-note">${esc(t('pendingN', c.pending))}</span>` : ''}
       </a>`).join('') + danger;
   }
@@ -1311,7 +1339,8 @@
       <div class="row"><span class="tag">${esc(catName(c.category))}</span>${top}</div>
       <h1 class="detail-title">${esc(c.title)}</h1>
       ${where ? `<p class="muted">${esc(where)}</p>` : ''}
-      <div class="value-box"><span>${esc(t('value'))}</span><strong>${money(c.value)}</strong></div>
+      <div class="value-box"><span>${dealTag(c)} ${esc(t(c.dealType === 'money' ? 'valueMoney' : 'value'))}</span><strong>${money(c.value)}</strong></div>
+      ${c.dealType === 'money' ? `<p class="muted small">${esc(t('moneyNote'))}</p>` : ''}
       <dl class="card meta">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${c.description ? `<section class="card"><h2 class="card-title">${esc(t('description'))}</h2><p class="pre">${esc(c.description)}</p></section>` : ''}
       ${ownStats}${status}${unmetNote}${applyField}
@@ -1361,16 +1390,27 @@
       .map((r) => `<button type="button" class="chip" data-act="toggle-region" data-id="${esc(r.id)}" aria-pressed="${f.regions.includes(r.id)}">${esc(r[state.lang])}</button>`)
       .join('');
 
+    const isMoney = f.dealType === 'money';
+    const deals = ['barter', 'money']
+      .map((d, i) => `<button type="button" class="deal-option" data-act="deal-type" data-id="${d}" aria-pressed="${f.dealType === d}">
+        <strong>${i + 1}. ${esc(t(d === 'money' ? 'dealMoney' : 'dealBarter'))}</strong><span>${esc(t(d === 'money' ? 'fDealMoney' : 'fDealBarter'))}</span></button>`)
+      .join('');
+
     return `<h1 class="view-title">${esc(t('newCampaign'))}</h1>
       <form class="form card" id="campaign-form" novalidate>
+        <div class="field">
+          <span class="label">${esc(t('fDeal'))}</span>
+          <div class="deal-options" role="group" aria-label="${esc(t('fDeal'))}">${deals}</div>
+          ${isMoney ? `<span class="hint">${esc(t('moneyNote'))}</span>` : ''}
+        </div>
         <div class="field">
           <span class="label">${esc(t('fImage'))}<span class="opt">${esc(t('optional'))}</span></span>
           ${f.image ? imageEditorHTML('form', f.image.url, f.title) : imagePickerHTML('form')}
         </div>
-        ${field('title', lbl('nc-title', t('fTitle')), `<input id="nc-title" class="control" maxlength="80" placeholder="${esc(t('fTitlePh'))}" value="${esc(f.title)}">`)}
+        ${field('title', lbl('nc-title', t(isMoney ? 'fTitleMoney' : 'fTitle')), `<input id="nc-title" class="control" maxlength="80" placeholder="${esc(t(isMoney ? 'fTitleMoneyPh' : 'fTitlePh'))}" value="${esc(f.title)}">`)}
         ${field('category', lbl('nc-category', t('fCategory')), `<select id="nc-category" class="control"><option value="" ${f.category ? '' : 'selected'} disabled>${esc(t('choose'))}</option>${categories}</select>`)}
         ${field('region', `<span class="label">${esc(t('fRegion'))}</span>`, `<div class="toggles" role="group" aria-label="${esc(t('fRegion'))}">${regions}</div>`, `<span class="hint">${esc(t('fRegionHint'))}</span>`)}
-        ${field('value', lbl('nc-value', t('fValue')), `<input id="nc-value" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fValuePh'))}" value="${esc(f.value)}">`)}
+        ${field('value', lbl('nc-value', t(isMoney ? 'fValueMoney' : 'fValue')), `<input id="nc-value" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t(isMoney ? 'fValueMoneyPh' : 'fValuePh'))}" value="${esc(f.value)}">`)}
         ${field('platforms', `<span class="label">${esc(t('fPlatforms'))}</span>`, `<div class="toggles" role="group">${platforms}</div>`)}
         ${field('format', lbl('nc-format', t('fFormat')), `<input id="nc-format" class="control" maxlength="80" placeholder="${esc(t('fFormatPh'))}" value="${esc(f.format)}">`)}
         <div class="grid-2">
@@ -1380,7 +1420,7 @@
         ${field('minFollowers', lbl('nc-min', t('fMin'), true), `<input id="nc-min" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minFollowers)}">`, `<span class="hint">${esc(t('fMinHint'))}</span>`)}
         ${field('minViews', lbl('nc-minv', t('fMinViews'), true), `<input id="nc-minv" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minViews)}">`, `<span class="hint">${esc(t('fMinViewsHint'))}</span>`)}
         ${field('city', lbl('nc-city', t('fCity'), true), `<input id="nc-city" class="control" maxlength="40" placeholder="${esc(t('fCityPh'))}" value="${esc(f.city)}">`)}
-        ${field('description', lbl('nc-desc', t('fDesc'), true), `<textarea id="nc-desc" class="control" maxlength="600" placeholder="${esc(t('fDescPh'))}">${esc(f.description)}</textarea>`)}
+        ${field('description', lbl('nc-desc', t('fDesc'), true), `<textarea id="nc-desc" class="control" maxlength="600" placeholder="${esc(t(isMoney ? 'fDescMoneyPh' : 'fDescPh'))}">${esc(f.description)}</textarea>`)}
       </form>`;
   }
 
@@ -1556,7 +1596,7 @@
     state.scroll[state.tab] = window.scrollY;
     state.view = { name: 'new' };
     state.form = state.form || {
-      title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '', minViews: '', days: '7', slots: '3', city: '', description: '',
+      dealType: 'barter', title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '', minViews: '', days: '7', slots: '3', city: '', description: '',
       // Hududlar: oxirgi e'londagidek (ko'pincha biznes bir joyda ishlaydi)
       regions: splitRegions(state.data.myCampaigns?.[0]?.region)
     };
@@ -1631,6 +1671,7 @@
       const created = await api('/api/campaigns', {
         method: 'POST',
         body: {
+          dealType: f.dealType,
           title: f.title,
           category: f.category,
           region: f.regions,
@@ -1760,7 +1801,7 @@
     }
   }
 
-  /* ---------- Xavfsiz barter: harakatlar ---------- */
+  /* ---------- Xavfsiz hamkorlik: harakatlar ---------- */
   async function submitResult(id, button) {
     if (state.busy) return;
     const val = (name) => document.getElementById(`${name}-${id}`)?.value.trim() ?? '';
@@ -1916,6 +1957,13 @@
       case 'new':
         openNew();
         break;
+      case 'deal-type': {
+        readForm();
+        state.form.dealType = el.dataset.id === 'money' ? 'money' : 'barter';
+        delete state.errors.value;
+        render();
+        break;
+      }
       case 'toggle-platform': {
         readForm();
         const p = el.dataset.id;

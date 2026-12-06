@@ -1,4 +1,4 @@
-// Xavfsiz barter: bloger natijani yuboradi, biznes tasdiqlaydi, keys saytda chiqadi
+// Xavfsiz hamkorlik: bloger natijani yuboradi, biznes tasdiqlaydi, keys saytda chiqadi
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import worker from '../src/index.js';
@@ -58,7 +58,7 @@ test('qabul qilinganda bloger va biznesga xavfsiz barter haqida aytiladi', async
   const app = (await api(env, blogger, `/api/campaigns/${campaign.id}/apply`, { method: 'POST', body: {} })).data.application;
   tg.clear();
   await api(env, business, `/api/applications/${app.id}/decision`, { method: 'POST', body: { decision: 'accept' } });
-  assert.match(tg.sent(blogger.id).at(-1).body.text, /Xavfsiz barter/);
+  assert.match(tg.sent(blogger.id).at(-1).body.text, /Xavfsiz hamkorlik/);
 });
 
 test('bloger natijani yuboradi: biznesga tugmalar bilan xabar boradi', async () => {

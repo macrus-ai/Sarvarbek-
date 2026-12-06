@@ -393,12 +393,15 @@
     </article>`;
   }
 
+  const dealName = (c) => (c.dealType === 'money' ? '💵 Pul' : '🤝 Barter');
+
   function adFacts(c) {
     return [
       fact('Biznes', `${esc(c.business.company)}${c.business.contact ? ` <span class="muted">(${esc(c.business.contact)})</span>` : ''}`),
       fact('Toifa', esc(c.category)),
       fact('Hudud', esc([c.region, c.city].filter(Boolean).join(', '))),
-      fact('Qiymati', money(c.value)),
+      fact('Turi', dealName(c)),
+      fact(c.dealType === 'money' ? 'To‘lov' : 'Mahsulot qiymati', money(c.value)),
       fact('Platformalar', esc(c.platforms.join(', '))),
       fact('Format', esc(c.format)),
       fact('Talab', [c.minFollowers ? `${fmt(c.minFollowers)}+ obunachi` : '', c.minViews ? `${fmt(c.minViews)}+ o‘rtacha ko‘rish` : ''].filter(Boolean).join(' · ') || 'yo‘q'),
@@ -532,7 +535,7 @@
           <td data-label="E’lon">${c.image ? `<img class="thumb" src="${esc(c.image.thumb)}" alt="" loading="lazy">` : ''}<strong>${esc(c.title)}</strong><span class="sub">${esc(c.category)}</span></td>
           <td data-label="Biznes">${esc(c.business.company)}${c.managed ? `<span class="sub">${TEAM}</span>` : ''}</td>
           <td data-label="Hudud">${esc(c.region || '—')}</td>
-          <td data-label="Qiymati" class="num">${money(c.value)}</td>
+          <td data-label="Qiymati" class="num">${money(c.value)}<span class="sub">${dealName(c)}</span></td>
           <td data-label="O‘rinlar" class="num">${c.accepted} / ${c.slots}</td>
           <td data-label="So‘rovlar" class="num">${c.applications}${c.pending ? ` <span class="sub">${c.pending} ta yangi</span>` : ''}</td>
           <td data-label="Holat">${adPill(c)}</td>
@@ -781,10 +784,11 @@
       openDrawer(`${drawerHead(businessId ? 'Yangi e’lon' : 'E’lonni tahrirlash', `${businessId ? '' : `ID ${c.id} · `}${esc(c.business.company)}`, '')}
         <p class="notice">${notice}</p>
         <form class="edit-form" data-edit-ad="${c.id || ''}" data-business="${c.business.id}" data-managed="${c.managed ? 1 : ''}" novalidate>
+          ${field('dealType', 'E’lon turi', `<select class="control" name="dealType"><option value="barter" ${c.dealType === 'money' ? '' : 'selected'}>🤝 Barter (mahsulot yoki xizmat evaziga)</option><option value="money" ${c.dealType === 'money' ? 'selected' : ''}>💵 Pul (blogerga to‘lanadi)</option></select>`)}
           ${field('title', 'Nomi', input('title', c.title, `maxlength="${L.titleMax}" required`))}
           ${field('category', 'Toifa', `<select class="control" name="category">${known ? '' : `<option value="${esc(c.raw.category)}" selected>${esc(c.category)}</option>`}${sectors}</select>`)}
           <div class="two">
-            ${field('value', 'Mahsulot qiymati (so‘m)', input('value', c.value, 'type="number" inputmode="numeric" min="1000" step="1000"'))}
+            ${field('value', 'Mahsulot qiymati yoki bitta blogerga to‘lov (so‘m)', input('value', c.value, 'type="number" inputmode="numeric" min="1000" step="1000"'))}
             ${field('minFollowers', 'Kerakli obunachilar', input('minFollowers', c.minFollowers || '', 'type="number" inputmode="numeric" min="0" placeholder="Talab yo‘q"'))}
           </div>
           ${field('minViews', 'Kerakli o‘rtacha ko‘rish', input('minViews', c.minViews || '', 'type="number" inputmode="numeric" min="0" placeholder="Talab yo‘q"'))}
@@ -885,6 +889,7 @@
     const body = {
       title: String(fd.get('title') || '').trim(),
       category: fd.get('category'),
+      dealType: fd.get('dealType'),
       value: num('value'),
       platforms: fd.getAll('platforms'),
       format: String(fd.get('format') || '').trim(),
@@ -1159,6 +1164,7 @@
         ['Format', (r) => r.format, 26],
         ['Kerakli obunachilar', (r) => r.minFollowers, 12],
         ['Kerakli ko‘rish', (r) => r.minViews, 12],
+        ['E’lon turi', (r) => r.dealType, 10],
         ['Muddat (kun)', (r) => r.days, 9],
         ['O‘rinlar', (r) => r.slots, 9],
         ['Holat', (r) => AD_STATUS[r.status] || r.status, 10],

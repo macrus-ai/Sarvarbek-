@@ -16,7 +16,7 @@
       loadError: 'Keyslarni yuklab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.',
       retry: 'Qayta urinish',
       emptyTitle: 'Birinchi keyslar tayyorlanmoqda',
-      emptyText: 'Bizneslar blogerlar bilan birinchi barterlarni bajarmoqda. Biznes natijani tasdiqlashi bilan hamkorlik shu yerda paydo bo‘ladi.',
+      emptyText: 'Bizneslar blogerlar bilan birinchi hamkorliklarni bajarmoqda. Biznes natijani tasdiqlashi bilan hamkorlik shu yerda paydo bo‘ladi.',
       emptyCta: 'Birinchilardan bo‘ling',
       cases: (n) => `${n} ta hamkorlik`,
       bloggers: (n) => `${n} ta bloger`,
@@ -32,6 +32,7 @@
       backToList: 'Barcha keyslar',
       notFound: 'Bu biznesning keyslari topilmadi. Ehtimol, havola eskirgan.',
       value: 'Mahsulot qiymati',
+      valueMoney: 'To‘lov',
       format: 'Format',
       active: 'Faol e’lon',
       closed: 'Yopilgan',
@@ -55,7 +56,7 @@
       loadError: 'Не удалось загрузить кейсы. Проверьте интернет и попробуйте снова.',
       retry: 'Повторить',
       emptyTitle: 'Первые кейсы уже в работе',
-      emptyText: 'Бизнесы проводят первые бартеры с блогерами. Как только бизнес подтвердит результат, сотрудничество появится здесь.',
+      emptyText: 'Бизнесы проводят первые сотрудничества с блогерами. Как только бизнес подтвердит результат, сотрудничество появится здесь.',
       emptyCta: 'Станьте одним из первых',
       cases: (n) => `${n} ${plural(n, 'сотрудничество', 'сотрудничества', 'сотрудничеств')}`,
       bloggers: (n) => `${n} ${plural(n, 'блогер', 'блогера', 'блогеров')}`,
@@ -71,6 +72,7 @@
       backToList: 'Все кейсы',
       notFound: 'Кейсы этого бизнеса не найдены. Возможно, ссылка устарела.',
       value: 'Стоимость продукта',
+      valueMoney: 'Оплата',
       format: 'Формат',
       active: 'Активное объявление',
       closed: 'Закрыто',
@@ -260,7 +262,7 @@
           <h3 class="camp-title">${esc(c.title)}</h3>
           ${where ? `<p class="camp-seller">${svg('i-pin')}<span>${esc(where)}</span></p>` : ''}
           <dl class="camp-meta">
-            <div><dt>${esc(t('value'))}</dt><dd>${esc(money(c.value))}</dd></div>
+            <div><dt>${esc(t(c.dealType === 'money' ? 'valueMoney' : 'value'))}</dt><dd>${esc(money(c.value))}</dd></div>
             <div><dt>${esc(t('format'))}</dt><dd>${esc(c.format)}</dd></div>
           </dl>
           <ul class="camp-platforms">${c.platforms.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>

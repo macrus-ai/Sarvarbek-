@@ -2727,3 +2727,9 @@ output {
   .is-business .header-cta,
   .is-blogger .header-cta { padding-inline: 10px; font-size: 0.86rem; }
 }
+
+/* E'lon turlari: barter yoki pul */
+.deal-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.deal-type { padding: 26px; border-radius: 18px; border: 2px solid #4f46e5; background: rgba(79, 70, 229, .07); }
+.deal-type h3 { font-size: 1.6rem; margin-bottom: 8px; }
+.deal-type-money { border-color: #0b805d; background: rgba(11, 128, 93, .08); }

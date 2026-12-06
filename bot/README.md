@@ -132,6 +132,12 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Moderatsiya guruhlariga @miqyosbot ni qo‘shish kerak (guruhlar o‘sha ID bilan ulangan qoladi). Qo‘shilmaguncha kartalar adminlarga shaxsan keladi.
 - Agentlar jadvali: Apps Script'dagi `BOT_TOKEN` xususiyatini yangi bot tokeniga almashtirish kerak (kalit tokendan hosil qilinadi).
 
+### E’lon turi: barter yoki pul
+
+- Biznes e’lon joylashda turni tanlaydi: **1. Barter** (mahsulot yoki xizmat evaziga) yoki **2. Pul** (blogerga to‘lov). `campaigns.deal_type` (`barter` / `money`), migratsiya `0017_deal_type.sql`. `value`: barterda mahsulot qiymati, pullikda bitta blogerga to‘lov.
+- Platforma pulni ushlamaydi va komissiya olmaydi: to‘lov biznes va bloger o‘rtasida bevosita.
+- Tur mini ilova, bot xabarlari, admin panel (tahrirlash, ro‘yxat, Excel) va saytdagi keyslarda ko‘rinadi. Tur yuborilmasa — barter.
+
 ### Biznes ta’rifi (bepul sinov va pullik ta’rif)
 
 - Biznes tasdiqlangach **10 kunlik bepul sinov** boshlanadi: shu davrda **2 ta** reklama e’loni joylash mumkin (rad etilgan e’lon hisoblanmaydi). Bu yangilanish joylanganda platformada turgan bizneslarning sinovi shu kundan boshlandi.

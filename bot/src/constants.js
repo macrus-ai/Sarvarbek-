@@ -341,3 +341,7 @@ export const findFollowers = (id) => FOLLOWERS.find((f) => f.id === id) || null;
 export const findReach = (id) => REACH.find((r) => r.id === id) || null;
 export const findReelsReach = (id) => REELS_REACH.find((r) => r.id === id) || null;
 export const findAccountsReached = (id) => ACCOUNTS_REACHED.find((r) => r.id === id) || null;
+
+// Reklama e'loni turi: barter (mahsulot/xizmat evaziga) yoki money (pul to'lanadi)
+export const DEAL_TYPES = ['barter', 'money'];
+export const dealTypeOf = (c) => (c?.deal_type === 'money' ? 'money' : 'barter');

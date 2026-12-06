@@ -143,7 +143,7 @@ function profileLines(u, lang) {
 const uz = {
   chooseLang: '🇺🇿 Tilni tanlang\n🇷🇺 Выберите язык',
   welcome: (url) =>
-    `<b>Miqyos</b> platformasiga xush kelibsiz!\n\nBu yerda bizneslar mahsulot yoki xizmat evaziga blogerlar bilan barter hamkorlik qiladi.\n\nDavom etib, <a href="${esc(url)}">maxfiylik siyosati</a>ga rozilik bildirasiz.\n\nSiz kimsiz?`,
+    `<b>Miqyos</b> platformasiga xush kelibsiz!\n\nBu yerda bizneslar blogerlar bilan hamkorlik qiladi: 🤝 barter (mahsulot yoki xizmat evaziga) yoki 💵 pullik reklama.\n\nDavom etib, <a href="${esc(url)}">maxfiylik siyosati</a>ga rozilik bildirasiz.\n\nSiz kimsiz?`,
   roleBusiness: '🏪 Biznes egasiman',
   roleBlogger: '📸 Blogerman',
   welcomeAs: (role, url) =>
@@ -229,7 +229,7 @@ const uz = {
   errNotApproved: 'Profilingiz hali tasdiqlanmagan.',
   home: (name) => `Assalomu alaykum, ${esc(name)}! Reklama e’lonlari va so‘rovlar ilovada.`,
   help:
-    '<b>Miqyos</b> — bizneslar va blogerlar uchun barter platformasi.\n\n/start — ro‘yxatdan o‘tish yoki bosh menyu\n/app — ilovani ochish\n/xabarlar — yangi e’lonlar haqida xabarlar (blogerlar uchun)\n/lang — tilni o‘zgartirish\n/privacy — maxfiylik siyosati\n/delete — ma’lumotlarimni o‘chirish\n/help — yordam\n\n📸 Instagram: <a href="https://www.instagram.com/miqyos.uz/">@miqyos.uz</a>\n💬 Menejer: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
+    '<b>Miqyos</b> — bizneslar va blogerlar uchun reklama platformasi: barter yoki pul.\n\n/start — ro‘yxatdan o‘tish yoki bosh menyu\n/app — ilovani ochish\n/xabarlar — yangi e’lonlar haqida xabarlar (blogerlar uchun)\n/lang — tilni o‘zgartirish\n/privacy — maxfiylik siyosati\n/delete — ma’lumotlarimni o‘chirish\n/help — yordam\n\n📸 Instagram: <a href="https://www.instagram.com/miqyos.uz/">@miqyos.uz</a>\n💬 Menejer: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   notRegistered: 'Avval ro‘yxatdan o‘ting: /start',
   langSaved: 'Til saqlandi: O‘zbekcha 🇺🇿',
   privacy: (url) => `Qaysi ma’lumotlar yig‘iladi va qanday ishlatiladi: <a href="${esc(url)}">maxfiylik siyosati</a>.\n\nMa’lumotlaringizni o‘chirish uchun /delete yuboring.`,
@@ -296,7 +296,8 @@ const uz = {
       '📢 <b>Yangi reklama e’loni</b>',
       `«${esc(c.title)}» · ${esc(catLabel(c.category, 'uz'))}`,
       `🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})`,
-      `💰 ${fmtNum(c.value)} so‘m · ${esc(String(c.platforms).split(',').join(', '))}`,
+      `${c.deal_type === 'money' ? '💵 Pullik · to‘lov' : '🤝 Barter · mahsulot qiymati'}: ${fmtNum(c.value)} so‘m`,
+      `📱 ${esc(String(c.platforms).split(',').join(', '))}`,
       `📝 ${esc(c.format)} · ${c.slots} o‘rin · ${c.days} kun`,
       regionLine(c.region, 'uz'),
       c.description ? `\n${esc(c.description)}` : '',
@@ -319,7 +320,7 @@ const uz = {
       [
         `«${esc(c.title)}» · ${esc(catLabel(c.category, 'uz'))}`,
         `🏪 ${esc(c.business_name)}`,
-        `💰 Mahsulot qiymati: ${fmtNum(c.value)} so‘m`,
+        c.deal_type === 'money' ? `💵 Pullik reklama: har bir blogerga ${fmtNum(c.value)} so‘m` : `🤝 Barter · Mahsulot qiymati: ${fmtNum(c.value)} so‘m`,
         `📝 ${esc(c.format)} · ${c.days} kun`,
         regionLine(c.region, 'uz'),
         c.min_followers > 0 ? `👥 ${fmtNum(c.min_followers)}+ obunachi` : '',
@@ -334,7 +335,7 @@ const uz = {
       `📢 <b>Sizga mos ochiq reklama e’lonlari: ${total} ta</b>`,
       '',
       ads
-        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · 💰 ${fmtNum(c.value)} so‘m`)
+        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Pullik' : '🤝 Barter'}: ${fmtNum(c.value)} so‘m`)
         .join('\n\n'),
       total > ads.length ? `\n…va yana ${total - ads.length} ta. Hammasi ilovada.` : '',
       '',
@@ -423,11 +424,14 @@ const uz = {
       `📞 ${esc(formatPhone(a.business_phone))}`,
       '',
       `Kelishilgan format: ${esc(a.format)}.`,
+      a.deal_type === 'money'
+        ? `💵 To‘lov: ${fmtNum(a.value)} so‘m. Uni biznes sizga bevosita to‘laydi, muddatini oldindan kelishib oling. Miqyos pulni ushlamaydi.`
+        : '🤝 Barter: biznes sizga mahsulot yoki xizmatni beradi.',
       '',
-      '🛡 <b>Xavfsiz barter:</b> reklamani joylagach, ilovadagi «So‘rovlarim» bo‘limida post havolasini yuboring. Biznes «Bajarildi» deb tasdiqlaydi va hamkorlik Miqyos saytidagi keyslarda chiqadi.'
+      '🛡 <b>Xavfsiz hamkorlik:</b> reklamani joylagach, ilovadagi «So‘rovlarim» bo‘limida post havolasini yuboring. Biznes «Bajarildi» deb tasdiqlaydi va hamkorlik Miqyos saytidagi keyslarda chiqadi.'
     ].join('\n'),
   toBloggerRejected: (a) => `So‘rovingiz rad etildi.\nReklama e’loni: «${esc(a.title)}»\n\nIlovada boshqa reklama e’lonlari ham bor.`,
-  // Xavfsiz barter: natija (src/results.js)
+  // Xavfsiz hamkorlik: natija (src/results.js)
   resultSubmitted: (a, again = false) =>
     [
       again ? '🔁 <b>Bloger natijani qayta yubordi</b>' : '📬 <b>Bloger reklamani joyladi</b>',
@@ -525,8 +529,8 @@ const uz = {
     { command: 'korishlar', description: 'Keyslar ko‘rishlarini yangilash' }
   ],
   description:
-    'Miqyos — bizneslar va blogerlar uchun barter platformasi. Bizneslar reklama e’loni joylaydi, blogerlar so‘rov yuboradi, javoblar shu botga keladi.',
-  shortDescription: 'Mahsulot evaziga reklama: bizneslar va blogerlar uchun barter.',
+    'Miqyos — bizneslar va blogerlar uchun reklama platformasi: barter yoki pul. Bizneslar reklama e’loni joylaydi, blogerlar so‘rov yuboradi, javoblar shu botga keladi.',
+  shortDescription: 'Bizneslar va blogerlar: barter yoki pullik reklama.',
 
   // Eski bot (oldbot.js) yangi botga yo'naltiradi
   botMoved: (username) =>
@@ -541,7 +545,7 @@ const uz = {
 const ru = {
   chooseLang: uz.chooseLang,
   welcome: (url) =>
-    `Добро пожаловать в <b>Miqyos</b>!\n\nЗдесь бизнес и блогеры сотрудничают по бартеру: товар или услуга в обмен на рекламу.\n\nПродолжая, вы соглашаетесь с <a href="${esc(url)}">политикой конфиденциальности</a>.\n\nКто вы?`,
+    `Добро пожаловать в <b>Miqyos</b>!\n\nЗдесь бизнес и блогеры сотрудничают: 🤝 бартер (за товар или услугу) или 💵 платная реклама.\n\nПродолжая, вы соглашаетесь с <a href="${esc(url)}">политикой конфиденциальности</a>.\n\nКто вы?`,
   roleBusiness: '🏪 У меня бизнес',
   roleBlogger: '📸 Я блогер',
   welcomeAs: (role, url) =>
@@ -627,7 +631,7 @@ const ru = {
   errNotApproved: 'Ваш профиль ещё не одобрен.',
   home: (name) => `Здравствуйте, ${esc(name)}! Рекламные объявления и отклики — в приложении.`,
   help:
-    '<b>Miqyos</b> — бартерная платформа для бизнеса и блогеров.\n\n/start — регистрация или главное меню\n/app — открыть приложение\n/xabarlar — уведомления о новых объявлениях (для блогеров)\n/lang — сменить язык\n/privacy — политика конфиденциальности\n/delete — удалить мои данные\n/help — помощь\n\n📸 Instagram: <a href="https://www.instagram.com/miqyos.uz/">@miqyos.uz</a>\n💬 Менеджер: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
+    '<b>Miqyos</b> — рекламная платформа для бизнеса и блогеров: бартер или деньги.\n\n/start — регистрация или главное меню\n/app — открыть приложение\n/xabarlar — уведомления о новых объявлениях (для блогеров)\n/lang — сменить язык\n/privacy — политика конфиденциальности\n/delete — удалить мои данные\n/help — помощь\n\n📸 Instagram: <a href="https://www.instagram.com/miqyos.uz/">@miqyos.uz</a>\n💬 Менеджер: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   notRegistered: 'Сначала пройдите регистрацию: /start',
   langSaved: 'Язык сохранён: Русский 🇷🇺',
   privacy: (url) => `Какие данные собираются и как используются: <a href="${esc(url)}">политика конфиденциальности</a>.\n\nЧтобы удалить свои данные, отправьте /delete.`,
@@ -692,7 +696,8 @@ const ru = {
       '📢 <b>Новое рекламное объявление</b>',
       `«${esc(c.title)}» · ${esc(catLabel(c.category, 'ru'))}`,
       `🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})`,
-      `💰 ${fmtNum(c.value)} сум · ${esc(String(c.platforms).split(',').join(', '))}`,
+      `${c.deal_type === 'money' ? '💵 Оплата деньгами' : '🤝 Бартер · стоимость продукта'}: ${fmtNum(c.value)} сум`,
+      `📱 ${esc(String(c.platforms).split(',').join(', '))}`,
       `📝 ${esc(c.format)} · мест: ${c.slots} · дней: ${c.days}`,
       regionLine(c.region, 'ru'),
       c.description ? `\n${esc(c.description)}` : '',
@@ -714,7 +719,7 @@ const ru = {
       [
         `«${esc(c.title)}» · ${esc(catLabel(c.category, 'ru'))}`,
         `🏪 ${esc(c.business_name)}`,
-        `💰 Стоимость продукта: ${fmtNum(c.value)} сум`,
+        c.deal_type === 'money' ? `💵 Платная реклама: каждому блогеру ${fmtNum(c.value)} сум` : `🤝 Бартер · Стоимость продукта: ${fmtNum(c.value)} сум`,
         `📝 ${esc(c.format)} · дней: ${c.days}`,
         regionLine(c.region, 'ru'),
         c.min_followers > 0 ? `👥 от ${fmtNum(c.min_followers)} подписчиков` : '',
@@ -728,7 +733,7 @@ const ru = {
       `📢 <b>Открытые подходящие вам объявления: ${total}</b>`,
       '',
       ads
-        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · 💰 ${fmtNum(c.value)} сум`)
+        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Оплата' : '🤝 Бартер'}: ${fmtNum(c.value)} сум`)
         .join('\n\n'),
       total > ads.length ? `\n…и ещё ${total - ads.length}. Все — в приложении.` : '',
       '',
@@ -815,11 +820,14 @@ const ru = {
       `📞 ${esc(formatPhone(a.business_phone))}`,
       '',
       `Согласованный формат: ${esc(a.format)}.`,
+      a.deal_type === 'money'
+        ? `💵 Оплата: ${fmtNum(a.value)} сум. Бизнес платит вам напрямую, заранее договоритесь о сроке. Miqyos деньги не удерживает.`
+        : '🤝 Бартер: бизнес передаёт вам товар или услугу.',
       '',
-      '🛡 <b>Безопасный бартер:</b> после публикации рекламы отправьте ссылку на пост в разделе «Мои отклики» в приложении. Бизнес подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.'
+      '🛡 <b>Безопасная сделка:</b> после публикации рекламы отправьте ссылку на пост в разделе «Мои отклики» в приложении. Бизнес подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.'
     ].join('\n'),
   toBloggerRejected: (a) => `Ваш отклик отклонён.\nОбъявление: «${esc(a.title)}»\n\nВ приложении есть и другие объявления.`,
-  // Безопасный бартер: результат (src/results.js)
+  // Безопасная сделка: результат (src/results.js)
   resultSubmitted: (a, again = false) =>
     [
       again ? '🔁 <b>Блогер повторно отправил результат</b>' : '📬 <b>Блогер опубликовал рекламу</b>',
@@ -916,8 +924,8 @@ const ru = {
     { command: 'korishlar', description: 'Обновить просмотры кейсов' }
   ],
   description:
-    'Miqyos — бартерная платформа для бизнеса и блогеров. Бизнес размещает рекламные объявления, блогеры откликаются, ответы приходят в этот бот.',
-  shortDescription: 'Реклама за товар: бартер для бизнеса и блогеров.',
+    'Miqyos — рекламная платформа для бизнеса и блогеров: бартер или деньги. Бизнес размещает рекламные объявления, блогеры откликаются, ответы приходят в этот бот.',
+  shortDescription: 'Бизнес и блогеры: бартер или платная реклама.',
 
   botMoved: (username) =>
     `Бот Miqyos переехал: <b>@${esc(username)}</b>\n\nВаши данные сохранены, регистрироваться заново не нужно. Нажмите кнопку ниже, а затем «Start» в новом боте. Новые объявления и ответы теперь приходят туда.`,
