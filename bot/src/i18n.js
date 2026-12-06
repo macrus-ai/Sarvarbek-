@@ -140,14 +140,21 @@ function profileLines(u, lang) {
   ].filter(Boolean);
 }
 
+// Biznes egalariga: Miqyos mahsulot sotiladigan do'kon emasligi (ro'yxatdan o'tishda va tasdiqlanganda)
+const NOT_SHOP = {
+  uz: '❗ <b>Miqyos do‘kon emas.</b> Bu yerda xaridor emas, <b>sizni reklama qiladigan bloger</b> topasiz.\n\nBlogerga yo mahsulot yoki xizmatni <b>bepul</b> berasiz (🤝 barter), yo reklama uchun <b>pul</b> to‘laysiz (💵 pullik).',
+  ru: '❗ <b>Miqyos — не магазин.</b> Здесь вы находите не покупателя, а <b>блогера, который вас прорекламирует</b>.\n\nБлогеру вы либо <b>бесплатно</b> даёте товар или услугу (🤝 бартер), либо <b>платите деньгами</b> за рекламу (💵 платно).'
+};
+
 const uz = {
+  notShop: NOT_SHOP.uz,
   chooseLang: '🇺🇿 Tilni tanlang\n🇷🇺 Выберите язык',
   welcome: (url) =>
     `<b>Miqyos</b> platformasiga xush kelibsiz!\n\nBu yerda bizneslar blogerlar bilan hamkorlik qiladi: 🤝 barter (mahsulot yoki xizmat evaziga) yoki 💵 pullik reklama.\n\nDavom etib, <a href="${esc(url)}">maxfiylik siyosati</a>ga rozilik bildirasiz.\n\nSiz kimsiz?`,
   roleBusiness: '🏪 Biznes egasiman',
   roleBlogger: '📸 Blogerman',
   welcomeAs: (role, url) =>
-    `<b>Miqyos</b> platformasiga xush kelibsiz! ${role === 'business' ? 'Biznes' : 'Bloger'} sifatida ro‘yxatdan o‘tamiz, bir nechta savolga javob bering.\n\nDavom etib, <a href="${esc(url)}">maxfiylik siyosati</a>ga rozilik bildirasiz.`,
+    `<b>Miqyos</b> platformasiga xush kelibsiz! ${role === 'business' ? 'Biznes' : 'Bloger'} sifatida ro‘yxatdan o‘tamiz, bir nechta savolga javob bering.\n\n${role === 'business' ? `${NOT_SHOP.uz}\n\n` : ''}Davom etib, <a href="${esc(url)}">maxfiylik siyosati</a>ga rozilik bildirasiz.`,
   askName: 'Ismingizni yozing:',
   askCompany: 'Do‘kon yoki kompaniyangiz nomini yozing:',
   askCategory: 'Biznesingiz qaysi sohaga kiradi?',
@@ -210,7 +217,7 @@ const uz = {
     `✅ <b>Ro‘yxatdan o‘tdingiz!</b>\n\n${summary}\n\n⏳ <b>Profilingiz moderatsiyada.</b> Jamoamiz uni tez orada ko‘rib chiqadi va natijani shu yerga yozadi.`,
   pendingHome: '⏳ Profilingiz moderatsiyada. Tasdiqlangach shu yerga xabar keladi.',
   approvedBusiness:
-    '🎉 <b>Profilingiz tasdiqlandi!</b>\n\nEndi ilovada reklama e’loni joylang. Blogerlar uni ko‘rib, so‘rov yuboradi, so‘rovlar shu botga keladi.',
+    '🎉 <b>Profilingiz tasdiqlandi!</b>\n\nEndi ilovada blogerlarga taklif (e’lon) joylang:\n1. Barter yoki pullik turini tanlang va blogerga nima berishingizni yoki qancha to‘lashingizni yozing.\n2. Blogerlar so‘rov yuboradi (shu botga keladi), siz tanlaysiz.\n3. Bloger Reels, Stories yoki post chiqarib, sizni reklama qiladi.\n\n<b>Misol:</b> kafe blogerga 150 000 so‘mlik tushlik beradi (yoki reklama uchun pul to‘laydi), bloger video chiqaradi, uni ko‘rganlar kafega keladi.\n\n⚠️ Bu yerda mahsulot sotilmaydi: e’lon xaridorlar uchun emas, blogerlar uchun.',
   approvedBlogger:
     '🎉 <b>Profilingiz tasdiqlandi!</b>\n\nIlovada reklama e’lonlarini ko‘ring va yoqqaniga so‘rov yuboring. Javoblar shu botga keladi. Sizga mos yangi e’lon chiqsa, shu yerga xabar beramiz.',
   rejectedNotice:
@@ -547,12 +554,13 @@ const uz = {
 
 const ru = {
   chooseLang: uz.chooseLang,
+  notShop: NOT_SHOP.ru,
   welcome: (url) =>
     `Добро пожаловать в <b>Miqyos</b>!\n\nЗдесь бизнес и блогеры сотрудничают: 🤝 бартер (за товар или услугу) или 💵 платная реклама.\n\nПродолжая, вы соглашаетесь с <a href="${esc(url)}">политикой конфиденциальности</a>.\n\nКто вы?`,
   roleBusiness: '🏪 У меня бизнес',
   roleBlogger: '📸 Я блогер',
   welcomeAs: (role, url) =>
-    `Добро пожаловать в <b>Miqyos</b>! Регистрация для ${role === 'business' ? 'бизнеса' : 'блогера'}: ответьте на несколько вопросов.\n\nПродолжая, вы соглашаетесь с <a href="${esc(url)}">политикой конфиденциальности</a>.`,
+    `Добро пожаловать в <b>Miqyos</b>! Регистрация для ${role === 'business' ? 'бизнеса' : 'блогера'}: ответьте на несколько вопросов.\n\n${role === 'business' ? `${NOT_SHOP.ru}\n\n` : ''}Продолжая, вы соглашаетесь с <a href="${esc(url)}">политикой конфиденциальности</a>.`,
   askName: 'Напишите ваше имя:',
   askCompany: 'Напишите название магазина или компании:',
   askCategory: 'К какой сфере относится ваш бизнес?',
@@ -615,7 +623,7 @@ const ru = {
     `✅ <b>Регистрация завершена!</b>\n\n${summary}\n\n⏳ <b>Ваш профиль на модерации.</b> Команда скоро его проверит и напишет результат сюда.`,
   pendingHome: '⏳ Ваш профиль на модерации. Когда его одобрят, мы напишем сюда.',
   approvedBusiness:
-    '🎉 <b>Ваш профиль одобрен!</b>\n\nТеперь разместите рекламное объявление в приложении. Блогеры увидят его и отправят отклики, а они придут в этот бот.',
+    '🎉 <b>Ваш профиль одобрен!</b>\n\nТеперь разместите в приложении предложение (объявление) для блогеров:\n1. Выберите тип, бартер или платно, и напишите, что дадите блогеру или сколько заплатите.\n2. Блогеры отправят отклики (придут в этот бот), вы выбираете.\n3. Блогер выпускает Reels, Stories или пост и рекламирует вас.\n\n<b>Пример:</b> кафе даёт блогеру обед на 150 000 сум (или платит за рекламу деньгами), блогер снимает видео, а зрители приходят в кафе.\n\n⚠️ Здесь товары не продаются: объявление адресовано блогерам, а не покупателям.',
   approvedBlogger:
     '🎉 <b>Ваш профиль одобрен!</b>\n\nСмотрите рекламные объявления в приложении и откликайтесь на понравившиеся. Ответы придут в этот бот. Когда появится подходящее вам объявление, мы напишем сюда.',
   rejectedNotice:
