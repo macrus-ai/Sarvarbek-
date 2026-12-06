@@ -508,6 +508,8 @@ async function dashboardStats(db) {
          (SELECT COUNT(*) FROM applications WHERE status = 'pending') AS waiting_applications,
          (SELECT COUNT(*) FROM applications a JOIN campaigns c ON c.id = a.campaign_id
             WHERE c.business_id >= ?2 AND (a.status = 'pending' OR a.result_status = 'submitted')) AS team_applications,
+         (SELECT COUNT(*) FROM users WHERE reg_step = 'done' AND moderation = 'pending' AND role = 'blogger') AS pending_bloggers,
+         (SELECT COUNT(*) FROM users WHERE reg_step = 'done' AND moderation = 'pending' AND role = 'business') AS pending_businesses,
          (SELECT COUNT(*) FROM users WHERE reg_step IS NOT NULL AND reg_step != 'done') AS incomplete`
     )
     .bind(week, MANAGED_BASE)
@@ -536,6 +538,8 @@ async function dashboardStats(db) {
     bloggers: base.bloggers,
     businesses: base.businesses,
     pendingUsers: base.pending,
+    pendingBloggers: extra.pending_bloggers,
+    pendingBusinesses: extra.pending_businesses,
     pendingAds: base.pending_ads,
     activeAds: base.active,
     applications: base.applications,
