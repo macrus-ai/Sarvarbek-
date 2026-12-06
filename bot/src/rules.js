@@ -164,9 +164,47 @@ export const BLOGGER_RULES = {
 
 export const BLOGGER_NOTICE = 'blogger_rules_notice'; // qiymatlari RULES_NOTICE bilan bir xil
 
+// Hozirgi bizneslarga bir martalik tushuntirish: Miqyos do'kon emas (migratsiya 0018 'go' qiladi).
+// Matn manbasi: Loyiha/Muloqot shablonlari/Bizneslar/dokon-emas-xabari.md
+export const NOT_SHOP_NOTICE = 'not_shop_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+
+export const NOT_SHOP_MESSAGE = {
+  uz: [
+    'Assalomu alaykum! Bir narsani aniqlashtirib olmoqchimiz.',
+    '',
+    '<b>Miqyos mahsulot sotiladigan do‘kon emas.</b> Bu yerda xaridor emas, sizni reklama qiladigan bloger topasiz. Ikki yo‘l bor:',
+    '🤝 Barter: blogerga mahsulot yoki xizmatni bepul berasiz.',
+    '💵 Pullik: reklama uchun blogerga pul to‘laysiz.',
+    '',
+    'Evaziga bloger Reels, Stories yoki post chiqaradi. Xaridorlar uning auditoriyasidan keladi.',
+    '',
+    '<b>Misol:</b> kosmetika do‘koni blogerga krem beradi (yoki reklama uchun to‘laydi), bloger u haqda video chiqaradi, tomoshabinlar do‘konga yozadi.',
+    '',
+    'E’loningizni tekshiring: blogerga nima berishingiz yoki qancha to‘lashingiz va qanday reklama xohlashingiz yozilganmi?',
+    '',
+    `Savol bo‘lsa: ${CONTACT}`
+  ].join('\n'),
+  ru: [
+    'Здравствуйте! Хотим уточнить одну вещь.',
+    '',
+    '<b>Miqyos — не магазин для продажи товаров.</b> Здесь вы находите не покупателя, а блогера, который вас прорекламирует. Есть два пути:',
+    '🤝 Бартер: вы бесплатно даёте блогеру товар или услугу.',
+    '💵 Платно: вы платите блогеру за рекламу.',
+    '',
+    'Взамен блогер выпускает Reels, Stories или пост. Покупатели приходят из его аудитории.',
+    '',
+    '<b>Пример:</b> магазин косметики даёт блогеру крем (или платит за рекламу), блогер снимает о нём видео, зрители пишут в магазин.',
+    '',
+    'Проверьте своё объявление: указано ли, что вы даёте или сколько платите, и какую рекламу хотите?',
+    '',
+    `Вопросы: ${CONTACT}`
+  ].join('\n')
+};
+
 const AUDIENCES = {
-  business: { key: RULES_NOTICE, texts: BUSINESS_RULES },
-  blogger: { key: BLOGGER_NOTICE, texts: BLOGGER_RULES }
+  business: { key: RULES_NOTICE, role: 'business', texts: BUSINESS_RULES },
+  blogger: { key: BLOGGER_NOTICE, role: 'blogger', texts: BLOGGER_RULES },
+  notShop: { key: NOT_SHOP_NOTICE, role: 'business', texts: NOT_SHOP_MESSAGE }
 };
 
 export const rulesText = (role, lang) => AUDIENCES[role].texts[lang === 'ru' ? 'ru' : 'uz'];
@@ -205,12 +243,12 @@ async function swapState(db, key, from, to) {
   return r.meta.changes > 0;
 }
 
-// Bitta ishga tushish (role: 'business' yoki 'blogger'). Qaytaradi: { sent, skipped, done } yoki null
+// Bitta ishga tushish (kind: 'business', 'blogger' yoki 'notShop'). Qaytaradi: { sent, skipped, done } yoki null
 // (ish yo'q yoki navbatni boshqa ishga tushish oldi).
 // Ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormasligi uchun guruh yuborishdan OLDIN band qilinadi:
 // sozlama guruh oxiridagi id ga suriladi. Telegram "kuting" desa, yuborilmay qolganlar uchun orqaga qaytariladi.
-export async function noticeRules(ctx, role, { limit = 10 } = {}) {
-  const { key } = AUDIENCES[role];
+export async function noticeRules(ctx, kind, { limit = 10 } = {}) {
+  const { key, role, texts } = AUDIENCES[kind];
   const state = await getSetting(ctx.db, key);
   if (!state || state === 'done') return null;
 
@@ -234,7 +272,7 @@ export async function noticeRules(ctx, role, { limit = 10 } = {}) {
   let stopped = false;
   for (const u of targets) {
     try {
-      await ctx.tg.send(u.tg_id, rulesText(role, u.lang));
+      await ctx.tg.send(u.tg_id, texts[u.lang === 'ru' ? 'ru' : 'uz']);
       sent += 1;
     } catch (e) {
       // "Kuting" yoki tarmoq xatosi: keyingi daqiqada shu odamdan davom etamiz.

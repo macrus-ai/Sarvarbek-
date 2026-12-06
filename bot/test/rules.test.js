@@ -1,7 +1,7 @@
 // Bizneslarga qoidalar haqida bir martalik xabar (src/rules.js)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { BLOGGER_RULES, BUSINESS_RULES } from '../src/rules.js';
+import { BLOGGER_RULES, BUSINESS_RULES, NOT_SHOP_MESSAGE } from '../src/rules.js';
 import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
 
 let tg;
@@ -168,3 +168,20 @@ test('ommaviy xabarda qoidani olgan, tasdiq kutayotgan odamga tasdiqda ikkinchi 
   assert.equal(rulesSent(962).length, 1, 'olmagan odamga tasdiqda boradi');
 });
 
+
+test('“do‘kon emas” xabari faqat bizneslarga, o‘z tilida va bir marta boradi', async () => {
+  await registerBusiness(env, tgUser(701));
+  await registerBusiness(env, tgUser(702), { lang: 'ru' });
+  await registerBlogger(env, tgUser(703));
+  const got = (id) => tg.sent(id).filter((c) => /не магазин для|sotiladigan do‘kon emas\.<\/b>/.test(c.body.text));
+
+  tg.clear();
+  await putSetting('not_shop_notice', 'go');
+  await runCron(env);
+  await runCron(env);
+  assert.equal(got(701).length, 1);
+  assert.equal(got(701)[0].body.text, NOT_SHOP_MESSAGE.uz);
+  assert.equal(got(702)[0].body.text, NOT_SHOP_MESSAGE.ru);
+  assert.equal(got(703).length, 0, 'blogerga yuborilmaydi');
+  assert.equal(await setting('not_shop_notice'), 'done');
+});

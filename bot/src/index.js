@@ -107,13 +107,13 @@ export default {
     } catch (e) {
       console.error('business access cron failed:', e);
     }
-    // Qoidalar haqida bir martalik xabar (settings: business_rules_notice / blogger_rules_notice = 'go' bo'lsa)
-    for (const role of ['business', 'blogger']) {
+    // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice = 'go' bo'lsa)
+    for (const role of ['business', 'blogger', 'notShop']) {
       try {
         const r = await noticeRules(ctx, role);
-        if (r) console.log(`${role} rules notice:`, JSON.stringify(r));
+        if (r) console.log(`${role} notice:`, JSON.stringify(r));
       } catch (e) {
-        console.error(`${role} rules notice failed:`, e);
+        console.error(`${role} notice failed:`, e);
       }
     }
   }
