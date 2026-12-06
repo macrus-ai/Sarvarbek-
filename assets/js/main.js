@@ -8,7 +8,7 @@
   const LANG_KEY = 'ovoza-lang';
 
   let lang = 'uz';
-  const filter = { cat: 'all', platform: 'all', q: '' };
+  const filter = { cat: 'all', platform: 'all', deal: 'all', q: '' };
 
   /* ---------- Yordamchilar ---------- */
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -177,14 +177,21 @@
     return cat ? cat[l] : id;
   }
 
+  // E'lon turi: 'barter' (mahsulot/xizmat evaziga) yoki 'money' (pul to'lanadi)
+  function dealOf(c) {
+    return c.deal === 'money' ? 'money' : 'barter';
+  }
+
   function matches(c, ignoreCat) {
     if (!ignoreCat && filter.cat !== 'all' && c.cat !== filter.cat) return false;
     if (filter.platform !== 'all' && !c.platforms.includes(filter.platform)) return false;
+    if (filter.deal !== 'all' && dealOf(c) !== filter.deal) return false;
     const q = norm(filter.q);
     if (q) {
       const hay = norm([
         c.title.uz, c.title.ru, c.seller.uz, c.seller.ru, c.city.uz, c.city.ru,
-        catName(c.cat, 'uz'), catName(c.cat, 'ru'), c.platforms.join(' ')
+        catName(c.cat, 'uz'), catName(c.cat, 'ru'), c.platforms.join(' '),
+        dealOf(c) === 'money' ? 'pul pullik деньги платная' : 'barter бартер'
       ].join(' '));
       if (!hay.includes(q)) return false;
     }
@@ -215,11 +222,12 @@
   }
 
   function cardHTML(c) {
-    return `<article class="camp">
-      <div class="camp-top"><span class="tag">${esc(catName(c.cat))}</span><span class="slots">${esc(t('slotsLeft', c.slots - c.taken))}</span></div>
+    const deal = dealOf(c);
+    return `<article class="camp camp-${deal}">
+      <div class="camp-top"><span class="camp-tags"><span class="deal-badge deal-badge-${deal}">${esc(t(deal === 'money' ? 'dealMoney' : 'dealBarter'))}</span><span class="tag">${esc(catName(c.cat))}</span></span><span class="slots">${esc(t('slotsLeft', c.slots - c.taken))}</span></div>
       <h3 class="camp-title">${esc(c.title[lang])}</h3>
       <p class="camp-seller"><svg class="i" aria-hidden="true"><use href="#i-pin"></use></svg><span>${esc(c.seller[lang])} · ${esc(c.city[lang])}</span></p>
-      <div class="camp-value"><span>${esc(t('value'))}</span><strong>${money(c.value)}</strong></div>
+      <div class="camp-value"><span>${esc(t(deal === 'money' ? 'valueMoney' : 'value'))}</span><strong>${money(c.value)}</strong></div>
       <dl class="camp-meta">${metaRow(t('format'), c.format[lang])}${metaRow(t('requirement'), t('followers', c.minFollowers))}${metaRow(t('deadline'), t('days', c.days))}</dl>
       <ul class="camp-platforms" aria-label="${esc(t('platforms'))}">${c.platforms.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
       <a class="btn btn-soft btn-block" href="${botLink('blogger')}" data-bot-start="blogger" target="_blank" rel="noopener">${esc(t('applyInBot'))}<svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
@@ -268,12 +276,22 @@
       updateChips();
       renderCampaigns();
     });
+    const dealSel = $('#cat-deal');
+    if (dealSel) {
+      dealSel.addEventListener('change', (e) => {
+        filter.deal = e.target.value;
+        updateChips();
+        renderCampaigns();
+      });
+    }
     $('#cat-reset').addEventListener('click', () => {
       filter.cat = 'all';
       filter.platform = 'all';
+      filter.deal = 'all';
       filter.q = '';
       $('#cat-search').value = '';
       $('#cat-platform').value = 'all';
+      if (dealSel) dealSel.value = 'all';
       updateChips();
       renderCampaigns();
     });
