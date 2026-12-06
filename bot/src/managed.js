@@ -9,7 +9,7 @@ import { isCategory } from './constants.js';
 import { getApplicationFull, getUser } from './db.js';
 import { tr } from './i18n.js';
 import { decideResultBy } from './results.js';
-import { AppError, decide, homeKeyboard, notifyAdmins } from './services.js';
+import { AppError, decide, homeKeyboard, sendMenuKeyboard, notifyAdmins } from './services.js';
 import { sha256Hex } from './telegram.js';
 import { MANAGED_BASE, botIdOf, isManagedId, normalizePhone, now } from './util.js';
 
@@ -214,6 +214,7 @@ export async function acceptClaim(ctx, user, token) {
     )
     .bind(to)
     .first();
+  await sendMenuKeyboard(ctx, to, T, 'business');
   try {
     await ctx.tg.send(to, T.claimDone(business.company, Number(counts.ads) || 0, Number(counts.waiting) || 0), {
       reply_markup: homeKeyboard(T, ctx, 'business')

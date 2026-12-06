@@ -36,6 +36,7 @@ Qo‘shimcha:
 - Botni bloklagan blogerga (Telegram 403) boshqa yuborilmaydi (`notify_ads = 0`). Telegram "kuting" desa (429) yoki tarmoq xatosi bo‘lsa, navbat to‘xtaydi va keyingi daqiqada o‘sha blogerdan davom etadi.
 - E’lon yopilsa, o‘rinlari to‘lsa yoki o‘chirilsa, xabarlar to‘xtaydi. Bir e’lon haqida bir marta yuboriladi (qayta ochilsa ham takrorlanmaydi).
 - `/xabarlar` — bloger xabarlarni yoqadi yoki o‘chiradi. Mini ilova manzili cron uchun `/setup` da `settings.app_origin` ga yoziladi (har deployda).
+- Pastki tugmalar: tasdiqlangan foydalanuvchiga buyruqlar yozish maydoni ostida tugma bo‘lib chiqadi (`services.js` `menuKeyboard`; `/start`, `/app`, tasdiq xabaridan keyin). Tugma matni `bot.js` da mos buyruqqa aylanadi. Ilova tugmasi `web_app` emas: pastki klaviaturadan ochilgan mini ilovada `initData` bo‘lmaydi.
 
 ### Xavfsiz barter va saytdagi "Real keyslar"
 
