@@ -220,6 +220,9 @@ const uz = {
   openApp: '🚀 Ilovani ochish',
   updateProfile: '✏️ Ma’lumotlarni yangilash',
   rulesButton: '📋 Qoidalar',
+  // Pastki tugmalar klaviaturasi (services.js menuKeyboard)
+  menuReady: '👇 Menyu tugmalari pastda. Yopilsa, yozish maydonining o‘ng tomonidagi belgini bosing.',
+  menu: { app: '🏠 Bosh menyu', xabarlar: '🔔 Xabarlar', qoidalar: '📋 Qoidalar', lang: '🌐 Til', privacy: '🔒 Maxfiylik', help: '❓ Yordam' },
   deleteBusiness: '🗑 Biznesni o‘chirish',
   bizDeleteConfirm:
     'Biznesingiz, barcha reklama e’lonlaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi. Keyin qaytadan ro‘yxatdan o‘tasiz va profilingiz yana moderatsiyadan o‘tadi.\n\nDavom etilsinmi?',
@@ -622,6 +625,8 @@ const ru = {
   openApp: '🚀 Открыть приложение',
   updateProfile: '✏️ Обновить данные',
   rulesButton: '📋 Правила',
+  menuReady: '👇 Кнопки меню внизу. Если они скрыты, нажмите значок справа в поле ввода.',
+  menu: { app: '🏠 Главное меню', xabarlar: '🔔 Уведомления', qoidalar: '📋 Правила', lang: '🌐 Язык', privacy: '🔒 Конфиденциальность', help: '❓ Помощь' },
   deleteBusiness: '🗑 Удалить бизнес',
   bizDeleteConfirm:
     'Ваш бизнес, все рекламные объявления и отклики на них будут удалены навсегда. Затем вы зарегистрируетесь заново, и профиль снова пройдёт модерацию.\n\nПродолжить?',

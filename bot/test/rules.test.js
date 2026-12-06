@@ -94,7 +94,7 @@ test('ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormaydi', async () 
 test('biznes bosh menyudagi "📋 Qoidalar" tugmasi va /qoidalar bilan qoidalarni o‘qiydi', async () => {
   const biz = tgUser(801);
   await registerBusiness(env, biz, { lang: 'ru' });
-  const home = tg.sent(801).findLast((c) => c.body.reply_markup).body.reply_markup.inline_keyboard.flat();
+  const home = tg.sent(801).findLast((c) => c.body.reply_markup?.inline_keyboard).body.reply_markup.inline_keyboard.flat();
   const button = home.find((b) => b.callback_data === 'rules:show');
   assert.equal(button.text, '📋 Правила');
 
@@ -105,7 +105,7 @@ test('biznes bosh menyudagi "📋 Qoidalar" tugmasi va /qoidalar bilan qoidalarn
 
   const blogger = tgUser(802);
   await registerBlogger(env, blogger);
-  const bloggerHome = tg.sent(802).findLast((c) => c.body.reply_markup).body.reply_markup.inline_keyboard.flat();
+  const bloggerHome = tg.sent(802).findLast((c) => c.body.reply_markup?.inline_keyboard).body.reply_markup.inline_keyboard.flat();
   assert.ok(bloggerHome.some((b) => b.callback_data === 'rules:show'), 'blogerda ham tugma bor');
   await say(env, blogger, '/qoidalar');
   assert.equal(tg.sent(802).at(-1).body.text, BLOGGER_RULES.uz);

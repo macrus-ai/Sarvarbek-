@@ -12,7 +12,7 @@ import { createLoginLink } from './admin.js';
 import { accountsLabel, catLabel, followersLabel, nicheLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.js';
 import { newImageKey } from './images.js';
 import {
-  AppError, MOD_CHAT_KEYS, adKeyboard, canModerate, decide, decisionLine, editMessage, homeKeyboard, isModerationChat, moderate,
+  AppError, MOD_CHAT_KEYS, adKeyboard, canModerate, decide, decisionLine, editMessage, homeKeyboard, sendMenuKeyboard, isModerationChat, moderate,
   moderateCampaign, moderationEnabled, pendingKeyboard, resubmitKeyboard, sendAdCard, sendModerationCard,
   sendModerationCardTo, sendOpenAds
 } from './services.js';
@@ -218,6 +218,7 @@ async function finish(ctx, user) {
   // Tasdiqlangan foydalanuvchi ma'lumotlarini yangiladi: kirish saqlanadi, jamoa o'zgarishni ko'radi
   if (user.moderation === 'approved') {
     try {
+      await sendMenuKeyboard(ctx, user.tg_id, T, user.role);
       await ctx.tg.send(user.tg_id, doneText, { reply_markup: homeKeyboard(T, ctx, user.role) });
     } finally {
       await sendModerationCard(ctx, user, 'updated');
@@ -228,6 +229,7 @@ async function finish(ctx, user) {
   // Moderatorlar sozlanmagan bo'lsa, profil darhol faollashadi
   if (!(await moderationEnabled(ctx))) {
     await updateUser(ctx.db, user.tg_id, { moderation: 'approved' });
+    await sendMenuKeyboard(ctx, user.tg_id, T, user.role);
     await ctx.tg.send(user.tg_id, doneText, { reply_markup: homeKeyboard(T, ctx, user.role) });
     await sendOpenAds(ctx, user);
     return;
@@ -243,11 +245,12 @@ async function finish(ctx, user) {
 }
 
 // Bosh menyu: faqat tasdiqlangan profil ilovani ocha oladi
-function sendHome(ctx, user) {
+async function sendHome(ctx, user) {
   const T = tr(user.lang);
   const id = user.tg_id;
   if (user.moderation === 'rejected') return ctx.tg.send(id, T.rejectedNotice, { reply_markup: resubmitKeyboard(T) });
   if (user.moderation !== 'approved') return ctx.tg.send(id, T.pendingHome, { reply_markup: pendingKeyboard(T) });
+  await sendMenuKeyboard(ctx, id, T, user.role);
   return ctx.tg.send(id, T.home(user.name || user.first_name || ''), { reply_markup: homeKeyboard(T, ctx, user.role) });
 }
 
@@ -423,6 +426,9 @@ async function beginAs(ctx, user, role, lang) {
 
 /* ---------- Matnli xabarlar ---------- */
 
+// Pastki tugma matni (har ikki tilda) mos "/" buyrug'iga aylanadi
+const MENU_COMMANDS = new Map(['uz', 'ru'].flatMap((lang) => Object.entries(tr(lang).menu).map(([cmd, label]) => [label, `/${cmd}`])));
+
 async function onMessage(msg, ctx) {
   if (!msg.from || msg.from.is_bot) return undefined;
   if (msg.chat?.type === 'group' || msg.chat?.type === 'supergroup') return onGroupMessage(msg, ctx);
@@ -431,7 +437,8 @@ async function onMessage(msg, ctx) {
   const user = await touchUser(ctx.db, msg.from, guessLang(msg.from.language_code), botIdOf(ctx.env.BOT_TOKEN));
   const T = tr(user.lang);
   const id = user.tg_id;
-  const text = typeof msg.text === 'string' ? msg.text.trim() : '';
+  const raw = typeof msg.text === 'string' ? msg.text.trim() : '';
+  const text = MENU_COMMANDS.get(raw) || raw;
 
   if (text.startsWith('/')) {
     const cmd = text.slice(1).split(/[\s@]/)[0].toLowerCase();

@@ -32,6 +32,30 @@ export const homeKeyboard = (T, ctx, role) => ({
     [{ text: T.rulesButton, callback_data: 'rules:show' }]
   ]
 });
+// Yozish maydoni ostidagi tugmalar: "/" buyruqlarining o'zi. Telegram ularni o'ng tomondagi belgi bilan ochib-yopadi.
+// Ilova bu yerda web_app tugma emas: pastki klaviaturadan ochilgan mini ilova foydalanuvchini tanimaydi.
+export function menuKeyboard(T, role) {
+  const b = (key) => ({ text: T.menu[key] });
+  return {
+    keyboard: [
+      [b('app')],
+      role === 'blogger' ? [b('xabarlar'), b('qoidalar')] : [b('qoidalar')],
+      [b('lang'), b('privacy'), b('help')]
+    ],
+    resize_keyboard: true
+  };
+}
+
+// Pastki tugmalarni alohida xabar bilan beradi (bosh menyu xabarida ichki tugmalar bor, ikkalasi birga sig'maydi).
+// Yuborilmasa ham asosiy xabar yetib borishi kerak.
+export async function sendMenuKeyboard(ctx, tgId, T, role) {
+  try {
+    await ctx.tg.send(tgId, T.menuReady, { reply_markup: menuKeyboard(T, role) });
+  } catch (e) {
+    console.warn('menu keyboard failed:', e.message);
+  }
+}
+
 export const pendingKeyboard = (T) => ({ inline_keyboard: [[{ text: T.editProfile, callback_data: 'reg:restart' }]] });
 export const resubmitKeyboard = (T) => ({ inline_keyboard: [[{ text: T.resubmit, callback_data: 'reg:restart' }]] });
 
@@ -432,7 +456,9 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
       await ctx.tg.send(targetId, text, { reply_markup: homeKeyboard(T, ctx, target.role) });
       // Tasdiq xabaridan keyin darhol rolga mos qoidalar
       const rules = await approvalRules(ctx.db, target, botIdOf(ctx.env.BOT_TOKEN));
-      if (rules) await ctx.tg.send(targetId, rules);
+      // Pastki tugmalar qoidalar xabari bilan keladi; qoidalar yuborilmaydigan holatda alohida xabar bilan
+      if (rules) await ctx.tg.send(targetId, rules, { reply_markup: menuKeyboard(T, target.role) });
+      else await sendMenuKeyboard(ctx, targetId, T, target.role);
     } else {
       await ctx.tg.send(targetId, T.rejectedNotice, { reply_markup: resubmitKeyboard(T) });
     }
