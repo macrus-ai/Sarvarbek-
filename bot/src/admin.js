@@ -5,7 +5,7 @@
 
 import { accessOut, assertCanPost, ensureAccess, setAccess } from './access.js';
 import { readImage, uploadImage, validateCampaign } from './api.js';
-import { dealTypeOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers } from './constants.js';
+import { dealTypeOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers, isRegion } from './constants.js';
 import {
   closeCampaignByAdmin, countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, getSetting, getStats, getUser,
   setCampaignImage, setSetting, updateCampaignByAdmin
@@ -242,6 +242,9 @@ async function listUsers(db, url) {
   // Obunachilar oralig'i (faqat blogerlarda bor): '1000-5000' kabi aniq qiymat
   const followers = url.searchParams.get('followers');
   if (followers && findFollowers(followers)) add('followers = ?', followers);
+  // Hudud: foydalanuvchida bitta hudud id'si saqlanadi ('samarkand' kabi)
+  const region = url.searchParams.get('region');
+  if (region && isRegion(region)) add('region = ?', region);
   if (q) {
     // Ism, kompaniya, username, profil; telefon — faqat raqamlari bo'yicha; Telegram ID — aniq
     args.push(like(q));
