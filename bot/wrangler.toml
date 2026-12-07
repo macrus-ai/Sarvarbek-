@@ -38,5 +38,6 @@ SHEETS_URL = "https://script.google.com/macros/s/AKfycbzWOSiXkTmGtAnMH1J8KDJngMX
 
 # Maxfiy qiymatlar (wrangler.toml ga yozilmaydi):
 #   BOT_TOKEN  — @BotFather bergan token
+#   ANTHROPIC_API_KEY — Claude API kaliti, ixtiyoriy: /ai savol-javob sinovi (src/ai.js)
 #   ADMIN_IDS  — admin Telegram ID'lari (vergul bilan), ixtiyoriy: yangi foydalanuvchi va reklama e'loni
 #                xabarlari, e'lonni yopish tugmasi va /stats

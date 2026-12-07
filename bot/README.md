@@ -163,6 +163,12 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Blogerlar uchun 21 ta qoida (`BLOGGER_RULES`) xuddi shunday yuboriladi: `blogger_rules_notice = 'go'`. Matn: `Loyiha/Muloqot shablonlari/Blogerlar/qoidalar-xabari.md`.
 - Matnning manbasi va tarixi: `Loyiha/Muloqot shablonlari/Bizneslar/qoidalar-xabari.md`.
 
+### AI savol-javob (sinov)
+
+- Admin (`ADMIN_IDS`) botga shaxsiy chatda `/ai <savol>` yozadi, Claude Miqyos qoidalari va narxlari asosida javob beradi (`src/ai.js`, model `AI_MODEL`). Boshqa foydalanuvchilarga ishlamaydi.
+- Claude'ga faqat ma'lumotnoma va savol matni boradi. Hammaga ochishdan oldin maxfiylik siyosatiga AI haqida yozish kerak.
+- Kalit: [platform.claude.com](https://platform.claude.com) da yaratilib, GitHub'ga `ANTHROPIC_API_KEY` nomli secret qilib qo'shiladi, keyin **Actions → Bot → Run workflow**. Kalit bo'lmasa, bot "AI hali ulanmagan" deydi.
+
 ## Texnik tuzilish
 
 | Qism | Qayerda |
