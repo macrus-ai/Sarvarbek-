@@ -64,6 +64,8 @@ jobs:
       # Instagram akkaunt mavjudligini tekshirish (bot/src/igcheck.js), ixtiyoriy
       META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
       META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+      # AI savol-javob sinovi (bot/src/ai.js), ixtiyoriy
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
@@ -155,11 +157,12 @@ jobs:
           secrets_file="$RUNNER_TEMP/secrets.json"
           trap 'rm -f "$secrets_file"' EXIT
           jq -n --arg token "$BOT_TOKEN" --arg old "$OLD_BOT_TOKEN" --arg admins "$ADMIN_IDS" \
-            --arg igid "$META_IG_USER_ID" --arg igtoken "$META_ACCESS_TOKEN" \
+            --arg igid "$META_IG_USER_ID" --arg igtoken "$META_ACCESS_TOKEN" --arg ai "$ANTHROPIC_API_KEY" \
             '{BOT_TOKEN: $token}
              + (if $old != "" and $old != $token then {OLD_BOT_TOKEN: $old} else {} end)
              + (if $admins != "" then {ADMIN_IDS: $admins} else {} end)
-             + (if $igid != "" and $igtoken != "" then {META_IG_USER_ID: $igid, META_ACCESS_TOKEN: $igtoken} else {} end)' > "$secrets_file"
+             + (if $igid != "" and $igtoken != "" then {META_IG_USER_ID: $igid, META_ACCESS_TOKEN: $igtoken} else {} end)
+             + (if $ai != "" then {ANTHROPIC_API_KEY: $ai} else {} end)' > "$secrets_file"
           npx wrangler deploy --secrets-file "$secrets_file" | tee "$RUNNER_TEMP/deploy.log"
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
           if [ -z "$url" ]; then

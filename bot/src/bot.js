@@ -21,6 +21,7 @@ import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, 
 import { rulesText } from './rules.js';
 import { addToSheet } from './sheets.js';
 import { checkInstagram } from './igcheck.js';
+import { aiCommand } from './ai.js';
 import { botIdOf, esc, guessLang, isAdmin, isManagedId, isRegistered, normalizePhone, normalizeProfile, now, privacyUrl } from './util.js';
 
 // Ro'yxatdan o'tish qadamlari.
@@ -449,6 +450,8 @@ async function onMessage(msg, ctx) {
     if (cmd === 'xabarlar' || cmd === 'notify') return notifySettings(ctx, user);
     if (cmd === 'taklif') return ctx.tg.document(id, `${ctx.origin}/Miqyos-tijorat-taklifi.pdf`, T.taklifCaption);
     if (cmd === 'qoidalar' || cmd === 'rules') return sendRules(ctx, user);
+    // AI savol-javob sinovi (ai.js): hozircha faqat adminlar
+    if (cmd === 'ai' && isAdmin(id, ctx.env)) return aiCommand(ctx, id, text);
     if (cmd === 'stats' && isAdmin(id, ctx.env)) return ctx.tg.send(id, T.stats(await getStats(ctx.db)));
     if (cmd === 'moderatsiya' && isAdmin(id, ctx.env)) return sendPendingList(ctx, id, user.lang);
     if (cmd === 'korishlar' && isAdmin(id, ctx.env)) return viewsCommand(ctx, id, text.split(/\s+/).slice(1));
