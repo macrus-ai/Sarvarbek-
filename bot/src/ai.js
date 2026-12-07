@@ -9,7 +9,7 @@ import { CONTACT, PRICE_TEXT, TRIAL_ADS, TRIAL_DAYS, promoOpen } from './access.
 import { BLOGGER_RULES, BUSINESS_RULES, NOT_SHOP_MESSAGE } from './rules.js';
 import { esc } from './util.js';
 
-export const AI_MODEL = 'claude-opus-5-5';
+export const AI_MODEL = 'claude-sonnet-5-5';
 const MAX_QUESTION = 1000;
 const MAX_ANSWER = 3500; // Telegram xabari 4096 belgigacha
 // Javob fonda (waitUntil) yoziladi, Cloudflare unga 30 soniyagacha vaqt beradi

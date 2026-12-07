@@ -23,7 +23,7 @@ const message = (text, stop = 'end_turn') =>
     id: 'msg_1',
     type: 'message',
     role: 'assistant',
-    model: 'claude-opus-5-5',
+    model: 'claude-sonnet-5-5',
     content: [{ type: 'text', text }],
     stop_reason: stop,
     usage: { input_tokens: 1, output_tokens: 1 }
