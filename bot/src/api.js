@@ -12,7 +12,7 @@ import {
 import { accessOut, assertCanPost, ensureAccess } from './access.js';
 import { tr } from './i18n.js';
 import { imageOut, newImageKey, pickSizes, sniffImage, statsImageUrl } from './images.js';
-import { decideResultBy, resultOut, reviewResult, submitResult, validateReview } from './results.js';
+import { complaintOut, decideResultBy, resultOut, reviewResult, submitComplaint, submitResult, validateReview } from './results.js';
 import { AppError, adKeyboard, applyToCampaign, decide, moderationEnabled, notifyAdmins, sendAdCard, unmetRequirements } from './services.js';
 import { TelegramError, validateInitData } from './telegram.js';
 import { formatPhone, guessLang, isRegistered, json, normSearch, now, profileUrl } from './util.js';
@@ -105,7 +105,8 @@ function myApplicationOut(a) {
         ? { name: a.contact_name || '', phone: formatPhone(a.contact_phone), username: a.contact_username || null }
         : null,
     // Xavfsiz barter: post havolasi va biznes qarori (null — hali yuborilmagan)
-    result: resultOut(a)
+    result: resultOut(a),
+    complaint: complaintOut(a)
   };
 }
 
@@ -441,6 +442,12 @@ async function route(ctx, user, method, path, url, request) {
     requireRole(user, 'blogger');
     const result = await submitResult(ctx, user, Number(m[1]), await readBody(request));
     return json({ result });
+  }
+
+  // Bloger biznes ustidan shikoyat qiladi (jamoaga boradi)
+  if (method === 'POST' && (m = path.match(/^\/api\/applications\/(\d+)\/complaint$/))) {
+    requireRole(user, 'blogger');
+    return json({ complaint: await submitComplaint(ctx, user, Number(m[1]), await readBody(request)) });
   }
 
   // Biznes natijani tasdiqlaydi ("Bajarildi", fikr va baho bilan) yoki "Muammo bor" deydi

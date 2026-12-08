@@ -584,8 +584,12 @@
   const RESULT_STATUS = { submitted: ['pending', 'Natija yuborilgan'], confirmed: ['approved', 'Bajarildi'], disputed: ['rejected', 'Muammo bor'] };
   function appPills(a) {
     const r = a.result && RESULT_STATUS[a.result.status];
-    return `${pill(a.status, APP_STATUS[a.status])}${r ? ` ${pill(r[0], r[1])}` : ''}`;
+    return `${pill(a.status, APP_STATUS[a.status])}${r ? ` ${pill(r[0], r[1])}` : ''}${a.complaint ? ` ${pill('rejected', 'Shikoyat')}` : ''}`;
   }
+
+  const COMPLAINT_REASON = { no_product: 'Mahsulot yoki pul berilmadi', no_answer: 'Javob bermayapti', extra_demand: 'E’londa yo‘q narsa so‘radi', other: 'Boshqa' };
+  const complaintText = (a) =>
+    a.complaint ? `<span class="sub">Shikoyat: ${esc(COMPLAINT_REASON[a.complaint.reason] || a.complaint.reason)}${a.complaint.note ? ` — ${esc(a.complaint.note)}` : ''}</span>` : '';
 
   // Jamoa boshqaradigan biznes: javobni jamoa beradi
   function appActions(a) {
@@ -613,13 +617,13 @@
           <td data-label="E’lon"><a href="#" data-act="open-ad" data-id="${a.campaign.id}">${esc(a.campaign.title)}</a></td>
           <td data-label="Biznes"><a href="#" data-act="open-user" data-id="${a.business.id}">${esc(a.business.company)}</a>${a.managed ? `<span class="sub">${TEAM}</span>` : ''}</td>
           <td data-label="Holat">${appPills(a)}</td>
-          <td data-label="Xabar">${esc(a.message || '—')}${appActions(a)}</td>
+          <td data-label="Xabar">${esc(a.message || '—')}${complaintText(a)}${appActions(a)}</td>
         </tr>`
       )
       .join('');
     return `<div class="head"><div><h1>So‘rovlar</h1><p>Blogerlarning e’lonlarga yuborgan so‘rovlari</p></div></div>
       <form class="filters" data-form="requests">
-        <select class="control" name="status" aria-label="Holat">${options([['', 'Barcha so‘rovlar'], ['team', 'Jamoa javobini kutmoqda'], ['pending', 'Kutilmoqda'], ['accepted', 'Qabul qilingan'], ['rejected', 'Rad etilgan']], f.status)}</select>
+        <select class="control" name="status" aria-label="Holat">${options([['', 'Barcha so‘rovlar'], ['team', 'Jamoa javobini kutmoqda'], ['pending', 'Kutilmoqda'], ['accepted', 'Qabul qilingan'], ['rejected', 'Rad etilgan'], ['complaint', 'Shikoyatlar']], f.status)}</select>
         <button class="btn btn-primary" type="submit">Ko‘rsatish</button>
       </form>
       ${data.applications.length ? `<div class="table-wrap"><table>

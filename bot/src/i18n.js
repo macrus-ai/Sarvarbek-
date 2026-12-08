@@ -448,7 +448,9 @@ const uz = {
         ? `💵 To‘lov: ${fmtNum(a.value)} so‘m. Uni biznes sizga bevosita to‘laydi, muddatini oldindan kelishib oling. Miqyos pulni ushlamaydi.`
         : '🤝 Barter: biznes sizga mahsulot yoki xizmatni beradi.',
       '',
-      '🛡 <b>Xavfsiz hamkorlik:</b> reklamani joylagach, ilovadagi «So‘rovlarim» bo‘limida post havolasini yuboring. Biznes «Bajarildi» deb tasdiqlaydi va hamkorlik Miqyos saytidagi keyslarda chiqadi.'
+      '🛡 <b>Xavfsiz hamkorlik:</b> reklamani joylagach, ilovadagi «So‘rovlarim» bo‘limida post havolasini yuboring. Biznes «Bajarildi» deb tasdiqlaydi va hamkorlik Miqyos saytidagi keyslarda chiqadi.',
+      '',
+      '⚠️ Biznes mahsulot bermasa yoki javob bermasa, «So‘rovlarim» bo‘limida «Biznes bilan muammo» tugmasini bosing.'
     ].join('\n'),
   toBloggerRejected: (a) => `So‘rovingiz rad etildi.\nReklama e’loni: «${esc(a.title)}»\n\nIlovada boshqa reklama e’lonlari ham bor.`,
   // Xavfsiz hamkorlik: natija (src/results.js)
@@ -510,6 +512,26 @@ const uz = {
       '',
       'Ikki tomon bilan bog‘lanib, kelishmovchilikni hal qiling.'
     ].join('\n'),
+  complaintReasons: {
+    no_product: 'Mahsulot yoki pul berilmadi',
+    no_answer: 'Javob bermayapti',
+    extra_demand: 'E’londa yo‘q narsa so‘radi',
+    other: 'Boshqa'
+  },
+  complaintBlock: '🚫 Biznesni bloklash',
+  caseComplaint(a) {
+    return [
+      '#Shikoyat',
+      '🚩 <b>Bloger biznes ustidan shikoyat qildi</b>',
+      `«${esc(a.title)}»`,
+      `🏪 ${esc(a.company)}: ${mention(a.business_id, a.business_contact)}${at(a.business_username)}, ${esc(formatPhone(a.business_phone))}`,
+      `👤 ${mention(a.blogger_id, a.blogger_name)}${at(a.blogger_username)}, ${esc(formatPhone(a.blogger_phone))}`,
+      `❗️ ${this.complaintReasons[a.complaint_reason]}`,
+      ...(a.complaint_note ? [`💬 ${esc(a.complaint_note)}`] : []),
+      '',
+      'Biznesga avtomatik xabar bormadi. Avval ikki tomon bilan gaplashib tekshiring.'
+    ].join('\n');
+  },
   caseHide: '🙈 Saytdan yashirish',
   caseShow: '👁 Saytda ko‘rsatish',
   caseHiddenShort: 'Keys saytdan yashirildi.',
@@ -857,7 +879,9 @@ const ru = {
         ? `💵 Оплата: ${fmtNum(a.value)} сум. Бизнес платит вам напрямую, заранее договоритесь о сроке. Miqyos деньги не удерживает.`
         : '🤝 Бартер: бизнес передаёт вам товар или услугу.',
       '',
-      '🛡 <b>Безопасная сделка:</b> после публикации рекламы отправьте ссылку на пост в разделе «Мои отклики» в приложении. Бизнес подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.'
+      '🛡 <b>Безопасная сделка:</b> после публикации рекламы отправьте ссылку на пост в разделе «Мои отклики» в приложении. Бизнес подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.',
+      '',
+      '⚠️ Если бизнес не передаёт товар или не отвечает, нажмите «Проблема с бизнесом» в разделе «Мои отклики».'
     ].join('\n'),
   toBloggerRejected: (a) => `Ваш отклик отклонён.\nОбъявление: «${esc(a.title)}»\n\nВ приложении есть и другие объявления.`,
   // Безопасная сделка: результат (src/results.js)
@@ -919,6 +943,26 @@ const ru = {
       '',
       'Свяжитесь с обеими сторонами и урегулируйте разногласие.'
     ].join('\n'),
+  complaintReasons: {
+    no_product: 'Не передали товар или оплату',
+    no_answer: 'Не отвечает',
+    extra_demand: 'Просит то, чего нет в объявлении',
+    other: 'Другое'
+  },
+  complaintBlock: '🚫 Заблокировать бизнес',
+  caseComplaint(a) {
+    return [
+      '#Shikoyat',
+      '🚩 <b>Блогер пожаловался на бизнес</b>',
+      `«${esc(a.title)}»`,
+      `🏪 ${esc(a.company)}: ${mention(a.business_id, a.business_contact)}${at(a.business_username)}, ${esc(formatPhone(a.business_phone))}`,
+      `👤 ${mention(a.blogger_id, a.blogger_name)}${at(a.blogger_username)}, ${esc(formatPhone(a.blogger_phone))}`,
+      `❗️ ${this.complaintReasons[a.complaint_reason]}`,
+      ...(a.complaint_note ? [`💬 ${esc(a.complaint_note)}`] : []),
+      '',
+      'Бизнесу автоматически ничего не отправлено. Сначала свяжитесь с обеими сторонами и проверьте.'
+    ].join('\n');
+  },
   caseHide: '🙈 Скрыть с сайта',
   caseShow: '👁 Показать на сайте',
   caseHiddenShort: 'Кейс скрыт с сайта.',

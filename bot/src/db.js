@@ -345,6 +345,19 @@ export async function saveResult(db, id, bloggerId, { postUrl, views, note }) {
   return res.meta.changes > 0;
 }
 
+// Bloger biznes ustidan shikoyat qiladi. Faqat o'z, qabul qilingan, natijasi tasdiqlanmagan so'rovi uchun, bir marta.
+export async function saveComplaint(db, id, bloggerId, { reason, note }) {
+  const res = await db
+    .prepare(
+      `UPDATE applications SET complaint_reason = ?1, complaint_note = ?2, complaint_at = ?3, updated_at = ?3
+       WHERE id = ?4 AND blogger_id = ?5 AND status = 'accepted' AND complaint_at IS NULL
+         AND (result_status IS NULL OR result_status <> 'confirmed')`
+    )
+    .bind(reason, note || null, now(), id, bloggerId)
+    .run();
+  return res.meta.changes > 0;
+}
+
 // Biznes natija bo'yicha qaror qiladi: 'confirmed' yoki 'disputed'. Faqat yuborilgan natija uchun.
 export async function decideResult(db, id, businessId, status, { review = null, rating = null, note = null } = {}) {
   const ts = now();
@@ -529,7 +542,7 @@ export async function setCampaignImage(db, id, businessId, image) {
 export async function listBloggerApplications(db, bloggerId) {
   const { results } = await db
     .prepare(
-      `SELECT a.id, a.status, a.message, a.created_at, a.updated_at,
+      `SELECT a.id, a.status, a.message, a.created_at, a.updated_at, a.complaint_reason, a.complaint_at,
          a.result_status, a.post_url, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
          c.id AS campaign_id, c.title, c.value, c.deal_type, c.format, c.days, c.city, c.region, c.status AS campaign_status,
          c.image_file_id, c.image_key,
