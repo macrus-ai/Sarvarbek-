@@ -1,7 +1,7 @@
 // Bizneslarga qoidalar haqida bir martalik xabar (src/rules.js)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { BLOGGER_RULES, BUSINESS_RULES, CLOSED_ADS_MESSAGE, NOT_SHOP_MESSAGE, TARIFF_MESSAGE } from '../src/rules.js';
+import { BLOGGER_RULES, BLOGGER_WAIT_MESSAGE, BUSINESS_RULES, CLOSED_ADS_MESSAGE, NOT_SHOP_MESSAGE, TARIFF_MESSAGE } from '../src/rules.js';
 import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
 
 let tg;
@@ -232,4 +232,22 @@ test('“e’lonlar yopildi” xabari faqat e’loni yopilgan biznesga va bir ma
   assert.equal(got(901).length, 1);
   assert.equal(got(902).length, 0);
   assert.equal(await setting('closed_ads_notice'), 'done');
+});
+
+test('“yangi e’lonlarni kuting” xabari faqat tasdiqlangan blogerlarga va bir marta boradi', async () => {
+  await registerBlogger(env, tgUser(951));
+  await registerBlogger(env, tgUser(952), { approve: false });
+  await registerBusiness(env, tgUser(953));
+  const got = (id) => tg.sent(id).filter((c) => Object.values(BLOGGER_WAIT_MESSAGE).includes(c.body.text));
+
+  tg.clear();
+  await runCron(env); // ruxsatsiz ketmaydi
+  assert.equal(got(951).length, 0);
+  await putSetting('blogger_wait_notice', 'go');
+  await runCron(env);
+  await runCron(env);
+  assert.equal(got(951).length, 1);
+  assert.equal(got(952).length, 0);
+  assert.equal(got(953).length, 0);
+  assert.equal(await setting('blogger_wait_notice'), 'done');
 });

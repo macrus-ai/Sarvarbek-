@@ -280,7 +280,37 @@ export const CLOSED_ADS_MESSAGE = {
   ].join('\n')
 };
 
+// Tasdiqlangan blogerlarga bir martalik xabar. Yuborish: settings.blogger_wait_notice = 'go'.
+export const BLOGGER_WAIT_NOTICE = 'blogger_wait_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+
+export const BLOGGER_WAIT_MESSAGE = {
+  uz: [
+    'Assalomu alaykum! Bu Miqyos jamoasi.',
+    '',
+    'Botdagi xatoliklarni to‘g‘riladik. Ba’zi so‘rovlaringiz javobsiz qolgani uchun uzr so‘raymiz.',
+    '',
+    'Endi yangi reklama e’lonlari joylana boshlaydi. Iltimos, biroz kuting: yaqin orada e’lonlar ko‘payadi.',
+    '',
+    'Biznes egasi bilan muammo bo‘lsa (mahsulot yoki pul berilmasa, javob yozilmasa), bizga yozing: @Miqyos_menejer'
+  ].join('\n'),
+  ru: [
+    'Здравствуйте! Это команда Miqyos.',
+    '',
+    'Мы исправили ошибки в боте. Приносим извинения за то, что часть ваших заявок осталась без ответа.',
+    '',
+    'Скоро начнут появляться новые рекламные объявления. Пожалуйста, немного подождите: объявлений станет больше.',
+    '',
+    'Если возникнет проблема с бизнесом (не отдали товар или деньги, не отвечают), напишите нам: @Miqyos_menejer'
+  ].join('\n')
+};
+
 const AUDIENCES = {
+  bloggerWait: {
+    key: BLOGGER_WAIT_NOTICE,
+    role: 'blogger',
+    texts: BLOGGER_WAIT_MESSAGE,
+    where: () => "AND moderation = 'approved'"
+  },
   closedAds: {
     key: CLOSED_ADS_NOTICE,
     role: 'business',
