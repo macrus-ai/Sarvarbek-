@@ -1,7 +1,7 @@
 // Bizneslarga qoidalar haqida bir martalik xabar (src/rules.js)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { BLOGGER_RULES, BUSINESS_RULES, NOT_SHOP_MESSAGE } from '../src/rules.js';
+import { BLOGGER_RULES, BUSINESS_RULES, NOT_SHOP_MESSAGE, TARIFF_MESSAGE } from '../src/rules.js';
 import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
 
 let tg;
@@ -184,4 +184,32 @@ test('“do‘kon emas” xabari faqat bizneslarga, o‘z tilida va bir marta bo
   assert.equal(got(702)[0].body.text, NOT_SHOP_MESSAGE.ru);
   assert.equal(got(703).length, 0, 'blogerga yuborilmaydi');
   assert.equal(await setting('not_shop_notice'), 'done');
+});
+
+test('tarif xabari faqat sinovi 16-dekabrgacha tugaydigan bizneslarga, o‘z tilida va bir marta boradi', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-08T12:00:00+05:00') });
+  await registerBusiness(env, tgUser(801), { paid: false });
+  await registerBusiness(env, tgUser(802), { paid: false, lang: 'ru' });
+  await registerBusiness(env, tgUser(803)); // pullik ta'rif
+  await registerBusiness(env, tgUser(804), { paid: false, approve: false });
+  await registerBusiness(env, tgUser(805), { paid: false }); // sinovi keyinroq tugaydi
+  await registerBusiness(env, tgUser(806), { paid: false }); // sinovi tugagan
+  await registerBlogger(env, tgUser(807));
+  const until = (id, iso) =>
+    env.DB.prepare('UPDATE users SET access_until = ?1 WHERE tg_id = ?2').bind(Date.parse(iso) / 1000, id).run();
+  await until(801, '2026-12-16T18:00:00+05:00');
+  await until(802, '2026-12-16T23:59:00+05:00');
+  await until(805, '2026-12-17T00:00:00+05:00');
+  await until(806, '2026-12-08T11:00:00+05:00');
+  const got = (id) => tg.sent(id).filter((c) => Object.values(TARIFF_MESSAGE).includes(c.body.text));
+
+  tg.clear();
+  await putSetting('tariff_notice', 'go');
+  await runCron(env);
+  await runCron(env);
+  assert.equal(got(801).length, 1);
+  assert.equal(got(801)[0].body.text, TARIFF_MESSAGE.uz);
+  assert.equal(got(802)[0].body.text, TARIFF_MESSAGE.ru);
+  for (const id of [803, 804, 805, 806, 807]) assert.equal(got(id).length, 0, String(id));
+  assert.equal(await setting('tariff_notice'), 'done');
 });
