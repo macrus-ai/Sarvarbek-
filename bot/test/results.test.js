@@ -328,3 +328,30 @@ test('shikoyat: begona bloger, noto‘g‘ri sabab va tasdiqlangan natija rad et
   await api(env, business, `/api/applications/${appId}/result/decision`, { method: 'POST', body: { decision: 'confirm' } });
   assert.equal((await complain(appId, { reason: 'no_answer' })).data.error, 'result_confirmed');
 });
+
+test('biznes yangi so‘rovda blogerning bajargan ishlari va bahosini ko‘radi', async () => {
+  const { appId } = await accepted();
+  await submit(appId);
+  await api(env, business, `/api/applications/${appId}/result/decision`, { method: 'POST', body: { decision: 'confirm', rating: 5 } });
+
+  const next = (await createCampaign(env, business)).data.campaign;
+  tg.clear();
+  await api(env, blogger, `/api/campaigns/${next.id}/apply`, { method: 'POST', body: {} });
+  const { data } = await api(env, business, '/api/requests');
+  const fresh = data.requests.find((r) => r.campaign.id === next.id);
+  assert.equal(fresh.blogger.done, 1);
+  assert.equal(fresh.blogger.rating, 5);
+  assert.match(JSON.stringify(tg.calls), /Miqyosda 1 ta ish bajargan · ★ 5/);
+});
+
+test('hali ish bajarmagan blogerda tarix qatori chiqmaydi', async () => {
+  await registerBusiness(env, business);
+  await registerBlogger(env, blogger);
+  const campaign = (await createCampaign(env, business)).data.campaign;
+  tg.clear();
+  await api(env, blogger, `/api/campaigns/${campaign.id}/apply`, { method: 'POST', body: {} });
+  const { data } = await api(env, business, '/api/requests');
+  assert.equal(data.requests[0].blogger.done, 0);
+  assert.equal(data.requests[0].blogger.rating, null);
+  assert.doesNotMatch(JSON.stringify(tg.calls), /ish bajargan/);
+});

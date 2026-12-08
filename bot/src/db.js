@@ -298,6 +298,8 @@ export function getApplicationFull(db, id) {
   return db
     .prepare(
       `SELECT a.*, c.title, c.deal_type, c.value, c.business_id, c.slots, c.format, c.status AS campaign_status,
+         (SELECT COUNT(*) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS done_count,
+         (SELECT ROUND(AVG(h.rating), 1) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS avg_rating,
          b.name AS business_contact, b.company, b.phone AS business_phone, b.username AS business_username, b.lang AS business_lang,
          g.name AS blogger_name, g.phone AS blogger_phone, g.username AS blogger_username, g.lang AS blogger_lang,
          g.platform, g.profile, g.followers, g.niche, g.region, g.reach, g.reels_reach, g.reels_views, g.posts_views,
@@ -569,6 +571,8 @@ export async function listBusinessRequests(db, businessId) {
       `SELECT a.id, a.status, a.message, a.created_at,
          a.result_status, a.post_url, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
          c.id AS campaign_id, c.title,
+         (SELECT COUNT(*) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS done_count,
+         (SELECT ROUND(AVG(h.rating), 1) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS avg_rating,
          g.tg_id AS blogger_id, g.name, g.platform, g.profile, g.followers, g.niche, g.region,
          g.reach, g.reels_reach, g.reels_views, g.posts_views, g.accounts_reached,
          CASE WHEN g.stats_file_id IS NOT NULL THEN g.stats_key END AS stats_key,
