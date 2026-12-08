@@ -170,6 +170,19 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Claude'ga faqat ma'lumotnoma va savol matni boradi. Hammaga ochishdan oldin maxfiylik siyosatiga AI haqida yozish kerak.
 - Kalit: [platform.claude.com](https://platform.claude.com) da yaratilib, GitHub'ga `ANTHROPIC_API_KEY` nomli secret qilib qo'shiladi, keyin **Actions → Bot → Run workflow**. Kalit bo'lmasa, bot "AI hali ulanmagan" deydi.
 
+## Avtomatik eslatmalar
+
+Bot har daqiqada tekshiradi (`src/reminders.js`). Har eslatma bir marta, faqat Toshkent vaqti bilan 09:00–21:00 da yuboriladi.
+
+| Holat | Qachon | Kimga |
+|---|---|---|
+| So‘rovga javob berilmagan | 2 kundan keyin | Biznesga (hamma so‘rovlari uchun bitta xabar) |
+| Natija yuborilmagan | e’londagi muddat o‘tgach | Blogerga |
+| Natija tekshirilmagan | 3 kundan keyin | Biznesga, «Bajarildi» / «Muammo bor» tugmalari bilan |
+| Ro‘yxatdan o‘tish chala | 1 kundan keyin | Foydalanuvchiga, «Davom ettirish» tugmasi bilan |
+
+14 kundan eski holatlarga yuborilmaydi. Jamoa kiritgan biznes o‘rniga xabar jamoaga boradi.
+
 ## Texnik tuzilish
 
 | Qism | Qayerda |

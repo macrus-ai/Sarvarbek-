@@ -412,6 +412,15 @@ const uz = {
     `🤝 <b>${esc(company)}</b> egasiga topshirildi: ${mention(u.tg_id, u.first_name || u.name || '')}${at(u.username)}. Endi uni biznesning o‘zi boshqaradi.`,
   accept: '✅ Qabul qilish',
   reject: '❌ Rad etish',
+  remindPending: (n) =>
+    `⏳ <b>${n} ta so‘rov javobingizni kutyapti.</b>\n\nBloger kutib qolmasin: qabul qiling yoki rad eting.`,
+  remindManagedPending: (company, n) => `#Jamoa_biznesi\n⏳ <b>${esc(company)}</b>: ${n} ta so‘rov 2 kundan beri javobsiz. Admin panelda javob bering.`,
+  remindPost: (title) =>
+    `⏳ <b>«${esc(title)}» e’loni muddati o‘tdi.</b>\n\nReklamani joylagan bo‘lsangiz, post havolasini ilovada yuboring. Kechikayotgan bo‘lsangiz, biznesga xabar bering.`,
+  remindReview: (a) =>
+    `⏳ <b>Natija tekshiruvingizni kutyapti</b>\nReklama e’loni: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\nPostni ko‘rib, «Bajarildi» yoki «Muammo bor» tugmasini bosing.`,
+  remindReg: '👋 <b>Ro‘yxatdan o‘tishingiz tugallanmagan.</b>\n\nBir necha savol qoldi. To‘xtagan joyingizdan davom eting.',
+  resumeReg: '▶️ Davom ettirish',
   openRequests: '📋 Barcha so‘rovlar',
   statusAccepted: (a) =>
     [
@@ -812,6 +821,15 @@ const ru = {
     `🤝 <b>${esc(company)}</b> передан владельцу: ${mention(u.tg_id, u.first_name || u.name || '')}${at(u.username)}. Теперь бизнес управляет им сам.`,
   accept: '✅ Принять',
   reject: '❌ Отклонить',
+  remindPending: (n) =>
+    `⏳ <b>Откликов без ответа: ${n}.</b>\n\nНе заставляйте блогера ждать: примите или отклоните.`,
+  remindManagedPending: (company, n) => `#Jamoa_biznesi\n⏳ <b>${esc(company)}</b>: откликов без ответа больше 2 дней: ${n}. Ответьте в админ-панели.`,
+  remindPost: (title) =>
+    `⏳ <b>Срок по объявлению «${esc(title)}» прошёл.</b>\n\nЕсли реклама уже вышла, отправьте ссылку на пост в приложении. Если задерживаетесь, предупредите бизнес.`,
+  remindReview: (a) =>
+    `⏳ <b>Результат ждёт вашей проверки</b>\nОбъявление: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\nПосмотрите пост и нажмите «Выполнено» или «Есть проблема».`,
+  remindReg: '👋 <b>Вы не закончили регистрацию.</b>\n\nОсталось несколько вопросов. Продолжите с того места, где остановились.',
+  resumeReg: '▶️ Продолжить',
   openRequests: '📋 Все отклики',
   statusAccepted: (a) =>
     [

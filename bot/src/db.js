@@ -317,7 +317,7 @@ export function getApplicationFull(db, id) {
 export async function decideApplication(db, id, businessId, status) {
   const res = await db
     .prepare(
-      `UPDATE applications SET status = ?1, updated_at = ?2
+      `UPDATE applications SET status = ?1, updated_at = ?2, accepted_at = CASE WHEN ?1 = 'accepted' THEN ?2 END
        WHERE id = ?3 AND status = 'pending'
          AND campaign_id IN (SELECT id FROM campaigns WHERE business_id = ?4)
          AND (?1 = 'rejected' OR
