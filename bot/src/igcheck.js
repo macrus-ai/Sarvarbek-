@@ -1,9 +1,8 @@
-// Instagram akkaunt mavjudligini Meta Graph API (Business Discovery) orqali tekshirish.
+// Instagram profil ma'lumotini Meta Graph API (Business Discovery) orqali olish (review.js uchun).
 // Kerak: env.META_IG_USER_ID (bizning Instagram Business akkauntimiz ID'si) va env.META_ACCESS_TOKEN.
-// Ular yo'q bo'lsa yoki Meta javob bermasa, tekshiruv o'tkazib yuboriladi: blogerni to'xtatmaymiz,
-// profilni moderator ko'rib tasdiqlaydi.
 //
-// Natija: 'exists' — akkaunt topildi, 'missing' — topilmadi (yoki Professional emas), 'unknown' — aniqlab bo'lmadi.
+// Holat: 'ok' — olindi, 'missing' — topilmadi (yoki Professional akkaunt emas: ikkalasini Meta farqlamaydi),
+// 'off' — kalit ulanmagan, 'unknown' — aniqlab bo'lmadi. Hech biri ro'yxatdan o'tishni to'xtatmaydi.
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 // Meta: "Invalid user id" — Business Discovery shu akkauntni topa olmadi
@@ -23,25 +22,41 @@ export function instagramUsername(url) {
   return /^[A-Za-z0-9._]{1,30}$/.test(name) ? name : null;
 }
 
-export async function checkInstagram(env, url) {
-  if (!env.META_IG_USER_ID || !env.META_ACCESS_TOKEN) return 'unknown';
+export async function fetchInstagram(env, url) {
+  if (!env.META_IG_USER_ID || !env.META_ACCESS_TOKEN) return { state: 'off' };
   const username = instagramUsername(url);
-  if (!username) return 'unknown';
+  if (!username) return { state: 'missing' };
 
   const query = new URLSearchParams({
-    fields: `business_discovery.username(${username}){username}`,
+    fields:
+      `business_discovery.username(${username})` +
+      '{username,biography,followers_count,media_count,media.limit(12){caption,like_count,comments_count,timestamp}}',
     access_token: env.META_ACCESS_TOKEN
   });
   try {
     const res = await fetch(`${GRAPH}/${encodeURIComponent(env.META_IG_USER_ID)}?${query}`, {
-      signal: AbortSignal.timeout(4000)
+      signal: AbortSignal.timeout(10000)
     });
     const data = await res.json().catch(() => null);
-    if (res.ok && data?.business_discovery?.username) return 'exists';
-    if (data?.error?.code === NOT_FOUND_CODE) return 'missing';
+    const found = data?.business_discovery;
+    if (res.ok && found?.username) {
+      return {
+        state: 'ok',
+        profile: {
+          username: found.username,
+          biography: found.biography || '',
+          followers: found.followers_count,
+          mediaCount: found.media_count,
+          media: found.media?.data || []
+        }
+      };
+    }
+    if (data?.error?.code === NOT_FOUND_CODE) return { state: 'missing' };
     // Token muddati o'tgan, limit tugagan, Meta ishlamayapti va hokazo
-    return 'unknown';
-  } catch {
-    return 'unknown';
+    console.warn('instagram lookup failed:', data?.error?.code, data?.error?.message);
+    return { state: 'unknown' };
+  } catch (e) {
+    console.warn('instagram lookup failed:', e.message);
+    return { state: 'unknown' };
   }
 }

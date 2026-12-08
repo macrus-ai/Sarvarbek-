@@ -16,11 +16,11 @@ import {
   moderateCampaign, moderationEnabled, pendingKeyboard, resubmitKeyboard, sendAdCard, sendModerationCard,
   sendModerationCardTo, sendOpenAds
 } from './services.js';
+import { queueReview } from './review.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
 import { rulesText } from './rules.js';
 import { addToSheet } from './sheets.js';
-import { checkInstagram } from './igcheck.js';
 import { aiCommand } from './ai.js';
 import { botIdOf, esc, guessLang, isAdmin, isManagedId, isRegistered, normalizePhone, normalizeProfile, now, privacyUrl } from './util.js';
 
@@ -242,6 +242,8 @@ async function finish(ctx, user) {
     await ctx.tg.send(user.tg_id, T.donePending(summary), { reply_markup: pendingKeyboard(T) });
   } finally {
     await sendModerationCard(ctx, { ...user, moderation: 'pending' }, resubmitted ? 'resubmitted' : 'new');
+    // Tekshiruvchi agent: xulosani cron kartaga javob qilib yozadi (review.js)
+    await queueReview(ctx, user);
   }
 }
 
@@ -519,10 +521,6 @@ async function onMessage(msg, ctx) {
       // Havola platformaga tegishli bo'lishi kerak; "@user" ham to'liq havolaga aylanadi
       const url = text.startsWith('/') ? null : normalizeProfile(user.platform, text);
       if (!url) return ctx.tg.send(id, T.errProfile(user.platform));
-      // Instagram: akkaunt haqiqatan bormi. Tekshirib bo'lmasa, o'tkazib yuboriladi (moderator ko'radi)
-      if (user.platform === 'Instagram' && (await checkInstagram(ctx.env, url)) === 'missing') {
-        return ctx.tg.send(id, T.errProfileMissing);
-      }
       return advance(ctx, user, { profile: url });
     }
     case 'stats': {
