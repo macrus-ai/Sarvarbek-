@@ -101,7 +101,6 @@ test('oddiy biznesni panel orqali jamoa nomidan boshqarib bo‘lmaydi', async ()
   await post(`/campaigns/${c.id}/moderation`, { action: 'approve' });
   const appId = await apply(c.id);
   for (const [path, body] of [
-    ['/businesses/100/campaigns', AD],
     ['/businesses/100/claim', {}],
     [`/applications/${appId}/decision`, { decision: 'accept' }]
   ]) {
@@ -110,7 +109,33 @@ test('oddiy biznesni panel orqali jamoa nomidan boshqarib bo‘lmaydi', async ()
     assert.equal(res.data.error, 'not_managed');
   }
   assert.equal((await panel('/businesses/100', { method: 'PATCH', body: BIZ })).data.error, 'not_managed');
+  // Rasmsiz e'longa rasm qo'shiladi, mavjud rasm almashtirilmaydi
+  assert.equal((await panel(`/campaigns/${c.id}/image`, { method: 'PUT', raw: JPEG })).status, 200);
   assert.equal((await panel(`/campaigns/${c.id}/image`, { method: 'PUT', raw: JPEG })).data.error, 'not_managed');
+});
+
+test('o‘zi ro‘yxatdan o‘tgan biznes nomidan e’lon: darhol chiqadi, biznes va bloger xabar oladi', async () => {
+  await registerBlogger(env, blogger);
+  await registerBusiness(env, tgUser(100));
+  tg.clear();
+  const res = await post('/businesses/100/campaigns', AD);
+  assert.equal(res.status, 201);
+  assert.match(tg.sent(100).at(-1).body.text, /nomingizdan «Ikki kishilik osh»/);
+  const { campaign } = (await panel(`/campaigns/${res.data.id}`)).data;
+  assert.equal(campaign.moderation, 'approved');
+  assert.equal(campaign.managed, false);
+  await runCron(env);
+  assert.ok(tg.calls.some((c) => Number(c.body.chat_id) === 200 && /Ikki kishilik osh/.test(c.body.caption || c.body.text || '')));
+});
+
+test('nomidan e’lon: sinov chegarasi saqlanadi; bloger, noma’lum va bloklangan biznesga joylanmaydi', async () => {
+  await registerBlogger(env, blogger);
+  await registerBusiness(env, tgUser(100), { paid: false });
+  for (let i = 0; i < 2; i++) assert.equal((await post('/businesses/100/campaigns', AD)).status, 201);
+  assert.equal((await post('/businesses/100/campaigns', AD)).data.error, 'trial_ads_used');
+  for (const id of [200, 12345]) assert.equal((await post(`/businesses/${id}/campaigns`, AD)).status, 404);
+  await post('/users/100/moderation', { action: 'block' });
+  assert.equal((await post('/businesses/100/campaigns', AD)).data.error, 'forbidden');
 });
 
 test('e’lon darhol tasdiqlangan: mos blogerga xabar boradi, rasm adminning chatiga yuklanadi', async () => {

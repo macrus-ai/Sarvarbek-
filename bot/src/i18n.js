@@ -366,6 +366,8 @@ const uz = {
   adminAlreadyClosed: 'E’lon allaqachon yopilgan.',
   toBusinessClosed: (title) =>
     `«${esc(title)}» reklama e’loningiz moderator tomonidan yopildi. Savollar bo‘lsa, shu botga yozing.`,
+  toBusinessPosted: (title) =>
+    `📣 Miqyos jamoasi sizning nomingizdan «${esc(title)}» reklama e’lonini joyladi. Uni ilovadagi "Mening e’lonlarim" bo‘limida ko‘ring. Blogerlarning so‘rovlari sizga keladi. Savollar bo‘lsa, shu botga yozing.`,
   toBusinessEdited: (title) =>
     `✏️ «${esc(title)}» reklama e’loningiz moderator tomonidan tahrirlandi. Yangi ko‘rinishini ilovadagi "Mening e’lonlarim" bo‘limida ko‘ring. Savollar bo‘lsa, shu botga yozing.`,
   // Telegram profili va telefon raqami faqat qabul qilingach ko'rsatiladi (statusAccepted)
@@ -798,6 +800,8 @@ const ru = {
   adminAlreadyClosed: 'Объявление уже закрыто.',
   toBusinessClosed: (title) =>
     `Ваше рекламное объявление «${esc(title)}» закрыто модератором. Если есть вопросы, напишите в этот бот.`,
+  toBusinessPosted: (title) =>
+    `📣 Команда Miqyos разместила от вашего имени объявление «${esc(title)}». Посмотрите его в разделе «Мои объявления» в приложении. Отклики блогеров будут приходить вам. Если есть вопросы, напишите в этот бот.`,
   toBusinessEdited: (title) =>
     `✏️ Ваше рекламное объявление «${esc(title)}» отредактировано модератором. Посмотрите, как оно выглядит, в разделе «Мои объявления» в приложении. Если есть вопросы, напишите в этот бот.`,
   newApplication: (a, decided = false) =>

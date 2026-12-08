@@ -649,9 +649,11 @@ async function route(ctx, admin, method, path, url, request) {
     const { token, expiresAt } = await createClaim(ctx, admin.id, Number(m[1]));
     return json({ link: `https://t.me/${bot}?start=claim-${token}`, expiresAt });
   }
-  // Jamoa kiritgan e'lon darhol tasdiqlangan: mos blogerlarga xabar navbatga qo'yiladi
+  // Admin biznes nomidan e'lon joylaydi (jamoa kiritgan yoki botda o'zi ro'yxatdan o'tgan biznes).
+  // E'lon darhol tasdiqlangan: mos blogerlarga xabar navbatga qo'yiladi
   if (method === 'POST' && (m = path.match(/^\/api\/admin\/businesses\/(\d+)\/campaigns$/))) {
-    const business = await getManaged(db, Number(m[1]));
+    const business = await getUser(db, Number(m[1]));
+    if (!business || business.role !== 'business' || business.reg_step !== 'done') throw new AppError('not_found', 404);
     if (!isApproved(business)) throw new AppError('forbidden', 403);
     const data = validateCampaign(await readJson(request));
     await assertCanPost(db, business);
@@ -661,14 +663,23 @@ async function route(ctx, admin, method, path, url, request) {
     const id = await createCampaign(db, business.tg_id, { ...data, moderation: 'approved' });
     await enqueueAdBroadcast(db, id);
     await sendAdCard(ctx, await getCampaign(db, id, 0), business.name);
+    // Botda o'zi bor biznes o'z nomidan e'lon chiqqanini bilishi kerak
+    if (!isManagedId(business.tg_id)) {
+      try {
+        await ctx.tg.send(business.tg_id, tr(business.lang).toBusinessPosted(data.title));
+      } catch (e) {
+        console.warn('notify business failed:', e.message);
+      }
+    }
     return json({ id }, 201);
   }
-  // E'lon rasmi: faqat jamoa boshqaradigan biznesniki. Rasm adminning bot bilan chatiga yuklanadi.
+  // E'lon rasmi: jamoa boshqaradigan biznesniki, boshqalarda faqat rasmsiz e'longa (egasining rasmi
+  // almashtirilmaydi). Rasm adminning bot bilan chatiga yuklanadi.
   if (method === 'PUT' && (m = path.match(/^\/api\/admin\/campaigns\/(\d+)\/image$/))) {
     const id = Number(m[1]);
     const current = await getCampaign(db, id, 0);
     if (!current) throw new AppError('not_found', 404);
-    await getManaged(db, current.business_id);
+    if (current.image_key) await getManaged(db, current.business_id);
     const me = await getUser(db, admin.id);
     const image = await uploadImage(ctx, { tg_id: admin.id, lang: me?.lang }, current, await readImage(request));
     await setCampaignImage(db, id, current.business_id, image);

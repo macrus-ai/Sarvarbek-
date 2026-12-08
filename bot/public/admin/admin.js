@@ -692,13 +692,11 @@
       if (u.registered && u.moderation !== 'approved') actions.push(`<button type="button" class="btn btn-ok" data-act="user-mod" data-id="${u.id}" data-action="approve">Tasdiqlash</button>`);
       if (u.registered && u.moderation === 'pending') actions.push(`<button type="button" class="btn btn-danger" data-act="user-mod" data-id="${u.id}" data-action="reject">Rad etish</button>`);
       if (u.registered && u.moderation === 'approved') actions.push(`<button type="button" class="btn btn-danger" data-act="user-mod" data-id="${u.id}" data-action="block">Bloklash</button>`);
+      if (u.role === 'business' && u.registered && u.moderation === 'approved') {
+        if (u.managed) actions.unshift(`<button type="button" class="btn btn-soft" data-act="biz-claim" data-id="${u.id}">Biznesga topshirish</button>`);
+        actions.unshift(`<button type="button" class="btn btn-primary" data-act="ad-new" data-id="${u.id}">${icon('megaphone')}<span>E’lon qo‘shish</span></button>`);
+      }
       if (u.managed) {
-        if (u.moderation === 'approved') {
-          actions.unshift(
-            `<button type="button" class="btn btn-primary" data-act="ad-new" data-id="${u.id}">${icon('megaphone')}<span>E’lon qo‘shish</span></button>`,
-            `<button type="button" class="btn btn-soft" data-act="biz-claim" data-id="${u.id}">Biznesga topshirish</button>`
-          );
-        }
         actions.push(`<button type="button" class="btn btn-soft" data-act="biz-edit" data-id="${u.id}">${icon('pencil')}<span>Tahrirlash</span></button>`);
       }
       actions.push(`<button type="button" class="btn btn-danger" data-act="user-delete" data-id="${u.id}">O‘chirish</button>`);
@@ -778,7 +776,7 @@
     return state.options;
   }
 
-  // id — mavjud e'lonni tahrirlash; businessId — jamoa kiritgan biznesga yangi e'lon
+  // id — mavjud e'lonni tahrirlash; businessId — shu biznes nomidan yangi e'lon
   async function editAd(id, businessId = null) {
     openDrawer(loading);
     try {
@@ -787,7 +785,7 @@
       if (businessId) {
         const { user: u } = await api(`/api/admin/users/${businessId}`);
         c = {
-          managed: true, business: { id: u.id, company: u.company }, category: u.category, platforms: ['Instagram'], accepted: 0,
+          managed: u.managed, business: { id: u.id, company: u.company }, category: u.category, platforms: ['Instagram'], accepted: 0,
           days: 14, slots: 3, raw: { category: u.raw?.category, region: 'all' }
         };
       } else c = (await api(`/api/admin/campaigns/${id}`)).campaign;
@@ -805,7 +803,7 @@
         .map((pl) => `<label class="check"><input type="checkbox" name="platforms" value="${esc(pl)}" ${c.platforms.includes(pl) ? 'checked' : ''}><span>${esc(pl)}</span></label>`)
         .join('');
       const notice = businessId
-        ? 'E’lon darhol tasdiqlangan holda chiqadi, mos blogerlarga botda xabar boradi.'
+        ? `E’lon darhol tasdiqlangan holda chiqadi, mos blogerlarga botda xabar boradi.${c.managed ? '' : ' Biznesga ham “nomingizdan e’lon joylandi” degan xabar boradi, so‘rovlar uning o‘ziga keladi. Avval u bilan kelishing.'}`
         : c.managed
           ? 'Holat va so‘rovlar o‘zgarmaydi, blogerlarga qayta xabar yuborilmaydi.'
           : 'Saqlangach, biznesga botda “e’loningiz tahrirlandi” degan xabar boradi. Rasm, holat va so‘rovlar o‘zgarmaydi.';
@@ -829,7 +827,7 @@
           <div class="field" data-field="region" role="group" aria-label="Hudud"><span>Hudud</span><div class="checks">${regions}</div><small class="muted">Bir nechta hududni belgilash mumkin</small><em class="err" hidden></em></div>
           ${field('city', 'Shahar yoki manzil', input('city', c.city, `maxlength="${L.cityMax}" placeholder="Ixtiyoriy"`))}
           ${field('description', 'Tavsif', `<textarea class="control" name="description" rows="5" maxlength="${L.descriptionMax}" placeholder="Ixtiyoriy">${esc(c.description)}</textarea>`)}
-          ${c.managed ? field('image', c.image ? 'Rasmni almashtirish' : 'Rasm', '<input class="control" name="image" type="file" accept="image/*">', 'Ixtiyoriy, lekin rasmli e’lon yaxshiroq ko‘rinadi') : ''}
+          ${c.managed || businessId ? field('image', c.image ? 'Rasmni almashtirish' : 'Rasm', '<input class="control" name="image" type="file" accept="image/*">', 'Ixtiyoriy, lekin rasmli e’lon yaxshiroq ko‘rinadi') : ''}
           <div class="btn-row sticky-actions">
             <button type="button" class="btn btn-soft" data-act="${businessId ? 'open-user' : 'open-ad'}" data-id="${businessId || c.id}">Bekor qilish</button>
             <button type="submit" class="btn btn-primary">${icon('check')}<span>${businessId ? 'E’lonni joylash' : 'Saqlash'}</span></button>
@@ -933,7 +931,7 @@
     const file = fd.get('image');
     await submitForm(form, async () => {
       // Rasm avval tekshiriladi: yaroqsiz bo'lsa, e'lon ham yaratilmaydi
-      const image = managed && file?.size ? await shrinkImage(file) : null;
+      const image = file?.size ? await shrinkImage(file) : null;
       let id = Number(editId);
       if (id) await api(`/api/admin/campaigns/${id}`, { method: 'PATCH', body });
       else {
@@ -942,7 +940,7 @@
         form.dataset.editAd = id;
       }
       if (image) await api(`/api/admin/campaigns/${id}/image`, { method: 'PUT', raw: image });
-      toast(!editId ? 'E’lon joylandi. Mos blogerlarga xabar boradi.' : managed ? 'Saqlandi' : 'Saqlandi. Biznesga botda xabar bordi.');
+      toast(!editId ? (managed ? 'E’lon joylandi. Mos blogerlarga xabar boradi.' : 'E’lon joylandi. Biznesga va mos blogerlarga xabar boradi.') : managed ? 'Saqlandi' : 'Saqlandi. Biznesga botda xabar bordi.');
       // Orqadagi ro'yxat ham yangilanadi, keyin e'lon oynasi qayta ochiladi
       return () => openAd(id);
     });
