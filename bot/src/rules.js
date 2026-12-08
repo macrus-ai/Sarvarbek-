@@ -6,6 +6,7 @@
 // Jamoa kiritgan bizneslar (managed.js, Telegrami yo'q) o'tkazib yuboriladi.
 // Matn manbasi: Loyiha/Muloqot shablonlari/{Bizneslar,Blogerlar}/qoidalar-xabari.md
 
+import { dayStart } from './access.js';
 import { getSetting, setSetting } from './db.js';
 import { TelegramError } from './telegram.js';
 import { MANAGED_BASE, botIdOf, now } from './util.js';
@@ -201,10 +202,60 @@ export const NOT_SHOP_MESSAGE = {
   ].join('\n')
 };
 
+// Bepul sinovi 16-dekabrda tugaydigan bizneslarga tarif haqida bir martalik xabar (migratsiya 0019 'go' qiladi).
+// Faqat sinovi hali tugamagan va TARIFF_LAST_DAY gacha (shu kun ham) tugaydiganlarga: matnda sana yozilgan.
+// Matn manbasi: Loyiha/Muloqot shablonlari/Bizneslar/tarif-xabari.md
+export const TARIFF_NOTICE = 'tariff_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+const TARIFF_LAST_DAY = '2026-12-16';
+
+export const TARIFF_MESSAGE = {
+  uz: [
+    'Assalomu alaykum! Bu Miqyos jamoasi.',
+    '',
+    '⏳ <b>Bepul sinovingiz 16-dekabrda tugaydi.</b> Shu kuni faol e’lonlaringiz yopiladi va yangi e’lon joylab bo‘lmaydi.',
+    '',
+    'Davom ettirish uchun ta’riflar:',
+    '• 1 oy — 199 000 so‘m',
+    '• 3 oy — 499 000 so‘m',
+    '• 6 oy — 899 000 so‘m',
+    '',
+    '🎁 Birinchi 30 ta biznesga aksiya: oyiga 99 000 so‘m (3 oygacha), 15-dekabrgacha to‘laganlar uchun.',
+    '',
+    'Pullik ta’rifda e’lonlar soni cheklanmaydi (bir vaqtda 20 tagacha faol e’lon).',
+    '',
+    'Ulash uchun “Tarif” deb yozing: @Miqyos_menejer',
+    'Telefon: +998 93 000 84 99'
+  ].join('\n'),
+  ru: [
+    'Здравствуйте! Это команда Miqyos.',
+    '',
+    '⏳ <b>Ваш бесплатный пробный период заканчивается 16 декабря.</b> В этот день активные объявления закроются, и разместить новое будет нельзя.',
+    '',
+    'Тарифы:',
+    '• 1 месяц — 199 000 сум',
+    '• 3 месяца — 499 000 сум',
+    '• 6 месяцев — 899 000 сум',
+    '',
+    '🎁 Акция для первых 30 бизнесов: 99 000 сум в месяц (до 3 месяцев), при оплате до 15 декабря.',
+    '',
+    'На платном тарифе количество объявлений не ограничено (одновременно до 20 активных).',
+    '',
+    'Чтобы подключить, напишите «Тариф»: @Miqyos_menejer',
+    'Телефон: +998 93 000 84 99'
+  ].join('\n')
+};
+
 const AUDIENCES = {
   business: { key: RULES_NOTICE, role: 'business', texts: BUSINESS_RULES },
   blogger: { key: BLOGGER_NOTICE, role: 'blogger', texts: BLOGGER_RULES },
-  notShop: { key: NOT_SHOP_NOTICE, role: 'business', texts: NOT_SHOP_MESSAGE }
+  notShop: { key: NOT_SHOP_NOTICE, role: 'business', texts: NOT_SHOP_MESSAGE },
+  tariff: {
+    key: TARIFF_NOTICE,
+    role: 'business',
+    texts: TARIFF_MESSAGE,
+    where: () => `AND moderation = 'approved' AND access_plan = 'trial' AND access_until > ${now()}
+      AND access_until < ${dayStart(TARIFF_LAST_DAY) + 86400}`
+  }
 };
 
 export const rulesText = (role, lang) => AUDIENCES[role].texts[lang === 'ru' ? 'ru' : 'uz'];
@@ -221,14 +272,15 @@ export async function approvalRules(db, user, botId) {
   return got ? null : rulesText(user.role, user.lang);
 }
 
-const TARGETS_SQL = `SELECT tg_id, lang FROM users
+const targetsSql = (extra) => `SELECT tg_id, lang FROM users
   WHERE role = ?4 AND registered_at IS NOT NULL AND COALESCE(moderation, '') <> 'rejected'
     AND bot_id = ?1 AND tg_id > ?2 AND tg_id < ${MANAGED_BASE}
+    ${extra}
   ORDER BY tg_id LIMIT ?3`;
 
 // Kimlarga boradi (yuborishdan oldin sonini ko'rish uchun ham)
-export async function rulesTargets(db, role, botId, after = 0, limit = 1000000) {
-  const { results } = await db.prepare(TARGETS_SQL).bind(botId, after, limit, role).all();
+export async function rulesTargets(db, role, botId, after = 0, limit = 1000000, extra = '') {
+  const { results } = await db.prepare(targetsSql(extra)).bind(botId, after, limit, role).all();
   return results;
 }
 
@@ -243,12 +295,12 @@ async function swapState(db, key, from, to) {
   return r.meta.changes > 0;
 }
 
-// Bitta ishga tushish (kind: 'business', 'blogger' yoki 'notShop'). Qaytaradi: { sent, skipped, done } yoki null
+// Bitta ishga tushish (kind: 'business', 'blogger', 'notShop' yoki 'tariff'). Qaytaradi: { sent, skipped, done } yoki null
 // (ish yo'q yoki navbatni boshqa ishga tushish oldi).
 // Ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormasligi uchun guruh yuborishdan OLDIN band qilinadi:
 // sozlama guruh oxiridagi id ga suriladi. Telegram "kuting" desa, yuborilmay qolganlar uchun orqaga qaytariladi.
 export async function noticeRules(ctx, kind, { limit = 10 } = {}) {
-  const { key, role, texts } = AUDIENCES[kind];
+  const { key, role, texts, where } = AUDIENCES[kind];
   const state = await getSetting(ctx.db, key);
   if (!state || state === 'done') return null;
 
@@ -261,7 +313,7 @@ export async function noticeRules(ctx, kind, { limit = 10 } = {}) {
     }
   }
 
-  const targets = await rulesTargets(ctx.db, role, botIdOf(ctx.env.BOT_TOKEN), after, limit);
+  const targets = await rulesTargets(ctx.db, role, botIdOf(ctx.env.BOT_TOKEN), after, limit, where?.());
   const last = targets.length ? targets[targets.length - 1].tg_id : after;
   const claimed = targets.length < limit ? 'done' : JSON.stringify({ after: last });
   if (!(await swapState(ctx.db, key, state, claimed))) return null;

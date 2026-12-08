@@ -107,8 +107,8 @@ export default {
     } catch (e) {
       console.error('business access cron failed:', e);
     }
-    // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice = 'go' bo'lsa)
-    for (const role of ['business', 'blogger', 'notShop']) {
+    // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice / tariff_notice = 'go' bo'lsa)
+    for (const role of ['business', 'blogger', 'notShop', 'tariff']) {
       try {
         const r = await noticeRules(ctx, role);
         if (r) console.log(`${role} notice:`, JSON.stringify(r));

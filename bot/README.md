@@ -144,6 +144,7 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Ayrim bizneslar platformani mahsulot sotiladigan joy deb o‘ylagani uchun bu tushuntirish to‘rt joyda turadi: biznes rolini tanlaganda va ro‘yxatdan o‘tish boshida (`i18n.js`, `NOT_SHOP`), profil tasdiqlanganda (`approvedBusiness`: barter yoki pullik, 3 qadam, misol), mini ilovadagi e’lon shakli tepasida (`offerNote`) va saytda “E’lon turi” bo‘limida (`deal.shop.*`).
 
 - Hozirgi bizneslarga shu mavzuda bir martalik xabar: `rules.js` (`NOT_SHOP_MESSAGE`), `settings.not_shop_notice`; migratsiya `0018_not_shop_notice.sql` uni `go` qiladi, cron daqiqasiga 10 tadan yuboradi.
+- Tarif haqida bir martalik xabar: `rules.js` (`TARIFF_MESSAGE`), `settings.tariff_notice`; migratsiya `0019_tariff_notice.sql`. Faqat bepul sinovi 16.12.2026 gacha tugaydigan, tasdiqlangan bizneslarga boradi.
 
 ### Biznes ta’rifi (bepul sinov va pullik ta’rif)
 
