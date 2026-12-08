@@ -133,7 +133,7 @@ test('biznes botda "Bajarildi" bosadi: keys saytda chiqadi, jamoaga va blogerga 
   assert.equal(b.views, 12500);
   assert.equal(list.data.totals.cases, 1);
   // Telegram ID, telefon yo'q
-  assert.doesNotMatch(JSON.stringify(list.data), /998d{9}|+998|"100"|"200"/);
+  assert.doesNotMatch(JSON.stringify(list.data), /998\d{9}|\+998|"100"|"200"/);
 
   // Ochiq API: biznes sahifasi, har bir e'lon bo'yicha natijalar
   const page = await getPublic(`/public/cases/${publicId}`);
