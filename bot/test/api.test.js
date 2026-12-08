@@ -203,7 +203,7 @@ test('o‘rinlar to‘lsa yangi so‘rov va qabul to‘xtaydi', async () => {
   assert.equal(reject.status, 200);
 });
 
-test('kampaniyani yopish va qayta ochish', async () => {
+test('kampaniya yopiladi va qayta ochilmaydi', async () => {
   await setup();
   const { data } = await createCampaign(env, business);
   const id = data.campaign.id;
@@ -217,7 +217,9 @@ test('kampaniyani yopish va qayta ochish', async () => {
   assert.equal(notOwner.status, 403);
 
   const reopened = await api(env, business, `/api/campaigns/${id}`, { method: 'PATCH', body: { status: 'active' } });
-  assert.equal(reopened.data.campaign.status, 'active');
+  assert.equal(reopened.status, 409);
+  assert.equal(reopened.data.error, 'campaign_reopen_blocked');
+  assert.equal((await api(env, blogger, '/api/campaigns')).data.campaigns.length, 0);
 
   const mine = await api(env, business, '/api/my/campaigns');
   assert.equal(mine.data.campaigns.length, 1);

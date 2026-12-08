@@ -113,14 +113,14 @@ export async function accessOut(db, user) {
   };
 }
 
-// Yangi e'lon joylash yoki yopilganini qayta ochishdan oldin. newAd — yangi e'lon (bepul sinovdagi e'lonlar soni tekshiriladi).
-export async function assertCanPost(db, user, { newAd = true } = {}) {
+// Yangi e'lon joylashdan oldin: muddat ochiqmi va bepul sinovdagi e'lonlar tugamaganmi.
+export async function assertCanPost(db, user) {
   const u = await ensureAccess(db, user);
   if (!u || u.role !== 'business') return u;
   if (!u.access_until || Number(u.access_until) <= now()) {
     throw new AppError('access_expired', 403, { plan: u.access_plan || null, contact: CONTACT });
   }
-  if (newAd && u.access_plan === 'trial' && (Number(await trialAdsUsed(db, u)) || 0) >= TRIAL_ADS) {
+  if (u.access_plan === 'trial' && (Number(await trialAdsUsed(db, u)) || 0) >= TRIAL_ADS) {
     throw new AppError('trial_ads_used', 403, { limit: TRIAL_ADS, contact: CONTACT });
   }
   return u;
@@ -233,7 +233,7 @@ const TEXT = {
       `${n ? `Faol e’lonlaringiz (${n} ta) yopildi.\n\n` : ''}${prices}\n\nYangi e’lon joylash uchun pullik ta’rif ulang: ${CONTACT}`,
     opened: (plan, from, until) =>
       `✅ <b>${plan === 'trial' ? 'Bepul sinov' : 'Pullik ta’rif'} ochildi: ${from} – ${until}.</b>\n\n` +
-      `Endi reklama e’loni joylashingiz mumkin. Yopilgan e’lonlarni ilovadagi «E’lonlarim» bo‘limidan qayta ochish mumkin. ` +
+      `Endi reklama e’loni joylashingiz mumkin. Yopilgan e’lonlar qayta ochilmaydi: yangi e’lon joylang. ` +
       `Muddat ${until} kuni tugaydi.`,
     adminClosed: (u, n) =>
       `🔒 <b>Dostup yopildi</b>: ${esc(u.company || u.name || u.tg_id)}${u.name && u.company ? ` (${esc(u.name)})` : ''}\n` +
@@ -250,7 +250,7 @@ const TEXT = {
       `${n ? `Активные объявления (${n}) закрыты.\n\n` : ''}${prices}\n\nЧтобы размещать объявления, подключите платный тариф: ${CONTACT}`,
     opened: (plan, from, until) =>
       `✅ <b>${plan === 'trial' ? 'Пробный период' : 'Платный тариф'} открыт: ${from} – ${until}.</b>\n\n` +
-      `Теперь можно размещать объявления. Закрытые объявления можно снова открыть в разделе «Мои объявления». ` +
+      `Теперь можно размещать объявления. Закрытые объявления снова не открываются: разместите новое. ` +
       `Срок заканчивается ${until}.`
   }
 };

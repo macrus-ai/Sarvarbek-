@@ -245,7 +245,49 @@ export const TARIFF_MESSAGE = {
   ].join('\n')
 };
 
+// E'lonlari 2026-12-08 da yopilgan bizneslarga bir martalik xabar. Yuborish: settings.closed_ads_notice = 'go'.
+// Miqyos'ning o'z hisobi (9161445380) kirmaydi.
+export const CLOSED_ADS_NOTICE = 'closed_ads_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+const CLOSED_AD_IDS = [6, 9, 10, 15, 22, 23, 24, 26, 27, 28, 30, 31, 33, 34, 36, 37, 38, 45];
+const OWN_BUSINESS_ID = 9161445380;
+
+export const CLOSED_ADS_MESSAGE = {
+  uz: [
+    'Assalomu alaykum! Bu Miqyos jamoasi.',
+    '',
+    'Botdagi oldingi reklama e’lonlaringiz yopildi. Ular qayta ochilmaydi.',
+    '',
+    'Iltimos, qoidalar («📋 Qoidalar») va tijorat taklifimiz («📄 Tijorat taklifi») bilan tanishib chiqib, yangi e’lon joylang.',
+    '',
+    '❗️ Bloger reklama qilgach, kelishilgan mahsulot yoki pulni albatta bering va blogerlarning xabarlariga javob yozing.',
+    '',
+    '🎁 Siz uchun bepul ta’rif: <b>2 ta e’lon, 10 kun muddat</b>.',
+    '',
+    'Savollar bo‘lsa: @Miqyos_menejer · +998 93 000 84 99'
+  ].join('\n'),
+  ru: [
+    'Здравствуйте! Это команда Miqyos.',
+    '',
+    'Ваши прежние рекламные объявления в боте закрыты. Открыть их снова нельзя.',
+    '',
+    'Пожалуйста, ознакомьтесь с правилами («📋 Правила») и коммерческим предложением, затем разместите новое объявление.',
+    '',
+    '❗️ После рекламы обязательно передайте блогеру оговорённый товар или деньги и отвечайте на сообщения блогеров.',
+    '',
+    '🎁 Для вас бесплатный тариф: <b>2 объявления на 10 дней</b>.',
+    '',
+    'Вопросы: @Miqyos_menejer · +998 93 000 84 99'
+  ].join('\n')
+};
+
 const AUDIENCES = {
+  closedAds: {
+    key: CLOSED_ADS_NOTICE,
+    role: 'business',
+    texts: CLOSED_ADS_MESSAGE,
+    where: () => `AND tg_id <> ${OWN_BUSINESS_ID}
+      AND tg_id IN (SELECT business_id FROM campaigns WHERE id IN (${CLOSED_AD_IDS.join(',')}))`
+  },
   business: { key: RULES_NOTICE, role: 'business', texts: BUSINESS_RULES },
   blogger: { key: BLOGGER_NOTICE, role: 'blogger', texts: BLOGGER_RULES },
   notShop: { key: NOT_SHOP_NOTICE, role: 'business', texts: NOT_SHOP_MESSAGE },

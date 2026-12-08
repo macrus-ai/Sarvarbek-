@@ -111,13 +111,13 @@
       acceptedOf: (a, s) => `Qabul qilingan: ${a} / ${s}`,
       pendingN: (n) => `${n} ta yangi so‘rov`,
       closeCampaign: 'Yopish',
-      reopenCampaign: 'Qayta ochish',
       viewRequests: 'So‘rovlar',
-      closeConfirm: 'E’lon yopilsa, blogerlar uni ko‘rmaydi. Yopilsinmi?',
+      closeConfirm: 'E’lon yopilsa, blogerlar uni ko‘rmaydi va uni qayta ochib bo‘lmaydi. Yopilsinmi?',
       deleteBusiness: 'Biznesni o‘chirish',
       deleteBusinessConfirm: 'Biznesingiz, barcha reklama e’lonlaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi. Keyin qaytadan ro‘yxatdan o‘tasiz. Davom etilsinmi?',
       campaignClosed: 'E’lon yopildi',
-      campaignReopened: 'E’lon qayta ochildi',
+      reopenBlockedNote: 'Yopilgan e’lon qayta ochilmaydi. Yangi e’lon joylang.',
+      err_campaign_reopen_blocked: 'Yopilgan e’lonni qayta ochib bo‘lmaydi. Yangisini joylang.',
       offerNote: '🤝 Bu savdo e’loni emas, blogerga taklif. Barterda yozgan mahsulot yoki xizmatingizni bloger bepul oladi, pullik e’londa unga pul to‘laysiz. Evaziga u sizni reklama qiladi.',
       fTitle: 'Blogerga nima berasiz?',
       fTitlePh: 'Masalan, Tabiiy yuz kremi',
@@ -427,13 +427,13 @@
       acceptedOf: (a, s) => `Принято: ${a} / ${s}`,
       pendingN: (n) => `Новых откликов: ${n}`,
       closeCampaign: 'Закрыть',
-      reopenCampaign: 'Открыть снова',
       viewRequests: 'Отклики',
-      closeConfirm: 'Закрытое объявление блогеры не увидят. Закрыть?',
+      closeConfirm: 'Закрытое объявление блогеры не увидят, и открыть его снова будет нельзя. Закрыть?',
       deleteBusiness: 'Удалить бизнес',
       deleteBusinessConfirm: 'Бизнес, все ваши объявления и отклики на них будут удалены безвозвратно. Затем вы зарегистрируетесь заново. Продолжить?',
       campaignClosed: 'Объявление закрыто',
-      campaignReopened: 'Объявление снова открыто',
+      reopenBlockedNote: 'Закрытое объявление снова не открывается. Разместите новое.',
+      err_campaign_reopen_blocked: 'Закрытое объявление нельзя открыть снова. Разместите новое.',
       offerNote: '🤝 Это не объявление о продаже, а предложение блогеру. В бартере блогер получает указанный товар или услугу бесплатно, в платном объявлении вы платите ему деньгами. Взамен он рекламирует вас.',
       fTitle: 'Что вы даёте блогеру?',
       fTitlePh: 'Например, натуральный крем для лица',
@@ -1413,7 +1413,8 @@
     if (c.own && c.moderation === 'rejected') ownStats = `<div class="notice notice-danger">${esc(t('adRejectedNote'))}</div>`;
 
     const image = c.image ? `<img class="detail-img" src="${esc(c.image.url)}" alt="${esc(c.title)}">` : '';
-    // Biznes joylangan e'lonni o'zgartira olmaydi: faqat yopish yoki qayta ochish
+    // Biznes joylangan e'lonni o'zgartira olmaydi: faqat yopish mumkin
+    if (c.own && c.status !== 'active' && c.moderation !== 'rejected') ownStats += `<div class="notice notice-warn">${esc(t('reopenBlockedNote'))}</div>`;
     if (c.own && c.moderation !== 'rejected') ownStats += `<p class="muted small locked-note">${esc(t('adLockedNote'))}</p>`;
 
     return `<article class="detail">
@@ -1433,12 +1434,11 @@
     const c = state.detail;
     if (!c) return '';
     if (c.own) {
-      // Rad etilgan e'lonni qayta ochib bo'lmaydi
-      let toggle =
+      // Yopilgan e'lon qayta ochilmaydi, faqat yopish tugmasi bor
+      const toggle =
         c.status === 'active'
           ? `<button type="button" class="btn btn-quiet" data-act="campaign-status" data-status="closed">${esc(t('closeCampaign'))}</button>`
-          : `<button type="button" class="btn btn-secondary" data-act="campaign-status" data-status="active">${esc(t('reopenCampaign'))}</button>`;
-      if (c.moderation === 'rejected' && c.status !== 'active') toggle = '';
+          : '';
       return `${toggle}<button type="button" class="btn btn-primary" data-act="campaign-requests">${esc(t('viewRequests'))}</button>`;
     }
     if (state.role !== 'blogger') return '';
@@ -2039,7 +2039,7 @@
       state.detail = data.campaign;
       state.data.myCampaigns = null;
       haptic('success');
-      toast(status === 'closed' ? t('campaignClosed') : t('campaignReopened'));
+      toast(t('campaignClosed'));
       render();
     } catch (e) {
       haptic('error');

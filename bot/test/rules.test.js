@@ -1,7 +1,7 @@
 // Bizneslarga qoidalar haqida bir martalik xabar (src/rules.js)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { BLOGGER_RULES, BUSINESS_RULES, NOT_SHOP_MESSAGE, TARIFF_MESSAGE } from '../src/rules.js';
+import { BLOGGER_RULES, BUSINESS_RULES, CLOSED_ADS_MESSAGE, NOT_SHOP_MESSAGE, TARIFF_MESSAGE } from '../src/rules.js';
 import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
 
 let tg;
@@ -212,4 +212,24 @@ test('tarif xabari faqat sinovi 16-dekabrgacha tugaydigan bizneslarga, o‘z til
   assert.equal(got(802)[0].body.text, TARIFF_MESSAGE.ru);
   for (const id of [803, 804, 805, 806, 807]) assert.equal(got(id).length, 0, String(id));
   assert.equal(await setting('tariff_notice'), 'done');
+});
+
+test('“e’lonlar yopildi” xabari faqat e’loni yopilgan biznesga va bir marta boradi', async () => {
+  await registerBusiness(env, tgUser(901));
+  await registerBusiness(env, tgUser(902));
+  await env.DB.prepare(
+    `INSERT INTO campaigns (id, business_id, title, category, value, platforms, format, days, slots, status, created_at, updated_at)
+     VALUES (6, 901, 'Eski', 'food', 1, 'instagram', 'reels', 7, 1, 'closed', 0, 0)`
+  ).run();
+  const got = (id) => tg.sent(id).filter((c) => Object.values(CLOSED_ADS_MESSAGE).includes(c.body.text));
+
+  tg.clear();
+  await runCron(env); // ruxsatsiz ketmaydi
+  assert.equal(got(901).length, 0);
+  await putSetting('closed_ads_notice', 'go');
+  await runCron(env);
+  await runCron(env);
+  assert.equal(got(901).length, 1);
+  assert.equal(got(902).length, 0);
+  assert.equal(await setting('closed_ads_notice'), 'done');
 });
