@@ -141,8 +141,18 @@
       fRegionHint: 'Bir nechta hududni belgilash mumkin. Mahsulot yetkazib berilsa yoki xizmat onlayn bo‘lsa, “Butun O‘zbekiston”ni tanlang.',
       regionsMore: (n) => `+${n} hudud`,
       e_region: 'Kamida bitta hududni tanlang',
-      fDesc: 'Tavsif',
+      fDesc: 'Qo‘shimcha shartlar',
       fDescPh: 'Mahsulot, shartlar va yetkazib berish haqida',
+      fBrief: 'Blogerga topshiriq',
+      fBriefHint: 'Aniq topshiriq bo‘lsa, bloger siz xohlagan reklamani qiladi',
+      fShow: 'Videoda nima ko‘rsatilsin?',
+      fShowPh: 'Masalan, qadoqni ochish va kremni surtish',
+      fSay: 'Nima aytilsin?',
+      fSayPh: 'Masalan, narxi, manzil va yetkazib berish borligi',
+      fSample: 'Namuna video havolasi',
+      briefShow: 'Ko‘rsatilsin',
+      briefSay: 'Aytilsin',
+      briefSample: 'Namuna',
       fImage: 'Rasm',
       imageAdd: 'Rasm qo‘shish',
       imageHint: 'Rasmli e’lon ko‘proq e’tibor tortadi',
@@ -162,7 +172,7 @@
       e_days: '1 dan 90 gacha',
       e_slots: '1 dan 100 gacha',
       e_city: '40 belgidan oshmasin',
-      e_description: '600 belgidan oshmasin',
+      e_description: 'Topshiriq va shartlar jami 600 belgidan oshmasin',
       filterNew: 'Yangi',
       filterAccepted: 'Qabul qilingan',
       filterAll: 'Hammasi',
@@ -197,6 +207,7 @@
       upTo: (n) => `${n} gacha`,
       stats: 'Statistika',
       verified: 'Tasdiqlangan',
+      historyDone: (n) => `Miqyosda ${n} ta ish bajargan`,
       contactHidden: 'Telegram va telefon raqami so‘rovni qabul qilgach ko‘rinadi.',
       close: 'Yopish',
       err_campaign_rejected: 'Rad etilgan e’lonni qayta ochib bo‘lmaydi. Yangisini joylang.',
@@ -446,8 +457,18 @@
       fRegionHint: 'Можно выбрать несколько регионов. Если есть доставка или услуга онлайн, выберите «Весь Узбекистан».',
       regionsMore: (n) => `и ещё ${n}`,
       e_region: 'Выберите хотя бы один регион',
-      fDesc: 'Описание',
+      fDesc: 'Дополнительные условия',
       fDescPh: 'О товаре, условиях и доставке',
+      fBrief: 'Задание для блогера',
+      fBriefHint: 'С чётким заданием блогер сделает именно ту рекламу, которую вы хотите',
+      fShow: 'Что показать в видео?',
+      fShowPh: 'Например, распаковку и нанесение крема',
+      fSay: 'Что сказать?',
+      fSayPh: 'Например, цену, адрес и что есть доставка',
+      fSample: 'Ссылка на видео-пример',
+      briefShow: 'Показать',
+      briefSay: 'Сказать',
+      briefSample: 'Пример',
       fImage: 'Фото',
       imageAdd: 'Добавить фото',
       imageHint: 'Объявления с фото привлекают больше внимания',
@@ -467,7 +488,7 @@
       e_days: 'От 1 до 90',
       e_slots: 'От 1 до 100',
       e_city: 'Не больше 40 символов',
-      e_description: 'Не больше 600 символов',
+      e_description: 'Задание и условия вместе — не больше 600 символов',
       filterNew: 'Новые',
       filterAccepted: 'Принятые',
       filterAll: 'Все',
@@ -502,6 +523,7 @@
       upTo: (n) => `до ${n}`,
       stats: 'Статистика',
       verified: 'Подтверждён',
+      historyDone: (n) => `Выполнено работ в Miqyos: ${n}`,
       contactHidden: 'Telegram и телефон будут видны после того, как вы примете отклик.',
       close: 'Закрыть',
       err_campaign_rejected: 'Отклонённое объявление нельзя открыть снова. Разместите новое.',
@@ -1336,6 +1358,7 @@
         <div><strong>${esc(b.name)}</strong>${b.verified ? `<span class="pill pill-accepted">✅ ${esc(t('verified'))}</span>` : ''}${b.username ? `<span class="muted">@${esc(b.username)}</span>` : ''}</div>
       </div>
       <div class="facts"><span>${esc(b.platform)} · ${esc(followersLabel(b.followers))}</span>${reach}<span>${esc(nicheName(b.niche))}</span>${b.region ? `<span>${icon('pin')}${esc(t('audience'))}: ${esc(regionName(b.region))}</span>` : ''}</div>
+      ${b.done ? `<p class="small">🤝 ${esc(t('historyDone', b.done))}${b.rating ? ` · ★ ${b.rating}` : ''}</p>` : ''}
       ${profile}
       ${stats}
       ${r.message ? `<blockquote class="quote">${esc(r.message)}</blockquote>` : ''}
@@ -1401,7 +1424,7 @@
       <div class="value-box"><span>${dealTag(c)} ${esc(t(c.dealType === 'money' ? 'valueMoney' : 'value'))}</span><strong>${money(c.value)}</strong></div>
       ${c.dealType === 'money' ? `<p class="muted small">${esc(t('moneyNote'))}</p>` : ''}
       <dl class="card meta">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      ${c.description ? `<section class="card"><h2 class="card-title">${esc(t('description'))}</h2><p class="pre">${esc(c.description)}</p></section>` : ''}
+      ${c.description ? `<section class="card"><h2 class="card-title">${esc(t('description'))}</h2><p class="pre">${linkify(c.description)}</p></section>` : ''}
       ${ownStats}${status}${unmetNote}${applyField}
     </article>`;
   }
@@ -1480,6 +1503,13 @@
         ${field('minFollowers', lbl('nc-min', t('fMin'), true), `<input id="nc-min" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minFollowers)}">`, `<span class="hint">${esc(t('fMinHint'))}</span>`)}
         ${field('minViews', lbl('nc-minv', t('fMinViews'), true), `<input id="nc-minv" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minViews)}">`, `<span class="hint">${esc(t('fMinViewsHint'))}</span>`)}
         ${field('city', lbl('nc-city', t('fCity'), true), `<input id="nc-city" class="control" maxlength="40" placeholder="${esc(t('fCityPh'))}" value="${esc(f.city)}">`)}
+        <div class="field">
+          <span class="label">${esc(t('fBrief'))}<span class="opt">${esc(t('optional'))}</span></span>
+          <span class="hint">${esc(t('fBriefHint'))}</span>
+        </div>
+        ${field('briefShow', lbl('nc-show', t('fShow'), true), `<textarea id="nc-show" class="control" rows="2" maxlength="200" placeholder="${esc(t('fShowPh'))}">${esc(f.briefShow || '')}</textarea>`)}
+        ${field('briefSay', lbl('nc-say', t('fSay'), true), `<textarea id="nc-say" class="control" rows="2" maxlength="200" placeholder="${esc(t('fSayPh'))}">${esc(f.briefSay || '')}</textarea>`)}
+        ${field('briefSample', lbl('nc-sample', t('fSample'), true), `<input id="nc-sample" class="control" inputmode="url" autocomplete="off" maxlength="200" placeholder="https://instagram.com/reel/…" value="${esc(f.briefSample || '')}">`)}
         ${field('description', lbl('nc-desc', t('fDesc'), true), `<textarea id="nc-desc" class="control" maxlength="600" placeholder="${esc(t(isMoney ? 'fDescMoneyPh' : 'fDescPh'))}">${esc(f.description)}</textarea>`)}
       </form>`;
   }
@@ -1677,9 +1707,31 @@
       days: val('nc-days'),
       slots: val('nc-slots'),
       city: val('nc-city').trim(),
+      briefShow: val('nc-show').trim(),
+      briefSay: val('nc-say').trim(),
+      briefSample: val('nc-sample').trim(),
       description: val('nc-desc').trim()
     });
   }
+
+  // Topshiriq savollari alohida maydon emas: e'lon tavsifiga sarlavhali qatorlar bo'lib qo'shiladi
+  function fullDescription(f) {
+    let sample = f.briefSample || '';
+    if (sample && !/^https?:\/\//i.test(sample) && /^[\w-]+(\.[\w-]+)+\//.test(sample)) sample = `https://${sample}`;
+    const brief = [
+      ['briefShow', f.briefShow],
+      ['briefSay', f.briefSay],
+      ['briefSample', sample]
+    ]
+      .filter(([, value]) => value)
+      .map(([key, value]) => `${t(key)}: ${value}`)
+      .join('\n');
+    return [brief, f.description].filter(Boolean).join('\n\n');
+  }
+
+  // Tavsif ichidagi havolalar bosiladigan bo'ladi (matn avval ekranlanadi)
+  const linkify = (text) =>
+    esc(text).replace(/https?:\/\/[^\s<]+/g, (url) => `<button type="button" class="link-btn" data-act="link" data-url="${url}">${url}</button>`);
 
   const digits = (v) => {
     const s = String(v ?? '').replace(/[\s ]/g, '');
@@ -1702,7 +1754,7 @@
     if (!inRange(digits(f.days), 1, 90)) errors.days = true;
     if (!inRange(digits(f.slots), 1, 100)) errors.slots = true;
     if (f.city.length > 40) errors.city = true;
-    if (f.description.length > 600) errors.description = true;
+    if (fullDescription(f).length > 600) errors.description = true;
     return errors;
   }
 
@@ -1743,7 +1795,7 @@
           days: digits(f.days),
           slots: digits(f.slots),
           city: f.city,
-          description: f.description
+          description: fullDescription(f)
         }
       });
       // Bepul sinovdagi e'lonlar hisobi

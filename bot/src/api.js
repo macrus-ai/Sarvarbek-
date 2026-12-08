@@ -135,6 +135,9 @@ function requestOut(r) {
       reelsReach: r.reels_reach || null,
       statsImage: statsImageUrl(r.blogger_id, r.stats_key),
       verified: Boolean(r.stats_key),
+      // Miqyosda tasdiqlangan ishlar soni va o'rtacha baho (baho bo'lmasa null)
+      done: r.done_count || 0,
+      rating: r.avg_rating ?? null,
       niche: r.niche,
       region: r.region || null,
       phone: r.status === 'accepted' && r.phone ? formatPhone(r.phone) : null

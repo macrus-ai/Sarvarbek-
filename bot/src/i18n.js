@@ -378,6 +378,7 @@ const uz = {
       '',
       ...[
         `👤 ${esc(a.blogger_name)}${a.stats_file_id ? ' · ✅ Tasdiqlangan' : ''}`,
+        a.done_count ? `🤝 Miqyosda ${a.done_count} ta ish bajargan${a.avg_rating ? ` · ★ ${a.avg_rating}` : ''}` : '',
         profileLine(a.platform, a.profile),
         `👥 ${followersLabel(a.followers)} obunachi`,
         ...viewsLines(a, 'uz'),
@@ -810,6 +811,7 @@ const ru = {
       '',
       ...[
         `👤 ${esc(a.blogger_name)}${a.stats_file_id ? ' · ✅ Подтверждён' : ''}`,
+        a.done_count ? `🤝 Выполнено работ в Miqyos: ${a.done_count}${a.avg_rating ? ` · ★ ${a.avg_rating}` : ''}` : '',
         profileLine(a.platform, a.profile),
         `👥 ${followersLabel(a.followers, 'ru')} подписчиков`,
         ...viewsLines(a, 'ru'),

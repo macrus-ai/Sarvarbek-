@@ -1062,3 +1062,6 @@ textarea.control { min-height: 92px; resize: vertical; }
 .deal { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .deal-barter { background: var(--brand-soft); color: var(--brand); }
 .deal-money { background: var(--ok-soft); color: var(--ok); }
+
+/* Tavsif ichidagi havola (namuna video): uzun manzil qatorga sig‘sin */
+.pre .link-btn { display: inline; padding: 0; text-align: left; overflow-wrap: anywhere; }
