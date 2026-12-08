@@ -616,6 +616,7 @@ export async function deleteUserData(db, id) {
   await db.prepare('DELETE FROM ad_broadcasts WHERE campaign_id IN (SELECT id FROM campaigns WHERE business_id = ?1)').bind(id).run();
   await db.prepare('DELETE FROM campaigns WHERE business_id = ?1').bind(id).run();
   await db.prepare('DELETE FROM business_claims WHERE business_id = ?1').bind(id).run();
+  await db.prepare('DELETE FROM blogger_reviews WHERE user_id = ?1').bind(id).run();
   await db.prepare('DELETE FROM users WHERE tg_id = ?1').bind(id).run();
 }
 

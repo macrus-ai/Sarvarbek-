@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { instagramUsername } from '../src/igcheck.js';
+import { fetchInstagram, instagramUsername } from '../src/igcheck.js';
 import { createEnv, fakeTelegram, press, say, tgUser } from './helpers.js';
 
 let tg;
@@ -54,21 +54,30 @@ test('instagramUsername: oddiy profil havolasidan username oladi', () => {
   assert.equal(instagramUsername('nohavola'), null);
 });
 
-test('mavjud bo‘lmagan Instagram akkaunt rad etiladi, bloger qayta yozadi', async () => {
+test('topilmagan akkaunt ro‘yxatdan o‘tishni to‘xtatmaydi (shaxsiy akkaunt ham shunday ko‘rinadi)', async () => {
   const env = withMeta();
-  fakeGraph((url) => (decodeURIComponent(url).includes('username(yoq_akkaunt)') ? notFound() : found()));
+  fakeGraph(() => notFound());
   const user = tgUser(601);
   await toProfileStep(env, user);
-
-  await say(env, user, 'https://instagram.com/yoq_akkaunt');
-  assert.match(lastText(user.id), /Bunday Instagram akkaunt topilmadi/);
-  assert.equal(graphCalls.length, 1);
-
-  // Xato manzil saqlanmadi: bloger shu qadamda turibdi va to'g'risini yuboradi
-  await say(env, user, 'https://instagram.com/bor_akkaunt');
-  assert.equal(graphCalls.length, 2);
-  assert.doesNotMatch(lastText(user.id), /topilmadi/);
+  await say(env, user, 'https://instagram.com/shaxsiy_akkaunt');
+  assert.equal(graphCalls.length, 0);
   assert.match(lastText(user.id), /Obunachilaringiz soni/);
+});
+
+test('fetchInstagram: holatlar', async () => {
+  const env = { META_IG_USER_ID: '1', META_ACCESS_TOKEN: 't' };
+  const url = 'https://instagram.com/madina';
+  assert.equal((await fetchInstagram({}, url)).state, 'off');
+  for (const [respond, state] of [[notFound, 'missing'], [tokenExpired, 'unknown'], [found, 'ok']]) {
+    restoreGraph?.();
+    fakeGraph(respond);
+    assert.equal((await fetchInstagram(env, url)).state, state);
+  }
+  restoreGraph();
+  fakeGraph(() => {
+    throw new Error('network down');
+  });
+  assert.equal((await fetchInstagram(env, url)).state, 'unknown');
 });
 
 test('Meta ishlamasa (token xatosi, tarmoq) bloger to‘xtatilmaydi', async () => {

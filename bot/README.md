@@ -67,6 +67,16 @@ Yangi bloger va biznes ro‘yxatdan o‘tgach **moderatsiyada** turadi: ilova oc
 - **Referal havola** (reklama bergan blogerni hisoblash): `t.me/miqyosbot?start=blogger-uz-ref-dildora`. `ref-<kod>` oxiriga qo‘shiladi, kod 1–30 ta lotin harf yoki raqam. Rol va til tayyor bo‘lsa, savol o‘tkazib yuboriladi. Kod faqat yangi (ro‘yxatdan o‘tmagan) foydalanuvchiga va birinchi marta saqlanadi (`users.ref`). Admin botda `/ref` (hamma kodlar) yozsa: jami kelganlar, ro‘yxatdan o‘tganlar, tasdiqlangan bloger va biznes soni chiqadi. `/ref dildora` esa shu kod bilan kelgan oxirgi 30 kishining ro‘yxatini ham beradi: ism, @username, rol, moderatsiya holati, platforma, obunachi oralig‘i va profil havolasi (telefon chiqmaydi).
 - Bu yangilanishdan oldin ro‘yxatdan o‘tganlar tasdiqlangan hisoblanadi.
 
+#### Tekshiruvchi agent (`src/review.js`)
+
+Yangi (yoki qayta yuborgan) Instagram blogeri moderatsiyaga tushganda agent bir-ikki daqiqada uning kartasiga javob qilib xulosa yozadi: **Mos**, **Shubhali** yoki **Mos emas**, sabablari bilan. Qarorni odam qabul qiladi: agent o‘zi tasdiqlamaydi va rad etmaydi.
+
+- **Mos:** kamida 500 obunachi; tanlagan obunachi oralig‘i haqiqiysiga to‘g‘ri (10% farqgacha); kamida 9 ta post, oxirgisi 30 kun ichida; o‘rtacha layk va izoh obunachining kamida 1%i; skrinshot bor va tanlagan raqamlariga mos.
+- **Mos emas:** 500 dan kam obunachi yoki taqiqlangan reklama (qimor va bukmekerlik, 18+, moliyaviy piramida, alkogol va tamaki).
+- **Shubhali:** qolgan har qanday bajarilmagan yoki tekshirib bo‘lmagan talab (jumladan Meta topa olmagan akkaunt: havola xato yoki akkaunt shaxsiy).
+- Raqamlarni kod hisoblaydi; Claude (`claude-sonnet-5-5`) faqat skrinshotni o‘qiydi va taqiqlangan reklamani qidiradi. Ism, telefon va Telegram ma’lumotlari yuborilmaydi.
+- Navbat `blogger_reviews` jadvalida, cron daqiqada bittadan tekshiradi. `ANTHROPIC_API_KEY` bo‘lmasa, agent o‘chiq. TikTok, YouTube va Telegram blogerlari tekshirilmaydi.
+
 #### Moderatsiya guruhini ulash
 
 1. Telegramda guruh oching (masalan, "Miqyos moderatsiya") va jamoangizni qo‘shing.
@@ -229,7 +239,7 @@ Tokenni hech kimga yubormang va chatlarga yozmang: u bilan botingizni boshqarish
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token |
 | `CLOUDFLARE_ACCOUNT_ID` | *(ixtiyoriy)* Cloudflare Account ID. Kerak emas: workflow uni tokendan o‘zi topadi. Faqat tokeningiz bir nechta akkauntga tegishli bo‘lsa qo‘shing |
 | `ADMIN_IDS` | *(ixtiyoriy)* adminlarning Telegram ID'lari, vergul bilan. O‘z ID'ingizni botga `/id` yuborib bilasiz |
-| `META_IG_USER_ID`, `META_ACCESS_TOKEN` | *(ixtiyoriy)* Instagram akkaunt mavjudligini tekshirish (Meta Graph API, Business Discovery, `src/igcheck.js`). Bloger Instagram havolasini yuborganda bot akkaunt borligini tekshiradi, topilmasa qayta so‘raydi. Ikkalasi ham berilmasa yoki Meta javob bermasa, tekshiruv o‘tkazib yuboriladi va profilni moderator ko‘radi. Faqat Professional (Business/Creator) akkauntlar topiladi |
+| `META_IG_USER_ID`, `META_ACCESS_TOKEN` | *(ixtiyoriy)* Tekshiruvchi agent Instagram profilini shu orqali ko‘radi (Meta Graph API, Business Discovery, `src/igcheck.js`). Kalit bo‘lmasa, agent har bir blogerni "Shubhali" deb yozadi. Ro‘yxatdan o‘tishni to‘xtatmaydi. |
 
 ### 4. Joylash
 

@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, test } from 'node:test';
+import { createEnv, fakeTelegram, press, registerBlogger, runCron, say, tgUser } from './helpers.js';
+
+const GOOD = { screenshot: 'match', screenshot_note: 'Raqamlar mos.', banned: 'none', banned_evidence: '' };
+const DAY = 86400 * 1000;
+
+let tg;
+let original;
+let claude; // Claude'ga yuborilgan so'rovlar
+let answer; // Claude javobi (obyekt yoki Response qaytaradigan funksiya)
+let instagram; // Meta javobi
+
+const posts = (count, { likes = 600, daysAgo = 1 } = {}) =>
+  Array.from({ length: count }, (_, i) => ({
+    caption: 'Yangi krem',
+    like_count: likes,
+    comments_count: 20,
+    timestamp: new Date(Date.now() - (daysAgo + i) * DAY).toISOString()
+  }));
+
+const profile = (extra = {}) => ({
+  business_discovery: {
+    username: 'dilnoza.blog',
+    biography: 'Go‘zallik',
+    followers_count: 20000,
+    media_count: 40,
+    media: { data: posts(12) },
+    ...extra
+  }
+});
+
+beforeEach(() => {
+  tg = fakeTelegram();
+  original = globalThis.fetch;
+  claude = [];
+  answer = GOOD;
+  instagram = () => Response.json(profile());
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.startsWith('https://graph.facebook.com/')) return instagram();
+    if (!url.startsWith('https://api.anthropic.com/')) return original(input, init);
+    claude.push(JSON.parse(init.body));
+    if (typeof answer === 'function') return answer();
+    return Response.json({
+      id: 'msg_1',
+      type: 'message',
+      role: 'assistant',
+      model: 'claude-sonnet-5-5',
+      content: [{ type: 'text', text: JSON.stringify(answer) }],
+      stop_reason: 'end_turn',
+      usage: { input_tokens: 1, output_tokens: 1 }
+    });
+  };
+});
+afterEach(() => {
+  globalThis.fetch = original;
+  tg.restore();
+});
+
+const full = (extra = {}) =>
+  createEnv({ ANTHROPIC_API_KEY: 'test-key', META_IG_USER_ID: '1', META_ACCESS_TOKEN: 't', ...extra });
+const reviews = () => tg.sent(999).filter((c) => c.body.text.includes('Tekshiruvchi'));
+const moderation = (env, id) => env.DB.prepare('SELECT moderation FROM users WHERE tg_id = ?1').bind(id).first('moderation');
+
+async function check(env, id, options = {}) {
+  await registerBlogger(env, tgUser(id), { approve: false, stats: true, ...options });
+  await runCron(env);
+  return reviews().at(-1)?.body.text ?? '';
+}
+
+test('mos bloger: xulosa kartaga javob bo‘lib boradi, o‘zi tasdiqlanmaydi', async () => {
+  const env = full();
+  const text = await check(env, 701);
+  assert.match(text, /Tekshiruvchi: ✅ Mos<\/b>/);
+  assert.ok(reviews()[0].body.reply_parameters.message_id);
+  assert.equal(await moderation(env, 701), 'pending');
+  // Claude'ga skrinshot boradi, telefon va ism bormaydi
+  const sent = JSON.stringify(claude[0]);
+  assert.match(sent, /\/img\/s\/701-/);
+  assert.doesNotMatch(sent, /935556677|Dilnoza/);
+  // Bir bloger bir marta tekshiriladi
+  await runCron(env);
+  assert.equal(reviews().length, 1);
+});
+
+test('obunachi 500 dan kam: mos emas, lekin rad etilmaydi', async () => {
+  const env = full();
+  instagram = () => Response.json(profile({ followers_count: 300 }));
+  const text = await check(env, 702, { followers: '0-1000' });
+  assert.match(text, /❌ Mos emas/);
+  assert.match(text, /kamida 500 kerak/);
+  assert.equal(await moderation(env, 702), 'pending');
+});
+
+test('taqiqlangan reklama: mos emas', async () => {
+  const env = full();
+  answer = { ...GOOD, banned: 'gambling', banned_evidence: 'Bio’da bukmeker havolasi' };
+  const text = await check(env, 703);
+  assert.match(text, /❌ Mos emas/);
+  assert.match(text, /qimor yoki bukmekerlik/);
+});
+
+test('shubhali holatlar sababi bilan yoziladi', async () => {
+  const env = full();
+  instagram = () => Response.json(profile({ followers_count: 90000, media_count: 5, media: { data: posts(5, { likes: 10, daysAgo: 45 }) } }));
+  answer = { ...GOOD, screenshot: 'mismatch', screenshot_note: 'Qamrov ancha kam.' };
+  const text = await check(env, 704);
+  assert.match(text, /⚠️ Shubhali/);
+  for (const re of [/aslida 90\s000/, /atigi 5 ta/, /45 kun oldin/, /Qiziqish juda past/, /Qamrov ancha kam/]) assert.match(text, re);
+});
+
+test('Meta ulanmagan, skrinshot yo‘q, layk yashirin: shubhali', async () => {
+  const env = full({ META_ACCESS_TOKEN: '' });
+  let text = await check(env, 705, { stats: false });
+  assert.match(text, /⚠️ Shubhali/);
+  assert.match(text, /Meta kaliti hali ulanmagan/);
+  assert.match(text, /skrinshoti yo‘q/);
+
+  const env2 = full();
+  instagram = () => Response.json(profile({ media: { data: posts(12).map(({ like_count, ...p }) => p) } }));
+  text = await check(env2, 706);
+  assert.match(text, /Layklarni tekshirib bo‘lmadi/);
+});
+
+test('AI xato bersa qayta urinadi, uchinchisida AI’siz xulosa yozadi', async () => {
+  const env = full();
+  answer = () => Response.json({ type: 'error', error: { type: 'api_error', message: 'x' } }, { status: 500 });
+  await registerBlogger(env, tgUser(707), { approve: false, stats: true });
+  const retryNow = () => env.DB.prepare('UPDATE blogger_reviews SET locked_until = 0').run();
+  for (let i = 0; i < 2; i += 1) {
+    await runCron(env);
+    assert.equal(reviews().length, 0);
+    await retryNow();
+  }
+  await runCron(env);
+  assert.match(reviews().at(-1).body.text, /AI tekshiruvi ishlamadi/);
+  assert.equal(claude.length, 3);
+});
+
+test('qaror qilib bo‘lingan, kalitsiz va Instagram bo‘lmagan holatlarda tekshirilmaydi', async () => {
+  const env = full();
+  await registerBlogger(env, tgUser(708)); // admin darhol tasdiqlaydi
+  await runCron(env);
+
+  const off = createEnv();
+  await registerBlogger(off, tgUser(709), { approve: false });
+  await runCron(off);
+
+  const other = full();
+  const user = tgUser(710);
+  await say(other, user, '/start');
+  await press(other, user, 'lang:uz');
+  await press(other, user, 'role:blogger');
+  await say(other, user, 'Ali');
+  await press(other, user, 'plat:Telegram');
+  const queued = await other.DB.prepare('SELECT COUNT(*) AS n FROM blogger_reviews').first('n');
+
+  assert.equal(queued, 0);
+  assert.equal(claude.length, 0);
+  assert.equal(reviews().length, 0);
+});
+
+test('urinishlar tugagan (ish uzilib qolgan): Claude’ga qayta so‘rov yuborilmaydi', async () => {
+  const env = full();
+  await registerBlogger(env, tgUser(711), { approve: false, stats: true });
+  await env.DB.prepare('UPDATE blogger_reviews SET attempts = 3').run();
+  await runCron(env);
+  assert.equal(claude.length, 0);
+  assert.match(reviews().at(-1).body.text, /AI tekshiruvi ishlamadi/);
+});

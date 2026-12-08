@@ -12,7 +12,7 @@
 //   scheduled (cron, har daqiqada, wrangler.toml) — yangi e'lonlar haqida blogerlarga xabar (broadcast.js),
 //                 eski botdagi rasmlarni ko'chirish va eski foydalanuvchilarga xabar (oldbot.js),
 //                 biznes ta'rifi muddati tugaganda dostupni yopish (access.js),
-//                 avtomatik eslatmalar (reminders.js)
+//                 avtomatik eslatmalar (reminders.js), yangi blogerni tekshiruvchi agent (review.js)
 
 import { runAccessCron } from './access.js';
 import { handleAdmin } from './admin.js';
@@ -26,6 +26,7 @@ import { IMAGE_PATH, STATS_PATH, serveImage, serveStatsImage } from './images.js
 import { BOT_USERNAME, moveOldFiles, noticeOldUsers, oldTelegram, oldWebhook, setupOldBot } from './oldbot.js';
 import { handlePublic } from './results.js';
 import { runReminders } from './reminders.js';
+import { runReviews } from './review.js';
 import { noticeRules } from './rules.js';
 import { createTelegram, webhookSecret } from './telegram.js';
 import { json } from './util.js';
@@ -117,6 +118,13 @@ export default {
       if (r) console.log('reminders:', JSON.stringify(r));
     } catch (e) {
       console.error('reminders failed:', e);
+    }
+    // Yangi blogerni tekshiruvchi agent: daqiqada bittadan (review.js)
+    try {
+      const r = broadcasting ? null : await runReviews(ctx);
+      if (r) console.log('blogger review:', JSON.stringify(r));
+    } catch (e) {
+      console.error('blogger review failed:', e);
     }
     // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice / tariff_notice = 'go' bo'lsa)
     for (const role of ['business', 'blogger', 'notShop', 'tariff']) {
