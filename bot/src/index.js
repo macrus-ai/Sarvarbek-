@@ -11,7 +11,8 @@
 //
 //   scheduled (cron, har daqiqada, wrangler.toml) — yangi e'lonlar haqida blogerlarga xabar (broadcast.js),
 //                 eski botdagi rasmlarni ko'chirish va eski foydalanuvchilarga xabar (oldbot.js),
-//                 biznes ta'rifi muddati tugaganda dostupni yopish (access.js)
+//                 biznes ta'rifi muddati tugaganda dostupni yopish (access.js),
+//                 avtomatik eslatmalar (reminders.js)
 
 import { runAccessCron } from './access.js';
 import { handleAdmin } from './admin.js';
@@ -24,6 +25,7 @@ import { tr } from './i18n.js';
 import { IMAGE_PATH, STATS_PATH, serveImage, serveStatsImage } from './images.js';
 import { BOT_USERNAME, moveOldFiles, noticeOldUsers, oldTelegram, oldWebhook, setupOldBot } from './oldbot.js';
 import { handlePublic } from './results.js';
+import { runReminders } from './reminders.js';
 import { noticeRules } from './rules.js';
 import { createTelegram, webhookSecret } from './telegram.js';
 import { json } from './util.js';
@@ -81,8 +83,10 @@ export default {
       return;
     }
     const ctx = { env, db: env.DB, tg: createTelegram(env.BOT_TOKEN), oldTg: oldTelegram(env), origin };
+    let broadcasting = false; // e'lon xabarlari ketayotgan daqiqada eslatmalar kutadi (so'rovlar chegarasi)
     try {
       const r = await sendAdBroadcasts(ctx);
+      broadcasting = r.sent > 0;
       if (r.sent || r.blocked.length || r.skipped) console.log('ad notify:', JSON.stringify({ ...r, blocked: r.blocked.length }));
     } catch (e) {
       console.error('ad notify failed:', e);
@@ -106,6 +110,13 @@ export default {
       if (r) console.log('business access:', JSON.stringify(r));
     } catch (e) {
       console.error('business access cron failed:', e);
+    }
+    // Avtomatik eslatmalar: javobsiz so'rov, yuborilmagan yoki tekshirilmagan natija, chala ro'yxat (reminders.js)
+    try {
+      const r = broadcasting ? null : await runReminders(ctx);
+      if (r) console.log('reminders:', JSON.stringify(r));
+    } catch (e) {
+      console.error('reminders failed:', e);
     }
     // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice / tariff_notice = 'go' bo'lsa)
     for (const role of ['business', 'blogger', 'notShop', 'tariff']) {

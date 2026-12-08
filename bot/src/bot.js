@@ -647,6 +647,12 @@ async function onCallback(cq, ctx) {
       return undefined;
     }
     case 'reg': {
+      // Eslatmadagi "Davom ettirish": to'xtagan savol qayta beriladi (reminders.js)
+      if (value === 'resume') {
+        await ack();
+        if (isRegistered(user)) return sendHome(ctx, user);
+        return user.reg_step ? ask(ctx, user, user.reg_step) : start(ctx, user);
+      }
       if (value !== 'restart') return stale();
       await ack();
       // Tasdiqlangan biznes (eski "Ma'lumotlarni yangilash" tugmasi ham) — o'chirib, qayta ro'yxatdan o'tish
