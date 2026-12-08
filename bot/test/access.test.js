@@ -100,7 +100,7 @@ test('muddat tugaganda cron e’lonlarni yopadi, biznes va jamoaga xabar; yangi 
   assert.equal(again.status, 403);
   assert.equal(again.data.error, 'access_expired');
   const reopen = await api(env, business, `/api/campaigns/${id}`, { method: 'PATCH', body: { status: 'active' } });
-  assert.equal(reopen.data.error, 'access_expired');
+  assert.equal(reopen.data.error, 'campaign_reopen_blocked');
 });
 
 test('admin pullik ta’rif ochadi: sanalar saqlanadi, biznesga xabar, e’lon soni cheklanmaydi', async () => {

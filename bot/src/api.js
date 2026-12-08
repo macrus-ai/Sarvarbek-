@@ -357,7 +357,7 @@ async function route(ctx, user, method, path, url, request) {
       return json({ campaign: campaignOut(c, id, user) });
     }
 
-    // E'lonni yopish yoki qayta ochish
+    // E'lonni yopish. Yopilgan e'lon qayta ochilmaydi: biznes yangisini joylaydi
     if (method === 'PATCH') {
       requireRole(user, 'business');
       const { status } = await readBody(request);
@@ -366,11 +366,7 @@ async function route(ctx, user, method, path, url, request) {
       if (!current || current.business_id !== id) throw new AppError('not_found', 404);
       // Rad etilgan e'lonni qayta ochib bo'lmaydi: yangisini joylash kerak
       if (status === 'active' && current.moderation === 'rejected') throw new AppError('campaign_rejected', 409);
-      // Muddat tugagan bo'lsa, yopilgan e'lonni qayta ochib bo'lmaydi
-      if (status === 'active' && current.status !== 'active') await assertCanPost(db, user, { newAd: false });
-      if (status === 'active' && current.status !== 'active' && (await countActiveCampaigns(db, id)) >= LIMITS.activeCampaigns) {
-        throw new AppError('too_many_campaigns', 409, { limit: LIMITS.activeCampaigns });
-      }
+      if (status === 'active' && current.status !== 'active') throw new AppError('campaign_reopen_blocked', 409);
       await setCampaignStatus(db, campaignId, id, status);
       return json({ campaign: campaignOut(await getCampaign(db, campaignId, id), id) });
     }
