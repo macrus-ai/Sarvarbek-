@@ -126,8 +126,8 @@ export default {
     } catch (e) {
       console.error('blogger review failed:', e);
     }
-    // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice / tariff_notice / closed_ads_notice = 'go' bo'lsa)
-    for (const role of ['business', 'blogger', 'notShop', 'tariff', 'closedAds']) {
+    // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice / tariff_notice / closed_ads_notice / blogger_wait_notice = 'go' bo'lsa)
+    for (const role of ['business', 'blogger', 'notShop', 'tariff', 'closedAds', 'bloggerWait']) {
       try {
         const r = await noticeRules(ctx, role);
         if (r) console.log(`${role} notice:`, JSON.stringify(r));
