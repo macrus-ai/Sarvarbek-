@@ -15,7 +15,7 @@ import { forgetImage, imageOut, statsImageUrl } from './images.js';
 import {
   createClaim, createManagedBusiness, decideForManaged, decideResultForManaged, getManaged, updateManagedBusiness
 } from './managed.js';
-import { resultOut, validateReview } from './results.js';
+import { complaintOut, resultOut, validateReview } from './results.js';
 import { AppError, MOD_CHAT_KEYS, moderate, moderateCampaign, sendAdCard } from './services.js';
 import { sha256Hex } from './telegram.js';
 import { MANAGED_BASE, formatPhone, isAdmin, isApproved, isManagedId, json, now, profileUrl } from './util.js';
@@ -207,6 +207,7 @@ function applicationOut(a) {
     createdAt: a.created_at,
     managed: isManagedId(a.business_id),
     result: resultOut(a),
+    complaint: complaintOut(a),
     campaign: { id: a.campaign_id, title: a.title },
     business: { id: a.business_id, company: a.company || '' },
     blogger: {
@@ -341,6 +342,7 @@ async function listApplications(db, url, { bloggerId = null, campaignId = null }
     args.push(MANAGED_BASE);
     where.push(`c.business_id >= ?${args.length} AND (a.status = 'pending' OR a.result_status = 'submitted')`);
   }
+  if (status === 'complaint') where.push('a.complaint_at IS NOT NULL');
   if (bloggerId) {
     args.push(bloggerId);
     where.push(`a.blogger_id = ?${args.length}`);
@@ -355,6 +357,7 @@ async function listApplications(db, url, { bloggerId = null, campaignId = null }
   const { results } = await db
     .prepare(
       `SELECT a.id, a.status, a.message, a.created_at, a.campaign_id, a.blogger_id,
+         a.complaint_reason, a.complaint_note, a.complaint_at,
          a.result_status, a.post_url, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
          c.title, c.business_id, b.company,
          g.name AS blogger_name, g.platform, g.profile, g.followers

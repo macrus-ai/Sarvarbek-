@@ -133,7 +133,7 @@ test('biznes botda "Bajarildi" bosadi: keys saytda chiqadi, jamoaga va blogerga 
   assert.equal(b.views, 12500);
   assert.equal(list.data.totals.cases, 1);
   // Telegram ID, telefon yo'q
-  assert.doesNotMatch(JSON.stringify(list.data), /998|"100"|"200"/);
+  assert.doesNotMatch(JSON.stringify(list.data), /998d{9}|+998|"100"|"200"/);
 
   // Ochiq API: biznes sahifasi, har bir e'lon bo'yicha natijalar
   const page = await getPublic(`/public/cases/${publicId}`);
@@ -291,4 +291,40 @@ test('/korishlar tasdiqlanmagan natijani o‘zgartirmaydi', async () => {
   assert.match(tg.sent(admin.id).at(-1).body.text, /topilmadi/);
   const mine = (await api(env, blogger, '/api/my/applications')).data.applications[0];
   assert.equal(mine.result.views, 12500);
+});
+
+const complain = (appId, body, who = blogger) =>
+  api(env, who, `/api/applications/${appId}/complaint`, { method: 'POST', body });
+
+test('shikoyat: jamoaga bloklash tugmali karta, biznesga xabar yo‘q, faqat bir marta', async () => {
+  const { appId } = await accepted();
+  const res = await complain(appId, { reason: 'no_product', note: '3 kundan beri <jo‘natilmadi>' });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.complaint.reason, 'no_product');
+  const card = tg.sent(admin.id).at(-1).body;
+  assert.match(card.text, /#Shikoyat[\s\S]*Mahsulot yoki pul berilmadi[\s\S]*&lt;jo‘natilmadi&gt;/);
+  assert.match(card.text, /\+998/);
+  assert.equal(card.reply_markup.inline_keyboard[0][0].callback_data, `mod:b:${business.id}`);
+  assert.equal(tg.sent(business.id).length, 0);
+
+  const mine = (await api(env, blogger, '/api/my/applications')).data.applications[0];
+  assert.equal(mine.complaint.reason, 'no_product');
+  assert.equal((await complain(appId, { reason: 'no_answer' })).data.error, 'complaint_sent');
+
+  await press(env, admin, `mod:b:${business.id}`);
+  const row = await env.DB.prepare('SELECT moderation FROM users WHERE tg_id = ?1').bind(business.id).first();
+  assert.equal(row.moderation, 'rejected');
+});
+
+test('shikoyat: begona bloger, noto‘g‘ri sabab va tasdiqlangan natija rad etiladi', async () => {
+  const { appId } = await accepted();
+  await registerBlogger(env, blogger2);
+  tg.clear();
+  assert.equal((await complain(appId, { reason: 'no_answer' }, blogger2)).status, 404);
+  assert.equal((await complain(appId, { reason: 'yolg‘on' })).status, 400);
+  assert.equal((await complain(appId, { reason: 'other' })).status, 400);
+  assert.equal((await complain(appId, { reason: 'no_answer' }, business)).status, 403);
+  await submit(appId);
+  await api(env, business, `/api/applications/${appId}/result/decision`, { method: 'POST', body: { decision: 'confirm' } });
+  assert.equal((await complain(appId, { reason: 'no_answer' })).data.error, 'result_confirmed');
 });

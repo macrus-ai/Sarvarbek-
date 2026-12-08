@@ -9,10 +9,10 @@
 //
 // Ochiq API (kirishsiz, sayt uchun): GET /public/cases va GET /public/cases/<public_id>
 
-import { dealTypeOf, DEFAULT_SITE_URL, LIMITS, PLATFORM_HOSTS, sectorOfCategory } from './constants.js';
+import { COMPLAINT_REASONS, dealTypeOf, DEFAULT_SITE_URL, LIMITS, PLATFORM_HOSTS, sectorOfCategory } from './constants.js';
 import {
   decideResult, ensurePublicId, getApplicationFull, getCaseBusiness, listCaseBusinesses, listCaseCampaigns,
-  listCaseResults, listConfirmedResults, saveResult, saveReview, setCaseHidden, setResultViews
+  listCaseResults, listConfirmedResults, saveComplaint, saveResult, saveReview, setCaseHidden, setResultViews
 } from './db.js';
 import { catLabel, regionLabel, tr } from './i18n.js';
 import { imageOut } from './images.js';
@@ -190,6 +190,39 @@ export async function decideResultBy(ctx, business, appId, decision, extra = {})
   }
   return resultOut(a);
 }
+
+/* ---------- Bloger biznes ustidan shikoyat qiladi ---------- */
+
+// Shikoyat faqat jamoaga boradi (biznesga avtomatik xabar yo'q): jamoa tekshirib, kerak bo'lsa bloklaydi.
+export async function submitComplaint(ctx, blogger, appId, body) {
+  if (!isApproved(blogger) || blogger.role !== 'blogger') throw new AppError('forbidden', 403);
+  const reason = text(body.reason);
+  const note = text(body.note);
+  const errors = [];
+  if (!COMPLAINT_REASONS.includes(reason)) errors.push('reason');
+  if (note.length > LIMITS.complaintNoteMax || (reason === 'other' && !note)) errors.push('note');
+  if (errors.length) throw new AppError('invalid', 400, { fields: errors });
+
+  const before = await getApplicationFull(ctx.db, appId);
+  if (!before || before.blogger_id !== blogger.tg_id) throw new AppError('not_found', 404);
+  if (before.status !== 'accepted') throw new AppError('not_accepted', 409);
+  if (before.result_status === 'confirmed') throw new AppError('result_confirmed', 409);
+  if (!(await saveComplaint(ctx.db, appId, blogger.tg_id, { reason, note }))) throw new AppError('complaint_sent', 409);
+
+  const a = await getApplicationFull(ctx.db, appId);
+  await notifyAdmins(
+    ctx,
+    (T) => ({
+      text: T.caseComplaint(a),
+      extra: { reply_markup: { inline_keyboard: [[{ text: T.complaintBlock, callback_data: `mod:b:${a.business_id}` }]] } }
+    }),
+    'ads'
+  );
+  return complaintOut(a);
+}
+
+export const complaintOut = (a) =>
+  a?.complaint_at ? { reason: a.complaint_reason, note: a.complaint_note || '', at: a.complaint_at } : null;
 
 // Tasdiqlangan natijaga fikr va baho (mini ilovadan, keyinroq ham)
 export async function reviewResult(ctx, business, appId, body) {

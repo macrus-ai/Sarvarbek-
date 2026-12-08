@@ -15,6 +15,7 @@ Bizneslar va blogerlar botda ro‘yxatdan o‘tadi. Bizneslar botdagi mini ilova
 4. **Biznesga botda xabar keladi**, xabarda "✅ Qabul qilish" va "❌ Rad etish" tugmalari bor. Xuddi shuni mini ilovadagi "So‘rovlar" bo‘limida ham qilish mumkin. U yerda so‘rovlarni holat (yangi, qabul qilingan, hammasi), e’lon va blogerning hududi bo‘yicha filtrlash, obunachilar soni bo‘yicha saralash mumkin.
 5. **Blogerga javob botda keladi.** So‘rov qabul qilinsa, biznesning telefoni va Telegrami yuboriladi. Biznes ham blogerning telefonini ko‘radi.
 6. **Xavfsiz barter: natija.** Bloger reklamani joylagach, mini ilovadagi "So‘rovlarim" bo‘limida post havolasini (ixtiyoriy: ko‘rishlar soni va izoh) yuboradi. Biznesga botda "✅ Bajarildi" / "⚠️ Muammo bor" tugmali xabar keladi (mini ilovada ham, baho 1–5 va fikr bilan). Tafsiloti pastda.
+7. **Shikoyat.** Qabul qilingan va natijasi hali tasdiqlanmagan so‘rovda bloger "So‘rovlarim" bo‘limidagi "⚠️ Biznes bilan muammo" orqali bir marta shikoyat yuboradi (mahsulot/pul berilmadi, javob yo‘q, e’londa yo‘q talab, boshqa). Jamoaga (e’lonlar guruhi) `#Shikoyat` kartasi "🚫 Biznesni bloklash" tugmasi bilan keladi; biznesga avtomatik xabar bormaydi. Admin panel: "So‘rovlar" → "Shikoyatlar".
 
 Qo‘shimcha:
 - Bo‘sh o‘rinlar soni hisobga olinadi: o‘rin to‘lsa, yangi so‘rov qabul qilinmaydi.

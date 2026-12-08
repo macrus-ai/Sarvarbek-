@@ -256,6 +256,21 @@
       reviewOrNote: 'Fikringiz yoki muammo izohi',
       confirmResult: 'Bajarildi',
       disputeResult: 'Muammo bor',
+      complaintOpen: 'Biznes bilan muammo',
+      complaintReason: 'Nima bo‘ldi?',
+      cr_no_product: 'Mahsulot yoki pul berilmadi',
+      cr_no_answer: 'Javob bermayapti',
+      cr_extra_demand: 'E’londa yo‘q narsa so‘radi',
+      cr_other: 'Boshqa',
+      complaintNote: 'Izoh',
+      complaintNotePh: 'Masalan: 3 kundan beri mahsulot jo‘natilmadi',
+      complaintSend: 'Shikoyat yuborish',
+      complaintCancel: 'Bekor qilish',
+      complaintConfirm: 'Shikoyat Miqyos jamoasiga yuborilsinmi? Uni bir marta yuborish mumkin.',
+      complaintDone: 'Shikoyatingiz Miqyos jamoasiga yetkazildi.',
+      e_complaintReason: 'Sababini tanlang',
+      e_complaintNote: 'Nima bo‘lganini qisqa yozing',
+      err_complaint_sent: 'Bu so‘rov bo‘yicha shikoyat allaqachon yuborilgan.',
       disputeConfirm: 'Muammo bor deb belgilansinmi? Blogerga va Miqyos jamoasiga xabar boradi.',
       confirmedToast: 'Tasdiqlandi. Keys saytga qo‘shildi.',
       disputedToast: 'Blogerga va jamoaga xabar berildi.',
@@ -546,6 +561,21 @@
       reviewOrNote: 'Отзыв или описание проблемы',
       confirmResult: 'Выполнено',
       disputeResult: 'Есть проблема',
+      complaintOpen: 'Проблема с бизнесом',
+      complaintReason: 'Что случилось?',
+      cr_no_product: 'Не передали товар или оплату',
+      cr_no_answer: 'Не отвечает',
+      cr_extra_demand: 'Просит то, чего нет в объявлении',
+      cr_other: 'Другое',
+      complaintNote: 'Комментарий',
+      complaintNotePh: 'Например: товар не отправляют уже 3 дня',
+      complaintSend: 'Отправить жалобу',
+      complaintCancel: 'Отмена',
+      complaintConfirm: 'Отправить жалобу команде Miqyos? Это можно сделать один раз.',
+      complaintDone: 'Ваша жалоба передана команде Miqyos.',
+      e_complaintReason: 'Выберите причину',
+      e_complaintNote: 'Кратко напишите, что случилось',
+      err_complaint_sent: 'Жалоба по этому отклику уже отправлена.',
       disputeConfirm: 'Отметить проблему? Блогер и команда Miqyos получат уведомление.',
       confirmedToast: 'Подтверждено. Кейс добавлен на сайт.',
       disputedToast: 'Блогер и команда уведомлены.',
@@ -610,6 +640,7 @@
     scroll: {},
     // Xavfsiz hamkorlik: bloger havolani o'zgartiryapti (so'rov id → true), biznes tanlagan baho (so'rov id → 1..5)
     resultEdit: {},
+    complaintForm: {},
     rating: {},
     busy: false
   };
@@ -1069,6 +1100,32 @@
     </div>`;
   }
 
+  // Bloger: biznes ustidan shikoyat (jamoaga boradi, bir marta)
+  function complaintHTML(a) {
+    if (a.complaint) return `<div class="notice notice-warn">${esc(t('complaintDone'))}</div>`;
+    if (a.result?.status === 'confirmed') return '';
+    const id = a.id;
+    if (!state.complaintForm[id]) {
+      return `<button type="button" class="link-btn" data-act="complaint-open" data-id="${id}">⚠️ ${esc(t('complaintOpen'))}</button>`;
+    }
+    const reasons = ['no_product', 'no_answer', 'extra_demand', 'other']
+      .map((r) => `<option value="${r}">${esc(t(`cr_${r}`))}</option>`)
+      .join('');
+    return `<div class="result">
+      <span class="result-title">⚠️ ${esc(t('complaintOpen'))}</span>
+      <div class="field"><label for="cp-reason-${id}">${esc(t('complaintReason'))}</label>
+        <select id="cp-reason-${id}" class="control" data-keep><option value="">${esc(t('choose'))}</option>${reasons}</select>
+      </div>
+      <div class="field"><label for="cp-note-${id}">${esc(t('complaintNote'))}</label>
+        <textarea id="cp-note-${id}" class="control" data-keep maxlength="300" placeholder="${esc(t('complaintNotePh'))}"></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" data-act="complaint-send" data-id="${id}">${esc(t('complaintSend'))}</button>
+        <button type="button" class="btn btn-quiet" data-act="complaint-close" data-id="${id}">${esc(t('complaintCancel'))}</button>
+      </div>
+    </div>`;
+  }
+
   function ratingHTML(id, current) {
     const n = state.rating[id] ?? current ?? 0;
     const buttons = [1, 2, 3, 4, 5]
@@ -1127,7 +1184,7 @@
     }
     return title + list.map((a) => {
       let footer = `<p class="muted">${esc(t('waiting'))}</p>`;
-      if (a.status === 'accepted' && a.contact) footer = contactHTML(t('contactBusiness'), a.contact) + resultBloggerHTML(a);
+      if (a.status === 'accepted' && a.contact) footer = contactHTML(t('contactBusiness'), a.contact) + resultBloggerHTML(a) + complaintHTML(a);
       if (a.status === 'rejected') footer = `<p class="muted">${esc(t('rejectedNote'))}</p>`;
       const thumb = a.campaign.image
         ? `<img class="thumb" src="${esc(a.campaign.image.thumb)}" alt="" loading="lazy" decoding="async">`
@@ -1865,6 +1922,34 @@
     }
   }
 
+  async function sendComplaint(id, button) {
+    if (state.busy) return;
+    const reason = document.getElementById(`cp-reason-${id}`)?.value || '';
+    const note = document.getElementById(`cp-note-${id}`)?.value.trim() || '';
+    if (!reason || (reason === 'other' && !note)) {
+      haptic('error');
+      toast(t(reason ? 'e_complaintNote' : 'e_complaintReason'));
+      return;
+    }
+    if (!(await confirmAction(t('complaintConfirm')))) return;
+    state.busy = true;
+    button.disabled = true;
+    try {
+      await api(`/api/applications/${id}/complaint`, { method: 'POST', body: { reason, note } });
+      haptic('success');
+      toast(t('complaintDone'));
+      delete state.complaintForm[id];
+      state.data.mine = (await api('/api/my/applications')).applications;
+      render();
+    } catch (e) {
+      haptic('error');
+      toast(errorText(e));
+      button.disabled = false;
+    } finally {
+      state.busy = false;
+    }
+  }
+
   async function saveReview(id, button) {
     if (state.busy) return;
     const review = document.getElementById(`rv-text-${id}`)?.value.trim() || '';
@@ -2001,6 +2086,18 @@
         break;
       case 'result-decide':
         decideResult(id, el.dataset.decision, el);
+        break;
+      case 'complaint-open':
+        state.complaintForm[id] = true;
+        render();
+        document.getElementById(`cp-reason-${id}`)?.focus();
+        break;
+      case 'complaint-close':
+        delete state.complaintForm[id];
+        render();
+        break;
+      case 'complaint-send':
+        sendComplaint(id, el);
         break;
       case 'review-save':
         saveReview(id, el);

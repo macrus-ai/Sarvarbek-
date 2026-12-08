@@ -345,3 +345,6 @@ export const findAccountsReached = (id) => ACCOUNTS_REACHED.find((r) => r.id ===
 // Reklama e'loni turi: barter (mahsulot/xizmat evaziga) yoki money (pul to'lanadi)
 export const DEAL_TYPES = ['barter', 'money'];
 export const dealTypeOf = (c) => (c?.deal_type === 'money' ? 'money' : 'barter');
+
+// Bloger shikoyatining sabablari (matnlari: i18n.js complaintReasons va public/app.js)
+export const COMPLAINT_REASONS = ['no_product', 'no_answer', 'extra_demand', 'other'];
