@@ -153,6 +153,21 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Platforma pulni ushlamaydi va komissiya olmaydi: to‘lov biznes va bloger o‘rtasida bevosita.
 - Tur mini ilova, bot xabarlari, admin panel (tahrirlash, ro‘yxat, Excel) va saytdagi keyslarda ko‘rinadi. Tur yuborilmasa — barter.
 
+### UGC video (kontent turi)
+
+- E’lon shaklida to‘lov turidan (barter/pul) tashqari **“Video qayerda chiqadi?”** tanlanadi: **Bloger o‘z sahifasida** (oddiy post) yoki **🎬 UGC video**. UGC’da bloger video tayyorlab biznesga topshiradi, o‘z sahifasiga joylamaydi, biznes uni o‘z sahifasida ishlatadi. To‘lov turi bilan mustaqil: UGC + barter ham, UGC + pul ham mumkin.
+- Ustunlar (`0023_ugc_video.sql`): `campaigns.content_mode` (`post` / `ugc`, standart `post`), `usage_months` (1/3/6/12, faqat UGC), `ads_allowed` (0/1: videoni pullik reklamada ishlatish). Kod: `constants.js` (`CONTENT_MODES`, `contentModeOf`, `isUgc`, `USAGE_MONTHS`), `api.js` `validateCampaign`.
+- **Video talablari** (`campaigns.video_spec`, JSON; `constants.js` `normalizeVideoSpec` / `videoSpecOf`): davomiylik 15/30/60/90 soniya, vertikal 9:16 yoki gorizontal 16:9, bloger yuzi (farqi yo‘q / ko‘rinadi / ko‘rinmaydi), til (farqi yo‘q / o‘zbek / rus), subtitr, bepul tuzatishlar soni (0/1/2). Yuborilmasa standart (30 soniya, vertikal, 1 tuzatish). Mini ilova shaklida, e’lon tafsilotida, blogerga xabarda va qabul xabarida ko‘rinadi. Admin tahriri ularni saqlab qoladi.
+- **Server majburlaydi:** UGC’da `minFollowers` va `minViews` doim 0 (kichik blogerlar ham so‘rov yubora oladi), muddat `USAGE_MONTHS` dan bo‘lishi shart. Hudud talabi qoladi.
+- **Platforma filtri UGC’da yo‘q:** `platforms` bu yerda “biznes videoni qayerda ishlatadi” ma’nosida, shuning uchun xabar yuborish (`adBroadcastTargets`) va mos e’lonlar ro‘yxati (`openAdsForBlogger`) blogerning platformasiga qaramaydi.
+- **Natija oqimi o‘sha** (`results.js`): bloger “post havolasi” o‘rniga video havolasini (Drive, Telegram, Dropbox) yuboradi, biznes “Bajarildi” yoki “✏️ Tuzatish kerak” (callback `rs:d`, nizo oqimi o‘sha) deydi. Ko‘rishlar maydoni yo‘q.
+- **Maxfiylik:** UGC video ochiq saytda chiqmaydi. `CASE_WHERE` va `listCaseCampaigns` `content_mode = 'post'` bilan cheklangan (natija, e’lon, biznes, ko‘rishlar, muqova rasm ham). Jamoaga “Yangi keys” kartasi yuborilmaydi, `/korishlar` UGC’ni ko‘rsatmaydi.
+- **Admin tahriri turni o‘zgartirmaydi:** `PATCH /api/admin/campaigns/:id` doim joriy `content_mode` ni oladi, SQL’da ham `content_mode` yangilanmaydi. Yangi e’londa (biznes nomidan) tur tanlanadi.
+- **Eski mini ilova:** u UGC’ni oddiy post deb ko‘rsatardi, shuning uchun UGC e’longa so‘rov faqat `ugcAck: true` bilan qabul qilinadi (`services.js`, `applyToCampaign`), aks holda `ugc_ack` xatosi. `index.html` da `app.js?v=ugc2` (keshni yangilash).
+- Bot matnlari (`i18n.js`: `ugcLine`, `ugcTag`, qabul xabari, natija xabari), qoidalar (`rules.js`: biznesga 19–22, blogerga 22–25 bandlar), `privacy.html`, admin panel (ro‘yxat, tahrirlash, Excel ustunlari) UGC’ni biladi. Testlar: `test/ugc.test.js`, `admin-panel.test.js`.
+- **Huquq:** muddat va reklama ruxsati e’lon qilingan shart, shartnoma emas. Miqyos taraf emas; huquq va to‘lov biznes va bloger o‘rtasida kelishiladi, bepul tuzatishlar soni esa e’lonning video talablarida yoziladi. Portfolio, tuzatishlar hisobi, muddat tugashi eslatmasi, shartnoma saqlash keyingi bosqichga qoldirilgan.
+- **Ochiq masala:** yangi Instagram blogerini tekshiruvchi agent (`review.js`, `minFollowers: 500`) 500 dan kam obunachini “mos emas” deydi. UGC uchun kichik blogerlar kelsa, moderatorlar siyosatini hal qilish kerak.
+
 ### “Miqyos do‘kon emas” tushuntirishi
 
 - Ayrim bizneslar platformani mahsulot sotiladigan joy deb o‘ylagani uchun bu tushuntirish to‘rt joyda turadi: biznes rolini tanlaganda va ro‘yxatdan o‘tish boshida (`i18n.js`, `NOT_SHOP`), profil tasdiqlanganda (`approvedBusiness`: barter yoki pullik, 3 qadam, misol), mini ilovadagi e’lon shakli tepasida (`offerNote`) va saytda “E’lon turi” bo‘limida (`deal.shop.*`).

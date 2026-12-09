@@ -1062,6 +1062,11 @@ textarea.control { min-height: 92px; resize: vertical; }
 .deal { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .deal-barter { background: var(--brand-soft); color: var(--brand); }
 .deal-money { background: var(--ok-soft); color: var(--ok); }
+.deal-ugc { background: var(--field); color: var(--text); margin-left: 4px; }
+.check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--brand); }
 
 /* Tavsif ichidagi havola (namuna video): uzun manzil qatorga sig‘sin */
 .pre .link-btn { display: inline; padding: 0; text-align: left; overflow-wrap: anywhere; }
+.spec-box { display: flex; flex-direction: column; gap: 10px; }
+.spec-row { display: flex; flex-direction: column; gap: 6px; }

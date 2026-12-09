@@ -415,7 +415,7 @@
     </article>`;
   }
 
-  const dealName = (c) => (c.dealType === 'money' ? '💵 Pul' : '🤝 Barter');
+  const dealName = (c) => (c.dealType === 'money' ? '💵 Pul' : '🤝 Barter') + (c.contentMode === 'ugc' ? ' · 🎬 UGC' : '');
 
   function adFacts(c) {
     return [
@@ -424,6 +424,8 @@
       fact('Hudud', esc([c.region, c.city].filter(Boolean).join(', '))),
       fact('Turi', dealName(c)),
       fact(c.dealType === 'money' ? 'To‘lov' : 'Mahsulot qiymati', money(c.value)),
+      ...(c.contentMode === 'ugc' ? [fact('UGC video', `${c.usageMonths} oy · ${c.adsAllowed ? 'pullik reklamada ham' : 'faqat o‘z sahifasida'}`)] : []),
+      ...(c.contentMode === 'ugc' && c.videoSpec ? [fact('Video talablari', esc(`${c.videoSpec.seconds} soniya · ${c.videoSpec.orientation === 'vertical' ? 'vertikal 9:16' : 'gorizontal 16:9'} · yuz: ${{ any: 'farqi yo‘q', yes: 'ko‘rinadi', no: 'ko‘rinmaydi' }[c.videoSpec.face]} · til: ${{ any: 'farqi yo‘q', uz: 'o‘zbek', ru: 'rus' }[c.videoSpec.lang]}${c.videoSpec.subtitles ? ' · subtitr' : ''} · ${c.videoSpec.revisions} ta tuzatish`))] : []),
       fact('Platformalar', esc(c.platforms.join(', '))),
       fact('Format', esc(c.format)),
       fact('Talab', [c.minFollowers ? `${fmt(c.minFollowers)}+ obunachi` : '', c.minViews ? `${fmt(c.minViews)}+ o‘rtacha ko‘rish` : ''].filter(Boolean).join(' · ') || 'yo‘q'),
@@ -811,6 +813,9 @@
         <p class="notice">${notice}</p>
         <form class="edit-form" data-edit-ad="${c.id || ''}" data-business="${c.business.id}" data-managed="${c.managed ? 1 : ''}" novalidate>
           ${field('dealType', 'E’lon turi', `<select class="control" name="dealType"><option value="barter" ${c.dealType === 'money' ? '' : 'selected'}>🤝 Barter (mahsulot yoki xizmat evaziga)</option><option value="money" ${c.dealType === 'money' ? 'selected' : ''}>💵 Pul (blogerga to‘lanadi)</option></select>`)}
+          ${businessId ? field('contentMode', 'Kontent turi', `<select class="control" name="contentMode"><option value="post">Post: bloger o‘z sahifasida chiqaradi</option><option value="ugc">🎬 UGC video: bloger videoni biznesga topshiradi</option></select>`, 'Yaratilgandan keyin o‘zgartirib bo‘lmaydi. UGC’da obunachi va ko‘rish talabi yo‘q') : ''}
+          ${businessId || c.contentMode === 'ugc' ? `<div class="two">${field('usageMonths', 'UGC: ishlatish muddati', `<select class="control" name="usageMonths">${[1, 3, 6, 12].map((n) => `<option value="${n}" ${Number(c.usageMonths || 3) === n ? 'selected' : ''}>${n} oy</option>`).join('')}</select>`, 'Faqat UGC video uchun')}
+            ${field('adsAllowed', 'UGC: pullik reklamada ishlatish', `<select class="control" name="adsAllowed"><option value="" ${c.adsAllowed ? '' : 'selected'}>Yo‘q</option><option value="1" ${c.adsAllowed ? 'selected' : ''}>Ha</option></select>`)}</div>` : ''}
           ${field('title', 'Nomi', input('title', c.title, `maxlength="${L.titleMax}" required`))}
           ${field('category', 'Toifa', `<select class="control" name="category">${known ? '' : `<option value="${esc(c.raw.category)}" selected>${esc(c.category)}</option>`}${sectors}</select>`)}
           <div class="two">
@@ -916,6 +921,10 @@
       title: String(fd.get('title') || '').trim(),
       category: fd.get('category'),
       dealType: fd.get('dealType'),
+      // Tahrirda tur o'zgarmaydi (server joriy qiymatni oladi); faqat yangi e'londa yuboriladi
+      contentMode: fd.get('contentMode') || undefined,
+      usageMonths: fd.get('usageMonths') ? Number(fd.get('usageMonths')) : undefined,
+      adsAllowed: fd.get('adsAllowed') === '1',
       value: num('value'),
       platforms: fd.getAll('platforms'),
       format: String(fd.get('format') || '').trim(),
@@ -1191,6 +1200,9 @@
         ['Kerakli obunachilar', (r) => r.minFollowers, 12],
         ['Kerakli ko‘rish', (r) => r.minViews, 12],
         ['E’lon turi', (r) => r.dealType, 10],
+        ['Kontent', (r) => r.contentMode, 11],
+        ['UGC muddati (oy)', (r) => r.usageMonths, 11],
+        ['UGC reklama', (r) => r.adsAllowed, 10],
         ['Muddat (kun)', (r) => r.days, 9],
         ['O‘rinlar', (r) => r.slots, 9],
         ['Holat', (r) => AD_STATUS[r.status] || r.status, 10],

@@ -47,6 +47,12 @@ export const BUSINESS_RULES = {
     '17. Blogerlar bilan hurmat bilan muloqot qiling. Qoidani qayta-qayta buzgan biznes akkaunti bloklanishi mumkin.',
     '18. Yangi biznes uchun dastlabki 10 kun va 2 ta e’lon bepul. Keyin e’lon joylash uchun pullik ta’rif ulanadi (menejer orqali): 1 oy 199 000, 3 oy 499 000, 6 oy 899 000 so‘m. Muddat tugaganda faol e’lonlar avtomatik yopiladi.',
     '',
+    '<b>UGC video</b>',
+    '19. UGC e’londa bloger videoni sizga topshiradi va o‘z sahifasiga joylamaydi. Videoni faqat e’londa yozilgan muddat ichida ishlatasiz. Pullik reklamada (target) ishlatish faqat e’londa ruxsat yozilgan bo‘lsa mumkin.',
+    '20. Muddat tugagach videoni reklamadan olib tashlang. Miqyos shartnoma tarafi emas: huquq va to‘lov masalalarini bloger bilan oldindan kelishib oling.',
+    '21. «Bajarildi» dan oldin videoni yuklab oling (havola keyin o‘chib qolishi mumkin). Tuzatish kerak bo‘lsa, «Tuzatish kerak» ni bosing. Bepul tuzatishlar soni e’londa yoziladi: undan ortig‘iga bloger rozi bo‘lsagina so‘rang.',
+    '22. UGC video saytdagi «Real keyslar»da chiqmaydi.',
+    '',
     `Savollar bo‘lsa: ${CONTACT}`
   ].join('\n'),
   ru: [
@@ -79,6 +85,12 @@ export const BUSINESS_RULES = {
     '<b>Общее</b>',
     '17. Общайтесь с блогерами уважительно. Аккаунт бизнеса, неоднократно нарушающего правила, может быть заблокирован.',
     '18. Для нового бизнеса первые 10 дней и 2 объявления бесплатны. Дальше для размещения объявлений подключается платный тариф (через менеджера): 1 месяц 199 000, 3 месяца 499 000, 6 месяцев 899 000 сум. Когда срок заканчивается, активные объявления закрываются автоматически.',
+    '',
+    '<b>UGC-видео</b>',
+    '19. В UGC-объявлении блогер передаёт видео вам и не публикует у себя. Использовать видео можно только в указанный в объявлении срок. В платной рекламе (таргет) его можно использовать, только если разрешение указано в объявлении.',
+    '20. По окончании срока снимите видео с рекламы. Miqyos не является стороной сделки: вопросы прав и оплаты заранее согласуйте с блогером.',
+    '21. Перед «Выполнено» скачайте видео (ссылка может позже перестать работать). Если нужны правки, нажмите «Нужны правки». Число бесплатных правок указано в объявлении: сверх него просите только с согласия блогера.',
+    '22. UGC-видео не появляется в «Реальных кейсах» на сайте.',
     '',
     `Вопросы: ${CONTACT}`
   ].join('\n')
@@ -121,6 +133,12 @@ export const BLOGGER_RULES = {
     '20. Bizneslar bilan hurmat bilan muloqot qiling. Qoidani buzgan akkaunt bloklanadi.',
     '21. Blogerlar uchun platforma doim bepul, komissiya yo‘q.',
     '',
+    '<b>UGC video</b>',
+    '22. UGC e’londa videoni o‘z sahifangizga joylamang: uni faqat biznesga topshirasiz. Biznes uni e’londa yozilgan muddat ichida ishlatadi. Pullik reklamada ishlatish ruxsati e’londa alohida yoziladi.',
+    '23. Videoda yuzingiz yoki ovozingiz bo‘lsa, so‘rov yuborib, biznes uni e’londagi muddat va shartlarda ishlatishiga rozilik bildirasiz. Muddat tugagach biznes uni reklamadan olib tashlaydi.',
+    '24. Video havolasini (Drive, Telegram, Dropbox) ilovada yuboring. Biznes e’londa yozilgan bepul tuzatishlar sonicha tuzatish so‘rashi mumkin. Video e’londagi talablarga (davomiylik, format, til va h.k.) mos bo‘lsin.',
+    '25. UGC video saytdagi «Real keyslar»da chiqmaydi.',
+    '',
     `Savollar bo‘lsa: ${CONTACT}`
   ].join('\n'),
   ru: [
@@ -158,6 +176,12 @@ export const BLOGGER_RULES = {
     '<b>Общее</b>',
     '20. Общайтесь с бизнесом уважительно. Аккаунт, нарушающий правила, блокируется.',
     '21. Для блогеров платформа всегда бесплатна, комиссии нет.',
+    '',
+    '<b>UGC-видео</b>',
+    '22. В UGC-объявлении не публикуйте видео у себя: вы передаёте его только бизнесу. Бизнес использует его в указанный в объявлении срок. Разрешение на платную рекламу указывается в объявлении отдельно.',
+    '23. Если в видео есть ваше лицо или голос, отправляя отклик, вы соглашаетесь, что бизнес использует его на условиях и в сроки из объявления. По окончании срока бизнес снимает видео с рекламы.',
+    '24. Отправьте ссылку на видео (Drive, Telegram, Dropbox) в приложении. Бизнес может попросить правки в пределах числа, указанного в объявлении. Видео должно соответствовать требованиям из объявления (длительность, формат, язык и др.).',
+    '25. UGC-видео не появляется в «Реальных кейсах» на сайте.',
     '',
     `Вопросы: ${CONTACT}`
   ].join('\n')

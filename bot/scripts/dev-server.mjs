@@ -57,6 +57,11 @@ async function seed() {
     title: 'Yangi qahva menyusi tatimi', category: 'cafe', dealType: 'money', value: 90000, format: '3 ta Stories', slots: 5,
     region: 'tashkent_city', minFollowers: 0
   })).data.campaign;
+  // UGC video: bloger video tayyorlab beradi, o'z sahifasiga joylamaydi (saytdagi keyslarda chiqmaydi)
+  await createCampaign(env, users[100], {
+    title: 'Qahva uchun 30 soniyali video', category: 'cafe', dealType: 'money', value: 150000, format: '1 vertikal video',
+    slots: 3, region: 'all', contentMode: 'ugc', usageMonths: 3, adsAllowed: true
+  });
   const c3 = (await createCampaign(env, users[101], {
     title: 'Soch turmagi va parvarish', category: 'beauty', value: 300000, format: '1 Reels', slots: 2,
     region: 'all', minFollowers: 0

@@ -1,7 +1,7 @@
 // Mini ilova uchun API. Har bir so'rov Telegram initData bilan tekshiriladi.
 
 import {
-  DEAL_TYPES, dealTypeOf,
+  CONTENT_MODES, DEAL_TYPES, USAGE_MONTHS, contentModeOf, dealTypeOf, normalizeVideoSpec, videoSpecOf,
   ALL_REGIONS, CATEGORIES, FOLLOWERS, LIMITS, NICHES, PLATFORMS, REGIONS, SECTORS, findSector, isCategory,
   isPlatform, isRegion, normalizeRegions
 } from './constants.js';
@@ -55,6 +55,10 @@ function campaignOut(c, viewerId, viewer) {
     title: c.title,
     category: c.category,
     dealType: dealTypeOf(c),
+    contentMode: contentModeOf(c),
+    usageMonths: Number(c.usage_months) || 0,
+    adsAllowed: Boolean(c.ads_allowed),
+    videoSpec: videoSpecOf(c),
     value: c.value,
     platforms: String(c.platforms || '').split(',').filter(Boolean),
     format: c.format,
@@ -91,6 +95,10 @@ function myApplicationOut(a) {
       id: a.campaign_id,
       title: a.title,
       dealType: dealTypeOf(a),
+      contentMode: contentModeOf(a),
+      usageMonths: Number(a.usage_months) || 0,
+      adsAllowed: Boolean(a.ads_allowed),
+      videoSpec: videoSpecOf(a),
       value: a.value,
       format: a.format,
       days: a.days,
@@ -116,7 +124,7 @@ function requestOut(r) {
     status: r.status,
     message: r.message || '',
     createdAt: r.created_at,
-    campaign: { id: r.campaign_id, title: r.title },
+    campaign: { id: r.campaign_id, title: r.title, contentMode: contentModeOf(r) },
     result: resultOut(r),
     blogger: {
       id: r.blogger_id,
@@ -176,8 +184,15 @@ export function validateCampaign(b) {
   const value = toInt(b.value);
   // Eski mini ilova tur yubormaydi: barter
   const dealType = b.dealType == null || b.dealType === '' ? 'barter' : b.dealType;
-  const minFollowers = b.minFollowers === '' || b.minFollowers == null ? 0 : toInt(b.minFollowers);
-  const minViews = b.minViews === '' || b.minViews == null ? 0 : toInt(b.minViews);
+  // Eski mini ilova kontent turini yubormaydi: oddiy post
+  const contentMode = b.contentMode == null || b.contentMode === '' ? 'post' : b.contentMode;
+  const ugc = contentMode === 'ugc';
+  // UGC'da obunachi va ko'rish talabi yo'q (kichik blogerlar ham ishlaydi): server o'zi 0 qiladi
+  const minFollowers = ugc || b.minFollowers === '' || b.minFollowers == null ? 0 : toInt(b.minFollowers);
+  const minViews = ugc || b.minViews === '' || b.minViews == null ? 0 : toInt(b.minViews);
+  const usageMonths = ugc ? toInt(b.usageMonths) : 0;
+  const videoSpec = ugc ? normalizeVideoSpec(b.videoSpec) : null;
+  const adsAllowed = ugc && (b.adsAllowed === true || b.adsAllowed === 1 || b.adsAllowed === '1') ? 1 : 0;
   const days = toInt(b.days);
   const slots = toInt(b.slots);
   const platforms = Array.isArray(b.platforms) ? [...new Set(b.platforms)] : [];
@@ -189,6 +204,9 @@ export function validateCampaign(b) {
   if (!isCategory(b.category)) errors.push('category');
   if (!between(value, LIMITS.valueMin, LIMITS.valueMax)) errors.push('value');
   if (!DEAL_TYPES.includes(dealType)) errors.push('dealType');
+  if (!CONTENT_MODES.includes(contentMode)) errors.push('contentMode');
+  if (ugc && !USAGE_MONTHS.includes(usageMonths)) errors.push('usageMonths');
+  if (ugc && !videoSpec) errors.push('videoSpec');
   if (!platforms.length || !platforms.every(isPlatform)) errors.push('platforms');
   if (format.length < 2 || format.length > LIMITS.formatMax) errors.push('format');
   if (!between(minFollowers, 0, LIMITS.followersMax)) errors.push('minFollowers');
@@ -200,7 +218,7 @@ export function validateCampaign(b) {
   if (description.length > LIMITS.descriptionMax) errors.push('description');
 
   if (errors.length) throw new AppError('invalid', 400, { fields: errors });
-  return { title, category: b.category, dealType, value, platforms, format, minFollowers, minViews, days, slots, city, region, description };
+  return { title, category: b.category, dealType, contentMode, usageMonths, adsAllowed, videoSpec, value, platforms, format, minFollowers, minViews, days, slots, city, region, description };
 }
 
 function requireRole(user, role) {
@@ -404,7 +422,7 @@ async function route(ctx, user, method, path, url, request) {
     const body = await readBody(request);
     const message = text(body.message);
     if (message.length > LIMITS.messageMax) throw new AppError('invalid', 400, { fields: ['message'] });
-    const result = await applyToCampaign(ctx, user, Number(m[1]), message);
+    const result = await applyToCampaign(ctx, user, Number(m[1]), message, { ugcAck: body.ugcAck === true });
     return json({ application: result }, 201);
   }
 

@@ -5,7 +5,7 @@
 
 import { accessOut, assertCanPost, ensureAccess, setAccess } from './access.js';
 import { readImage, uploadImage, validateCampaign } from './api.js';
-import { dealTypeOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers, isRegion } from './constants.js';
+import { contentModeOf, dealTypeOf, videoSpecOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers, isRegion } from './constants.js';
 import {
   closeCampaignByAdmin, countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, getSetting, getStats, getUser,
   setCampaignImage, setSetting, updateCampaignByAdmin
@@ -174,6 +174,10 @@ function campaignOut(c) {
     id: c.id,
     title: c.title,
     dealType: dealTypeOf(c),
+    contentMode: contentModeOf(c),
+    usageMonths: Number(c.usage_months) || 0,
+    adsAllowed: Boolean(c.ads_allowed),
+    videoSpec: videoSpecOf(c),
     managed: isManagedId(c.business_id),
     business: { id: c.business_id, company: c.business_name || '', contact: c.business_contact || '' },
     category: catLabel(c.category, UZ),
@@ -425,6 +429,9 @@ function campaignExportOut(c) {
     region: o.region || '',
     city: o.city,
     dealType: o.dealType === 'money' ? 'Pullik' : 'Barter',
+    contentMode: o.contentMode === 'ugc' ? 'UGC video' : 'Post',
+    usageMonths: o.usageMonths || '',
+    adsAllowed: o.contentMode === 'ugc' ? (o.adsAllowed ? 'Ha' : 'Yo‘q') : '',
     value: o.value,
     platforms: o.platforms.join(', '),
     format: o.format,
@@ -773,7 +780,14 @@ async function route(ctx, admin, method, path, url, request) {
     const id = Number(m[1]);
     const current = await db.prepare(`${CAMPAIGN_ADMIN_SELECT} WHERE c.id = ?1`).bind(id).first();
     if (!current) throw new AppError('not_found', 404);
-    const data = validateCampaign(await readJson(request));
+    // Kontent turi (post / UGC) yaratilgandan keyin o'zgarmaydi: tahrirda doim joriy qiymat olinadi
+    const body = await readJson(request);
+    const data = validateCampaign({
+      ...body,
+      // Video talablari: yuborilmagan maydonlar joriy qiymatda qoladi (null yoki qisman obyekt ham talablarni standartga qaytarmaydi)
+      videoSpec: { ...(videoSpecOf(current) || {}), ...(body.videoSpec && typeof body.videoSpec === 'object' ? body.videoSpec : {}) },
+      contentMode: current.content_mode
+    });
     // Qabul qilingan blogerlardan kam o'rin qoldirib bo'lmaydi
     if (data.slots < (Number(current.accepted) || 0)) throw new AppError('invalid', 400, { fields: ['slots'] });
     await updateCampaignByAdmin(db, id, data);
