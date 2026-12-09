@@ -17,6 +17,16 @@ export function regionLabel(id, lang) {
   return splitRegions(id).map((x) => REGIONS.find((r) => r.id === x)?.[key]).filter(Boolean).join(', ');
 }
 
+// UGC e'lon qatori: video biznesga topshiriladi, bloger o'z sahifasiga joylamaydi
+const ugcLine = (c, lang) => {
+  if (c.content_mode !== 'ugc') return '';
+  const months = Number(c.usage_months) || 0;
+  return lang === 'ru'
+    ? `🎬 UGC-видео: блогер передаёт видео бизнесу и не публикует у себя · использование ${months} мес.${c.ads_allowed ? ' · можно в платной рекламе' : ''}`
+    : `🎬 UGC video: bloger videoni biznesga topshiradi, o‘z sahifasiga joylamaydi · ishlatish muddati ${months} oy${c.ads_allowed ? ' · pullik reklamada ham ishlatiladi' : ''}`;
+};
+const ugcTag = (c, lang) => (c.content_mode === 'ugc' ? (lang === 'ru' ? ' · 🎬 UGC' : ' · 🎬 UGC') : '');
+
 // Hudud ma'lum bo'lsa "📍 Samarqand" qatori, aks holda bo'sh
 const regionLine = (id, lang) => (regionLabel(id, lang) ? `📍 ${esc(regionLabel(id, lang))}` : '');
 
@@ -307,6 +317,7 @@ const uz = {
       `🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})`,
       `${c.deal_type === 'money' ? '💵 Pullik · to‘lov' : '🤝 Barter · mahsulot qiymati'}: ${fmtNum(c.value)} so‘m`,
       `📱 ${esc(String(c.platforms).split(',').join(', '))}`,
+      ugcLine(c, 'uz'),
       `📝 ${esc(c.format)} · ${c.slots} o‘rin · ${c.days} kun`,
       regionLine(c.region, 'uz'),
       c.description ? `\n${esc(c.description)}` : '',
@@ -330,6 +341,7 @@ const uz = {
         `«${esc(c.title)}» · ${esc(catLabel(c.category, 'uz'))}`,
         `🏪 ${esc(c.business_name)}`,
         c.deal_type === 'money' ? `💵 Pullik reklama: har bir blogerga ${fmtNum(c.value)} so‘m` : `🤝 Barter · Mahsulot qiymati: ${fmtNum(c.value)} so‘m`,
+        ugcLine(c, 'uz'),
         `📝 ${esc(c.format)} · ${c.days} kun`,
         regionLine(c.region, 'uz'),
         c.min_followers > 0 ? `👥 ${fmtNum(c.min_followers)}+ obunachi` : '',
@@ -344,7 +356,7 @@ const uz = {
       `📢 <b>Sizga mos ochiq reklama e’lonlari: ${total} ta</b>`,
       '',
       ads
-        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Pullik' : '🤝 Barter'}: ${fmtNum(c.value)} so‘m`)
+        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Pullik' : '🤝 Barter'}${ugcTag(c, 'uz')}: ${fmtNum(c.value)} so‘m`)
         .join('\n\n'),
       total > ads.length ? `\n…va yana ${total - ads.length} ta. Hammasi ilovada.` : '',
       '',
@@ -429,7 +441,9 @@ const uz = {
       `👤 ${mention(a.blogger_id, a.blogger_name)}${at(a.blogger_username)}`,
       `📞 ${esc(formatPhone(a.blogger_phone))}`,
       '',
-      '🛡 Bloger reklamani joylagach, post havolasi shu botga keladi: tekshirib, «Bajarildi» deb tasdiqlaysiz.'
+      a.content_mode === 'ugc'
+        ? '🛡 Bloger videoni topshirgach, havola shu botga keladi: videoni yuklab olib, tekshirib, «Bajarildi» deb tasdiqlaysiz.'
+        : '🛡 Bloger reklamani joylagach, post havolasi shu botga keladi: tekshirib, «Bajarildi» deb tasdiqlaysiz.'
     ].join('\n'),
   statusRejected: '❌ <b>Rad etildi.</b>',
   decidedAccepted: 'Qabul qilindi',
@@ -449,7 +463,9 @@ const uz = {
         ? `💵 To‘lov: ${fmtNum(a.value)} so‘m. Uni biznes sizga bevosita to‘laydi, muddatini oldindan kelishib oling. Miqyos pulni ushlamaydi.`
         : '🤝 Barter: biznes sizga mahsulot yoki xizmatni beradi.',
       '',
-      '🛡 <b>Xavfsiz hamkorlik:</b> reklamani joylagach, ilovadagi «So‘rovlarim» bo‘limida post havolasini yuboring. Biznes «Bajarildi» deb tasdiqlaydi va hamkorlik Miqyos saytidagi keyslarda chiqadi.',
+      a.content_mode === 'ugc'
+        ? `🎬 <b>UGC video:</b> videoni o‘z sahifangizga joylamang, biznesga topshiring. Ishlatish muddati: ${Number(a.usage_months) || 0} oy${a.ads_allowed ? ', pullik reklamada ham ishlatiladi' : ''}. Tayyor bo‘lgach, ilovadagi «So‘rovlarim» bo‘limida video havolasini (Drive, Telegram va boshqa) yuboring. Biznes «Bajarildi» deb tasdiqlaydi yoki tuzatish so‘raydi.`
+        : '🛡 <b>Xavfsiz hamkorlik:</b> reklamani joylagach, ilovadagi «So‘rovlarim» bo‘limida post havolasini yuboring. Biznes «Bajarildi» deb tasdiqlaydi va hamkorlik Miqyos saytidagi keyslarda chiqadi.',
       '',
       '⚠️ Biznes mahsulot bermasa yoki javob bermasa, «So‘rovlarim» bo‘limida «Biznes bilan muammo» tugmasini bosing.'
     ].join('\n'),
@@ -457,18 +473,23 @@ const uz = {
   // Xavfsiz hamkorlik: natija (src/results.js)
   resultSubmitted: (a, again = false) =>
     [
-      again ? '🔁 <b>Bloger natijani qayta yubordi</b>' : '📬 <b>Bloger reklamani joyladi</b>',
+      again ? '🔁 <b>Bloger natijani qayta yubordi</b>' : a.content_mode === 'ugc' ? '📬 <b>Bloger videoni topshirdi</b>' : '📬 <b>Bloger reklamani joyladi</b>',
       `Reklama e’loni: «${esc(a.title)}»`,
       `👤 ${esc(a.blogger_name)}`,
       `🔗 ${esc(a.post_url)}`,
       ...(a.result_views != null ? [`👁 Ko‘rishlar: ${fmtNum(a.result_views)}`] : []),
       ...(a.result_note ? [`💬 ${esc(a.result_note)}`] : []),
       '',
-      'Postni tekshiring. Hammasi kelishilgandek bo‘lsa, «Bajarildi» ni bosing: hamkorlik Miqyos saytidagi keyslarda chiqadi. Ilovada fikringizni ham yozib qoldirishingiz mumkin.'
+      a.content_mode === 'ugc'
+        ? 'Videoni yuklab oling (havola keyinroq o‘chib qolishi mumkin) va tekshiring. Hammasi kelishilgandek bo‘lsa, «Bajarildi» ni bosing. Tuzatish kerak bo‘lsa, «Tuzatish kerak» ni bosing va blogerga yozing. Bu video saytdagi keyslarda chiqmaydi.'
+        : 'Postni tekshiring. Hammasi kelishilgandek bo‘lsa, «Bajarildi» ni bosing: hamkorlik Miqyos saytidagi keyslarda chiqadi. Ilovada fikringizni ham yozib qoldirishingiz mumkin.'
     ].join('\n'),
   resultConfirm: '✅ Bajarildi',
   resultDispute: '⚠️ Muammo bor',
   resultOpenPost: '🔗 Postni ochish',
+  resultOpenVideo: '🎬 Videoni ochish',
+  resultReviseUgc: '✏️ Tuzatish kerak',
+  resultConfirmedLineUgc: '✅ <b>Siz tasdiqladingiz.</b> Video sizniki, ishlatish muddatiga rioya qiling.',
   resultConfirmedShort: 'Tasdiqlandi. Rahmat!',
   resultDisputedShort: 'Blogerga va Miqyos jamoasiga xabar berildi.',
   resultConfirmedLine: '✅ <b>Siz tasdiqladingiz.</b> Keys saytga qo‘shildi.',
@@ -743,6 +764,7 @@ const ru = {
       `🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})`,
       `${c.deal_type === 'money' ? '💵 Оплата деньгами' : '🤝 Бартер · стоимость продукта'}: ${fmtNum(c.value)} сум`,
       `📱 ${esc(String(c.platforms).split(',').join(', '))}`,
+      ugcLine(c, 'ru'),
       `📝 ${esc(c.format)} · мест: ${c.slots} · дней: ${c.days}`,
       regionLine(c.region, 'ru'),
       c.description ? `\n${esc(c.description)}` : '',
@@ -765,6 +787,7 @@ const ru = {
         `«${esc(c.title)}» · ${esc(catLabel(c.category, 'ru'))}`,
         `🏪 ${esc(c.business_name)}`,
         c.deal_type === 'money' ? `💵 Платная реклама: каждому блогеру ${fmtNum(c.value)} сум` : `🤝 Бартер · Стоимость продукта: ${fmtNum(c.value)} сум`,
+        ugcLine(c, 'ru'),
         `📝 ${esc(c.format)} · дней: ${c.days}`,
         regionLine(c.region, 'ru'),
         c.min_followers > 0 ? `👥 от ${fmtNum(c.min_followers)} подписчиков` : '',
@@ -778,7 +801,7 @@ const ru = {
       `📢 <b>Открытые подходящие вам объявления: ${total}</b>`,
       '',
       ads
-        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Оплата' : '🤝 Бартер'}: ${fmtNum(c.value)} сум`)
+        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Оплата' : '🤝 Бартер'}${ugcTag(c, 'ru')}: ${fmtNum(c.value)} сум`)
         .join('\n\n'),
       total > ads.length ? `\n…и ещё ${total - ads.length}. Все — в приложении.` : '',
       '',
@@ -881,7 +904,9 @@ const ru = {
         ? `💵 Оплата: ${fmtNum(a.value)} сум. Бизнес платит вам напрямую, заранее договоритесь о сроке. Miqyos деньги не удерживает.`
         : '🤝 Бартер: бизнес передаёт вам товар или услугу.',
       '',
-      '🛡 <b>Безопасная сделка:</b> после публикации рекламы отправьте ссылку на пост в разделе «Мои отклики» в приложении. Бизнес подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.',
+      a.content_mode === 'ugc'
+        ? `🎬 <b>UGC-видео:</b> не публикуйте видео у себя, передайте его бизнесу. Срок использования: ${Number(a.usage_months) || 0} мес.${a.ads_allowed ? ', можно в платной рекламе' : ''}. Когда видео готово, отправьте ссылку (Drive, Telegram и др.) в разделе «Мои отклики». Бизнес подтвердит «Выполнено» или попросит доработать.`
+        : '🛡 <b>Безопасная сделка:</b> после публикации рекламы отправьте ссылку на пост в разделе «Мои отклики» в приложении. Бизнес подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.',
       '',
       '⚠️ Если бизнес не передаёт товар или не отвечает, нажмите «Проблема с бизнесом» в разделе «Мои отклики».'
     ].join('\n'),
@@ -889,18 +914,23 @@ const ru = {
   // Безопасная сделка: результат (src/results.js)
   resultSubmitted: (a, again = false) =>
     [
-      again ? '🔁 <b>Блогер повторно отправил результат</b>' : '📬 <b>Блогер опубликовал рекламу</b>',
+      again ? '🔁 <b>Блогер повторно отправил результат</b>' : a.content_mode === 'ugc' ? '📬 <b>Блогер передал видео</b>' : '📬 <b>Блогер опубликовал рекламу</b>',
       `Объявление: «${esc(a.title)}»`,
       `👤 ${esc(a.blogger_name)}`,
       `🔗 ${esc(a.post_url)}`,
       ...(a.result_views != null ? [`👁 Просмотры: ${fmtNum(a.result_views)}`] : []),
       ...(a.result_note ? [`💬 ${esc(a.result_note)}`] : []),
       '',
-      'Проверьте пост. Если всё как договаривались, нажмите «Выполнено»: сотрудничество появится в кейсах на сайте Miqyos. В приложении можно оставить и отзыв.'
+      a.content_mode === 'ugc'
+        ? 'Скачайте видео (ссылка может позже перестать работать) и проверьте. Если всё как договаривались, нажмите «Выполнено». Если нужны правки, нажмите «Нужны правки» и напишите блогеру. Это видео не появится в кейсах на сайте.'
+        : 'Проверьте пост. Если всё как договаривались, нажмите «Выполнено»: сотрудничество появится в кейсах на сайте Miqyos. В приложении можно оставить и отзыв.'
     ].join('\n'),
   resultConfirm: '✅ Выполнено',
   resultDispute: '⚠️ Есть проблема',
   resultOpenPost: '🔗 Открыть пост',
+  resultOpenVideo: '🎬 Открыть видео',
+  resultReviseUgc: '✏️ Нужны правки',
+  resultConfirmedLineUgc: '✅ <b>Вы подтвердили.</b> Видео ваше, соблюдайте срок использования.',
   resultConfirmedShort: 'Подтверждено. Спасибо!',
   resultDisputedShort: 'Блогер и команда Miqyos уведомлены.',
   resultConfirmedLine: '✅ <b>Вы подтвердили.</b> Кейс добавлен на сайт.',

@@ -112,7 +112,7 @@ async function reviewJobs(ctx, ts, botId, limit) {
   const free = 'a.review_reminded_at IS NULL OR a.review_reminded_at < a.result_at';
   const rows = await all(
     ctx.db,
-    `SELECT a.id, a.post_url, c.title, c.business_id, b.lang, b.company, b.name AS business_contact,
+    `SELECT a.id, a.post_url, c.title, c.content_mode, c.business_id, b.lang, b.company, b.name AS business_contact,
             b.phone AS business_phone, g.name AS blogger_name
        FROM applications a
        JOIN campaigns c ON c.id = a.campaign_id

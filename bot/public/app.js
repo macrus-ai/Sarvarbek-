@@ -44,6 +44,29 @@
       fDeal: 'E’lon turi',
       fDealBarter: 'Blogerga mahsulot yoki xizmat berasiz',
       fDealMoney: 'Blogerga pul to‘laysiz',
+      fContent: 'Video qayerda chiqadi?',
+      fContentPost: 'Bloger o‘z sahifasida',
+      fContentPostNote: 'Bloger reklamani o‘z sahifasida joylaydi',
+      fContentUgc: '🎬 UGC video',
+      fContentUgcNote: 'Bloger video tayyorlab beradi, o‘z sahifasiga joylamaydi. Videoni siz o‘z sahifangizda ishlatasiz. Kichik blogerlar ham ishlay oladi',
+      ugcTag: '🎬 UGC',
+      fUsage: 'Videoni necha oy ishlatasiz',
+      usageN: (n) => `${n} oy`,
+      fAds: 'Videoni pullik reklamada (target) ham ishlataman',
+      ugcNoReq: 'UGC’da obunachi va ko‘rish talabi yo‘q: kichik blogerlar ham so‘rov yubora oladi.',
+      ugcUsage: 'Ishlatish muddati',
+      ugcAdsYes: 'Pullik reklamada ham ishlatiladi',
+      ugcAdsNo: 'Faqat o‘z sahifasida',
+      ugcBoxTitle: '🎬 UGC video: shartlar',
+      ugcBoxText: 'Siz videoni tayyorlab biznesga topshirasiz, o‘z sahifangizga joylamaysiz. Biznes uni belgilangan muddat ichida o‘z sahifasida ishlatadi. Muddat tugagach, biznes videoni reklamadan olib tashlaydi. Biznes bilan tuzatishlar sonini oldindan kelishib oling. So‘rov yuborib, shu shartlarga rozilik bildirasiz.',
+      ugcResultTitle: 'Videoni topshirish',
+      ugcResultHint: 'Video tayyor bo‘lgach, uni Drive, Telegram yoki Dropbox’ga yuklab, havolasini yuboring. Biznes tekshirib, «Bajarildi» deydi yoki tuzatish so‘raydi. Bu video saytdagi keyslarda chiqmaydi.',
+      videoUrl: 'Video havolasi',
+      videoUrlPh: 'https://drive.google.com/…',
+      openVideo: 'Videoni ochish',
+      e_videoUrl: 'Havolani to‘liq yozing, masalan https://drive.google.com/…',
+      e_usageMonths: 'Muddatni tanlang',
+      err_ugc_ack: 'Ilovani yangilang: bu UGC e’lon. Ilovani yopib qayta oching.',
       moneyNote: 'To‘lov biznes va bloger o‘rtasida bevosita amalga oshadi. Miqyos pulni ushlamaydi va komissiya olmaydi.',
       fTitleMoney: 'Nimani reklama qilamiz',
       fTitleMoneyPh: 'Masalan, Yangi ochilgan kafe',
@@ -356,6 +379,29 @@
       fDeal: 'Тип объявления',
       fDealBarter: 'Вы даёте блогеру товар или услугу',
       fDealMoney: 'Вы платите блогеру деньгами',
+      fContent: 'Где выйдет видео?',
+      fContentPost: 'У блогера',
+      fContentPostNote: 'Блогер публикует рекламу у себя на странице',
+      fContentUgc: '🎬 UGC-видео',
+      fContentUgcNote: 'Блогер снимает видео и передаёт вам, у себя не публикует. Видео вы используете на своей странице. Подходит и небольшим блогерам',
+      ugcTag: '🎬 UGC',
+      fUsage: 'Сколько месяцев используете видео',
+      usageN: (n) => `${n} мес.`,
+      fAds: 'Буду использовать видео и в платной рекламе (таргет)',
+      ugcNoReq: 'В UGC нет требований по подписчикам и просмотрам: откликнуться могут и небольшие блогеры.',
+      ugcUsage: 'Срок использования',
+      ugcAdsYes: 'Можно и в платной рекламе',
+      ugcAdsNo: 'Только на своей странице',
+      ugcBoxTitle: '🎬 UGC-видео: условия',
+      ugcBoxText: 'Вы снимаете видео и передаёте его бизнесу, у себя не публикуете. Бизнес использует его на своей странице в указанный срок. По окончании срока бизнес снимает видео с рекламы. Заранее договоритесь с бизнесом о числе правок. Отправляя отклик, вы соглашаетесь с этими условиями.',
+      ugcResultTitle: 'Передача видео',
+      ugcResultHint: 'Когда видео готово, загрузите его в Drive, Telegram или Dropbox и отправьте ссылку. Бизнес проверит и подтвердит «Выполнено» или попросит правки. Это видео не появится в кейсах на сайте.',
+      videoUrl: 'Ссылка на видео',
+      videoUrlPh: 'https://drive.google.com/…',
+      openVideo: 'Открыть видео',
+      e_videoUrl: 'Укажите полную ссылку, например https://drive.google.com/…',
+      e_usageMonths: 'Выберите срок',
+      err_ugc_ack: 'Обновите приложение: это UGC-объявление. Закройте и откройте приложение заново.',
       moneyNote: 'Оплата проходит напрямую между бизнесом и блогером. Miqyos деньги не удерживает и комиссию не берёт.',
       fTitleMoney: 'Что рекламируем',
       fTitleMoneyPh: 'Например, новое кафе',
@@ -1057,7 +1103,8 @@
 
   // E'lon turi belgisi: barter yoki pul
   const dealTag = (c) => `<span class="deal deal-${c.dealType === 'money' ? 'money' : 'barter'}">${esc(t(c.dealType === 'money' ? 'dealMoney' : 'dealBarter'))}</span>`;
-  const dealRow = (c) => `<span class="deal-value">${dealTag(c)}<span class="value">${money(c.value)}</span></span>`;
+  const ugcBadge = (c) => (c.contentMode === 'ugc' ? `<span class="deal deal-ugc">${esc(t('ugcTag'))}</span>` : '');
+  const dealRow = (c) => `<span class="deal-value">${dealTag(c)}${ugcBadge(c)}<span class="value">${money(c.value)}</span></span>`;
 
   function campaignCardHTML(c) {
     let status = `<span class="slots">${esc(t('slotsLeft', c.left))}</span>`;
@@ -1078,43 +1125,44 @@
   const stars = (n) => (n ? `<span class="stars" aria-label="${esc(t('ratingN', n))}">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>` : '');
 
   // Post havolasi, ko'rishlar, blogerning izohi (ikkala tomonga ham)
-  function postHTML(r) {
+  function postHTML(r, ugc = false) {
     return `<div class="post-line">
-      <button type="button" class="link-btn" data-act="link" data-url="${esc(r.postUrl)}">${icon('link')}<span>${esc(t('openPost'))}</span></button>
-      ${r.views != null ? `<span class="muted small">${esc(t('viewsN', r.views))}</span>` : ''}
+      <button type="button" class="link-btn" data-act="link" data-url="${esc(r.postUrl)}">${icon('link')}<span>${esc(t(ugc ? 'openVideo' : 'openPost'))}</span></button>
+      ${!ugc && r.views != null ? `<span class="muted small">${esc(t('viewsN', r.views))}</span>` : ''}
     </div>${r.note ? `<blockquote class="quote">${esc(r.note)}</blockquote>` : ''}`;
   }
 
   // Bloger: qabul qilingan so'rov ostida natija yuborish formasi yoki holati
   function resultBloggerHTML(a) {
     const r = a.result;
+    const ugc = a.campaign?.contentMode === 'ugc';
     if (r?.status === 'confirmed') {
       return `<div class="result result-ok">
         <span class="result-title">${icon('check')}${esc(t('resultConfirmed'))}</span>
-        ${postHTML(r)}
+        ${postHTML(r, ugc)}
         ${r.review ? `<div class="review"><span class="muted small">${esc(t('businessReview'))} ${stars(r.rating)}</span><blockquote class="quote">${esc(r.review)}</blockquote></div>` : ''}
       </div>`;
     }
     if (r?.status === 'submitted' && !state.resultEdit[a.id]) {
       return `<div class="result">
         <span class="result-title">⏳ ${esc(t('resultWaiting'))}</span>
-        ${postHTML(r)}
+        ${postHTML(r, ugc)}
         <button type="button" class="link-btn" data-act="result-edit" data-id="${a.id}">${esc(t('editResult'))}</button>
       </div>`;
     }
     const id = a.id;
     const top = r?.status === 'disputed'
       ? `<div class="notice notice-warn">${esc(t('resultDisputed'))}${r.disputeNote ? `<span class="dispute-note">«${esc(r.disputeNote)}»</span>` : ''}</div>`
-      : `<p class="muted small">${esc(t('resultHint'))}</p>`;
+      : `<p class="muted small">${esc(t(ugc ? 'ugcResultHint' : 'resultHint'))}</p>`;
     return `<div class="result result-form">
-      <span class="result-title">${icon('shield')}${esc(t('resultTitle'))}</span>
+      <span class="result-title">${icon('shield')}${esc(t(ugc ? 'ugcResultTitle' : 'resultTitle'))}</span>
       ${top}
-      <div class="field"><label for="rs-url-${id}">${esc(t('postUrl'))}</label>
-        <input id="rs-url-${id}" class="control" data-keep type="url" inputmode="url" autocomplete="off" maxlength="300" placeholder="${esc(t('postUrlPh'))}" value="${esc(r?.postUrl || '')}">
+      <div class="field"><label for="rs-url-${id}">${esc(t(ugc ? 'videoUrl' : 'postUrl'))}</label>
+        <input id="rs-url-${id}" class="control" data-keep type="url" inputmode="url" autocomplete="off" maxlength="300" placeholder="${esc(t(ugc ? 'videoUrlPh' : 'postUrlPh'))}" value="${esc(r?.postUrl || '')}">
       </div>
-      <div class="field"><label for="rs-views-${id}">${esc(t('resultViews'))}<span class="opt">${esc(t('optional'))}</span></label>
+      ${ugc ? '' : `<div class="field"><label for="rs-views-${id}">${esc(t('resultViews'))}<span class="opt">${esc(t('optional'))}</span></label>
         <input id="rs-views-${id}" class="control" data-keep inputmode="numeric" autocomplete="off" value="${r?.views ?? ''}">
-      </div>
+      </div>`}
       <div class="field"><label for="rs-note-${id}">${esc(t('resultNote'))}<span class="opt">${esc(t('optional'))}</span></label>
         <textarea id="rs-note-${id}" class="control" data-keep maxlength="300" placeholder="${esc(t('resultNotePh'))}">${esc(r?.note || '')}</textarea>
       </div>
@@ -1160,11 +1208,12 @@
   function resultBusinessHTML(req) {
     const r = req.result;
     const id = req.id;
+    const ugc = req.campaign?.contentMode === 'ugc';
     if (!r) return `<p class="muted small">⏳ ${esc(t('resultNone'))}</p>`;
     if (r.status === 'submitted') {
       return `<div class="result result-check">
         <span class="result-title">📬 ${esc(t('resultCheck'))}</span>
-        ${postHTML(r)}
+        ${postHTML(r, ugc)}
         ${ratingHTML(id)}
         <div class="field"><label for="rv-text-${id}">${esc(t('reviewOrNote'))}<span class="opt">${esc(t('optional'))}</span></label>
           <textarea id="rv-text-${id}" class="control" data-keep maxlength="500" placeholder="${esc(t('reviewPh'))}"></textarea>
@@ -1176,7 +1225,7 @@
       </div>`;
     }
     if (r.status === 'disputed') {
-      return `<div class="result"><div class="notice notice-warn">${esc(t('resultDisputedBiz'))}</div>${postHTML(r)}</div>`;
+      return `<div class="result"><div class="notice notice-warn">${esc(t('resultDisputedBiz'))}</div>${postHTML(r, ugc)}</div>`;
     }
     // Tasdiqlangan: fikr bo'lsa ko'rsatiladi, bo'lmasa qoldirish formasi
     const review = r.review
@@ -1188,7 +1237,7 @@
         <button type="button" class="btn btn-secondary" data-act="review-save" data-id="${id}">${esc(t('saveReview'))}</button>`;
     return `<div class="result result-ok">
       <span class="result-title">${icon('check')}${esc(t('resultConfirmedBiz'))}</span>
-      ${postHTML(r)}
+      ${postHTML(r, ugc)}
       ${review}
     </div>`;
   }
@@ -1375,7 +1424,8 @@
     const rows = [
       ...(c.region ? [[t('region'), regionName(c.region)]] : []),
       [t('format'), c.format],
-      [t('requirement'), [c.minFollowers > 0 ? t('followersMin', c.minFollowers) : '', c.minViews > 0 ? t('viewsMin', c.minViews) : ''].filter(Boolean).join(' · ') || t('noRequirement')],
+      ...(c.contentMode === 'ugc' ? [[t('ugcUsage'), `${t('usageN', c.usageMonths)} · ${t(c.adsAllowed ? 'ugcAdsYes' : 'ugcAdsNo')}`]] : []),
+      [t('requirement'), c.contentMode === 'ugc' ? t('ugcNoReq').replace(/:.*$/, '') : [c.minFollowers > 0 ? t('followersMin', c.minFollowers) : '', c.minViews > 0 ? t('viewsMin', c.minViews) : ''].filter(Boolean).join(' · ') || t('noRequirement')],
       [t('deadline'), t('days', c.days)],
       [t('slots'), t('slotsOf', c.left, c.slots)],
       [t('platforms'), c.platforms.join(', ')]
@@ -1412,6 +1462,7 @@
     if (c.own && c.moderation === 'pending') ownStats = `<div class="notice notice-warn">${esc(t('adPendingNote'))}</div>`;
     if (c.own && c.moderation === 'rejected') ownStats = `<div class="notice notice-danger">${esc(t('adRejectedNote'))}</div>`;
 
+    const ugcBox = c.contentMode === 'ugc' ? `<section class="card"><h2 class="card-title">${esc(t('ugcBoxTitle'))}</h2><p class="pre">${esc(t('ugcBoxText'))}</p></section>` : '';
     const image = c.image ? `<img class="detail-img" src="${esc(c.image.url)}" alt="${esc(c.title)}">` : '';
     // Biznes joylangan e'lonni o'zgartira olmaydi: faqat yopish mumkin
     if (c.own && c.status !== 'active' && c.moderation !== 'rejected') ownStats += `<div class="notice notice-warn">${esc(t('reopenBlockedNote'))}</div>`;
@@ -1422,11 +1473,11 @@
       <div class="row"><span class="tag">${esc(catName(c.category))}</span>${top}</div>
       <h1 class="detail-title">${esc(c.title)}</h1>
       ${where ? `<p class="muted">${esc(where)}</p>` : ''}
-      <div class="value-box"><span>${dealTag(c)} ${esc(t(c.dealType === 'money' ? 'valueMoney' : 'value'))}</span><strong>${money(c.value)}</strong></div>
+      <div class="value-box"><span>${dealTag(c)}${ugcBadge(c)} ${esc(t(c.dealType === 'money' ? 'valueMoney' : 'value'))}</span><strong>${money(c.value)}</strong></div>
       ${c.dealType === 'money' ? `<p class="muted small">${esc(t('moneyNote'))}</p>` : ''}
       <dl class="card meta">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${c.description ? `<section class="card"><h2 class="card-title">${esc(t('description'))}</h2><p class="pre">${linkify(c.description)}</p></section>` : ''}
-      ${ownStats}${status}${unmetNote}${applyField}
+      ${ugcBox}${ownStats}${status}${unmetNote}${applyField}
     </article>`;
   }
 
@@ -1478,9 +1529,22 @@
         <strong>${i + 1}. ${esc(t(d === 'money' ? 'dealMoney' : 'dealBarter'))}</strong><span>${esc(t(d === 'money' ? 'fDealMoney' : 'fDealBarter'))}</span></button>`)
       .join('');
 
+    const isUgc = f.contentMode === 'ugc';
+    const contents = ['post', 'ugc']
+      .map((m, i) => `<button type="button" class="deal-option" data-act="content-mode" data-id="${m}" aria-pressed="${f.contentMode === m}">
+        <strong>${i + 1}. ${esc(t(m === 'ugc' ? 'fContentUgc' : 'fContentPost'))}</strong><span>${esc(t(m === 'ugc' ? 'fContentUgcNote' : 'fContentPostNote'))}</span></button>`)
+      .join('');
+    const usage = [1, 3, 6, 12]
+      .map((n) => `<button type="button" class="chip" data-act="usage-months" data-id="${n}" aria-pressed="${String(f.usageMonths) === String(n)}">${esc(t('usageN', n))}</button>`)
+      .join('');
+
     return `<h1 class="view-title">${esc(t('newCampaign'))}</h1>
       <div class="notice access-note">${esc(t('offerNote'))}</div>
       <form class="form card" id="campaign-form" novalidate>
+        <div class="field">
+          <span class="label">${esc(t('fContent'))}</span>
+          <div class="deal-options" role="group" aria-label="${esc(t('fContent'))}">${contents}</div>
+        </div>
         <div class="field">
           <span class="label">${esc(t('fDeal'))}</span>
           <div class="deal-options" role="group" aria-label="${esc(t('fDeal'))}">${deals}</div>
@@ -1496,12 +1560,14 @@
         ${field('value', lbl('nc-value', t(isMoney ? 'fValueMoney' : 'fValue')), `<input id="nc-value" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t(isMoney ? 'fValueMoneyPh' : 'fValuePh'))}" value="${esc(f.value)}">`)}
         ${field('platforms', `<span class="label">${esc(t('fPlatforms'))}</span>`, `<div class="toggles" role="group">${platforms}</div>`)}
         ${field('format', lbl('nc-format', t('fFormat')), `<input id="nc-format" class="control" maxlength="80" placeholder="${esc(t('fFormatPh'))}" value="${esc(f.format)}">`)}
+        ${isUgc ? `${field('usageMonths', `<span class="label">${esc(t('fUsage'))}</span>`, `<div class="toggles" role="group">${usage}</div>`)}
+        <div class="field"><label class="check"><input type="checkbox" data-act="ads-allowed" ${f.adsAllowed ? 'checked' : ''}> <span>${esc(t('fAds'))}</span></label></div>` : ''}
         <div class="grid-2">
           ${field('days', lbl('nc-days', t('fDays')), `<input id="nc-days" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.days)}">`)}
           ${field('slots', lbl('nc-slots', t('fSlots')), `<input id="nc-slots" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.slots)}">`)}
         </div>
-        ${field('minFollowers', lbl('nc-min', t('fMin'), true), `<input id="nc-min" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minFollowers)}">`, `<span class="hint">${esc(t('fMinHint'))}</span>`)}
-        ${field('minViews', lbl('nc-minv', t('fMinViews'), true), `<input id="nc-minv" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minViews)}">`, `<span class="hint">${esc(t('fMinViewsHint'))}</span>`)}
+        ${isUgc ? `<div class="notice">${esc(t('ugcNoReq'))}</div>` : `${field('minFollowers', lbl('nc-min', t('fMin'), true), `<input id="nc-min" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minFollowers)}">`, `<span class="hint">${esc(t('fMinHint'))}</span>`)}
+        ${field('minViews', lbl('nc-minv', t('fMinViews'), true), `<input id="nc-minv" class="control" inputmode="numeric" autocomplete="off" placeholder="${esc(t('fNoReq'))}" value="${esc(f.minViews)}">`, `<span class="hint">${esc(t('fMinViewsHint'))}</span>`)}`}
         ${field('city', lbl('nc-city', t('fCity'), true), `<input id="nc-city" class="control" maxlength="40" placeholder="${esc(t('fCityPh'))}" value="${esc(f.city)}">`)}
         <div class="field">
           <span class="label">${esc(t('fBrief'))}<span class="opt">${esc(t('optional'))}</span></span>
@@ -1686,7 +1752,7 @@
     state.scroll[state.tab] = window.scrollY;
     state.view = { name: 'new' };
     state.form = state.form || {
-      dealType: 'barter', title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '', minViews: '', days: '7', slots: '3', city: '', description: '',
+      dealType: 'barter', contentMode: 'post', usageMonths: '3', adsAllowed: false, title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '', minViews: '', days: '7', slots: '3', city: '', description: '',
       // Hududlar: oxirgi e'londagidek (ko'pincha biznes bir joyda ishlaydi)
       regions: splitRegions(state.data.myCampaigns?.[0]?.region)
     };
@@ -1784,6 +1850,9 @@
         method: 'POST',
         body: {
           dealType: f.dealType,
+          contentMode: f.contentMode,
+          usageMonths: f.contentMode === 'ugc' ? Number(f.usageMonths) : 0,
+          adsAllowed: f.contentMode === 'ugc' && Boolean(f.adsAllowed),
           title: f.title,
           category: f.category,
           region: f.regions,
@@ -1874,7 +1943,7 @@
     button.disabled = true;
     const message = document.getElementById('apply-msg')?.value.trim() || '';
     try {
-      await api(`/api/campaigns/${c.id}/apply`, { method: 'POST', body: { message } });
+      await api(`/api/campaigns/${c.id}/apply`, { method: 'POST', body: { message, ugcAck: true } });
       haptic('success');
       toast(t('applySent'));
       state.detail = { ...c, myStatus: 'pending' };
@@ -2097,6 +2166,23 @@
       case 'new':
         openNew();
         break;
+      case 'content-mode': {
+        readForm();
+        state.form.contentMode = el.dataset.id === 'ugc' ? 'ugc' : 'post';
+        render();
+        break;
+      }
+      case 'usage-months': {
+        readForm();
+        state.form.usageMonths = el.dataset.id;
+        delete state.errors.usageMonths;
+        render();
+        break;
+      }
+      case 'ads-allowed': {
+        state.form.adsAllowed = el.checked;
+        break;
+      }
       case 'deal-type': {
         readForm();
         state.form.dealType = el.dataset.id === 'money' ? 'money' : 'barter';

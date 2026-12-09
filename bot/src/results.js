@@ -9,7 +9,7 @@
 //
 // Ochiq API (kirishsiz, sayt uchun): GET /public/cases va GET /public/cases/<public_id>
 
-import { COMPLAINT_REASONS, dealTypeOf, DEFAULT_SITE_URL, LIMITS, PLATFORM_HOSTS, sectorOfCategory } from './constants.js';
+import { COMPLAINT_REASONS, dealTypeOf, DEFAULT_SITE_URL, isUgc, LIMITS, PLATFORM_HOSTS, sectorOfCategory } from './constants.js';
 import {
   decideResult, ensurePublicId, getApplicationFull, getCaseBusiness, listCaseBusinesses, listCaseCampaigns,
   listCaseResults, listConfirmedResults, saveComplaint, saveResult, saveReview, setCaseHidden, setResultViews
@@ -90,11 +90,12 @@ export function newPublicId() {
 /* ---------- Bot xabarlari ---------- */
 
 export const resultKeyboard = (T, a, prefix = 'rs') => {
+  const ugc = isUgc(a);
   const rows = [[
     { text: T.resultConfirm, callback_data: `${prefix}:c:${a.id}` },
-    { text: T.resultDispute, callback_data: `${prefix}:d:${a.id}` }
+    { text: ugc ? T.resultReviseUgc : T.resultDispute, callback_data: `${prefix}:d:${a.id}` }
   ]];
-  if (a.post_url) rows.push([{ text: T.resultOpenPost, url: a.post_url }]);
+  if (a.post_url) rows.push([{ text: ugc ? T.resultOpenVideo : T.resultOpenPost, url: a.post_url }]);
   return { inline_keyboard: rows };
 };
 
@@ -160,7 +161,9 @@ export async function decideResultBy(ctx, business, appId, decision, extra = {})
   const a = await getApplicationFull(ctx.db, appId);
 
   if (decision === 'confirmed') {
-    const publicId = await ensurePublicId(ctx.db, a.business_id, newPublicId);
+    // UGC video ochiq saytda chiqmaydi (video shaxsiy): sayt havolasi ham, jamoaga "Yangi keys" kartasi ham yo'q
+    const ugc = isUgc(a);
+    const publicId = ugc ? null : await ensurePublicId(ctx.db, a.business_id, newPublicId);
     const link = publicId ? caseUrl(ctx.env, publicId) : null;
     const TG = tr(a.blogger_lang);
     try {
@@ -168,14 +171,16 @@ export async function decideResultBy(ctx, business, appId, decision, extra = {})
     } catch (e) {
       console.warn('notify blogger about confirmation failed:', e.message);
     }
-    await notifyAdmins(
-      ctx,
-      (T) => ({
-        text: T.caseNew(a, link),
-        extra: { reply_markup: caseKeyboard(T, a, false) }
-      }),
-      'ads'
-    );
+    if (!ugc) {
+      await notifyAdmins(
+        ctx,
+        (T) => ({
+          text: T.caseNew(a, link),
+          extra: { reply_markup: caseKeyboard(T, a, false) }
+        }),
+        'ads'
+      );
+    }
   } else {
     const TG = tr(a.blogger_lang);
     try {

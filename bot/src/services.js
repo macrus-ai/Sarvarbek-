@@ -1,6 +1,6 @@
 // So'rov yuborish, so'rov bo'yicha qaror va moderatsiya: mini ilova ham, bot tugmalari ham shu funksiyalardan foydalanadi
 
-import { ALL_REGIONS, findFollowers, findReach, findReelsReach, splitRegions } from './constants.js';
+import { ALL_REGIONS, findFollowers, findReach, findReelsReach, isUgc, splitRegions } from './constants.js';
 import {
   addModCards, closeBusinessCampaigns, closeCampaignByAdmin, decideApplication, enqueueAdBroadcast, getApplicationFull, getCampaign,
   getSetting, getUser, insertApplication, listModCards, openAdsForBlogger, removeModCards, setApplicationNotify, setCampaignModeration, setModeration
@@ -137,7 +137,9 @@ const managedDecisionKeyboard = (T, appId) => ({
 });
 
 // Bloger reklama e'loniga so'rov yuboradi; biznesga bot orqali xabar boradi
-export async function applyToCampaign(ctx, blogger, campaignId, message) {
+// opts.ugcAck: bloger UGC shartini (video biznesga beriladi, o'z sahifasiga joylanmaydi) ko'rib tasdiqladi.
+// Eski mini ilova buni yubormaydi: u UGC'ni oddiy post deb ko'rsatardi, shuning uchun so'rov rad etiladi.
+export async function applyToCampaign(ctx, blogger, campaignId, message, opts = {}) {
   if (!isApproved(blogger) || blogger.role !== 'blogger') throw new AppError('forbidden', 403);
 
   const c = await getCampaign(ctx.db, campaignId, blogger.tg_id);
@@ -146,6 +148,7 @@ export async function applyToCampaign(ctx, blogger, campaignId, message) {
   if (c.status !== 'active') throw new AppError('campaign_closed', 409);
   if (c.my_status) throw new AppError('already_applied', 409);
   if (c.accepted >= c.slots) throw new AppError('campaign_full', 409);
+  if (isUgc(c) && !opts.ugcAck) throw new AppError('ugc_ack', 409);
 
   if (!followersOk(blogger, c)) throw new AppError('followers_low', 409, { min: c.min_followers });
   if (!viewsOk(blogger, c)) {

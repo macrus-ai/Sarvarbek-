@@ -2,10 +2,10 @@
 
 import {
   ACCOUNTS_REACHED, FOLLOWERS, NICHES, PLATFORMS, REACH, REELS_REACH, REGIONS, SECTORS, findAccountsReached,
-  findFollowers, findSector, findReach, findReelsReach, isCategory, isNiche, isPlatform, isRegion
+  findFollowers, findSector, findReach, findReelsReach, isCategory, isNiche, isPlatform, isRegion, isUgc
 } from './constants.js';
 import {
-  addModCards, closeBusinessCampaigns, closeCampaignByAdmin, deleteUserData, getRefStats, getSetting, getStats, getUser, listPendingCampaigns, listRefUsers,
+  addModCards, closeBusinessCampaigns, closeCampaignByAdmin, deleteUserData, getApplicationFull, getRefStats, getSetting, getStats, getUser, listPendingCampaigns, listRefUsers,
   listPendingUsers, setSetting, touchUser, updateUser
 } from './db.js';
 import { createLoginLink } from './admin.js';
@@ -821,7 +821,8 @@ async function onCallback(cq, ctx) {
       // Tugmalar olib tashlanadi, post havolasi qoladi
       const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter((b) => b.url)).filter((row) => row.length);
       try {
-        const line = decision === 'confirmed' ? T.resultConfirmedLine : T.resultDisputedLine;
+        const done = await getApplicationFull(ctx.db, appId);
+        const line = decision === 'confirmed' ? (isUgc(done) ? T.resultConfirmedLineUgc : T.resultConfirmedLine) : T.resultDisputedLine;
         await editMessage(ctx, chatId, messageId, `${esc(cq.message.text || '')}
 
 ${line}`, {

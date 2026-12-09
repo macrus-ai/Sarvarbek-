@@ -346,5 +346,13 @@ export const findAccountsReached = (id) => ACCOUNTS_REACHED.find((r) => r.id ===
 export const DEAL_TYPES = ['barter', 'money'];
 export const dealTypeOf = (c) => (c?.deal_type === 'money' ? 'money' : 'barter');
 
+// Kontent turi: 'post' (bloger reklamani o'z sahifasida chiqaradi) yoki 'ugc' (bloger video tayyorlab beradi,
+// o'z sahifasiga joylamaydi, biznes uni o'z sahifasida ishlatadi). To'lov turidan (barter/pul) mustaqil.
+export const CONTENT_MODES = ['post', 'ugc'];
+export const contentModeOf = (c) => (c?.content_mode === 'ugc' ? 'ugc' : 'post');
+export const isUgc = (c) => c?.content_mode === 'ugc';
+// UGC video biznesda necha oy ishlatilishi mumkin
+export const USAGE_MONTHS = [1, 3, 6, 12];
+
 // Bloger shikoyatining sabablari (matnlari: i18n.js complaintReasons va public/app.js)
 export const COMPLAINT_REASONS = ['no_product', 'no_answer', 'extra_demand', 'other'];

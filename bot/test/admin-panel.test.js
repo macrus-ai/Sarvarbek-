@@ -287,3 +287,24 @@ test('panel: reklama e’lonini tahrirlash, biznesga xabar boradi', async () => 
 
   assert.equal((await panel(cookie, '/api/admin/campaigns/99999', { method: 'PATCH', body })).status, 404);
 });
+
+test('panel: UGC e’lonni tahrirlash UGC bo‘lib qoladi (post’ga aylanmaydi)', async () => {
+  const business = tgUser(1531);
+  await registerBusiness(env, business, { company: 'Miqyos' });
+  const { data } = await createCampaign(env, business, { contentMode: 'ugc', usageMonths: 3, adsAllowed: true, slots: 2 });
+  const id = data.campaign.id;
+  const cookie = await login();
+  const before = (await panel(cookie, `/api/admin/campaigns/${id}`)).data.campaign;
+  assert.equal(before.contentMode, 'ugc');
+  // Admin formasi kontent turini yubormasa yoki "post" yuborsa ham tur o'zgarmaydi
+  const body = {
+    title: 'UGC video tahriri', category: 'beauty', value: 90000, platforms: ['Instagram'], format: '1 video',
+    days: 5, slots: 2, region: 'all', city: '', description: '', usageMonths: 6, adsAllowed: false, contentMode: 'post'
+  };
+  const res = await panel(cookie, `/api/admin/campaigns/${id}`, { method: 'PATCH', body });
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  assert.equal(res.data.campaign.contentMode, 'ugc');
+  assert.equal(res.data.campaign.usageMonths, 6);
+  assert.equal(res.data.campaign.adsAllowed, false);
+  assert.equal(res.data.campaign.minFollowers, 0);
+});
