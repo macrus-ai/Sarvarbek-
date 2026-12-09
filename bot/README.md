@@ -165,7 +165,7 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - **Admin tahriri turni o‘zgartirmaydi:** `PATCH /api/admin/campaigns/:id` doim joriy `content_mode` ni oladi, SQL’da ham `content_mode` yangilanmaydi. Yangi e’londa (biznes nomidan) tur tanlanadi.
 - **Eski mini ilova:** u UGC’ni oddiy post deb ko‘rsatardi, shuning uchun UGC e’longa so‘rov faqat `ugcAck: true` bilan qabul qilinadi (`services.js`, `applyToCampaign`), aks holda `ugc_ack` xatosi. `index.html` da `app.js?v=ugc2` (keshni yangilash).
 - Bot matnlari (`i18n.js`: `ugcLine`, `ugcTag`, qabul xabari, natija xabari), qoidalar (`rules.js`: biznesga 19–22, blogerga 22–25 bandlar), `privacy.html`, admin panel (ro‘yxat, tahrirlash, Excel ustunlari) UGC’ni biladi. Testlar: `test/ugc.test.js`, `admin-panel.test.js`.
-- **Huquq:** muddat va reklama ruxsati e’lon qilingan shart, shartnoma emas. Miqyos taraf emas; huquq va tuzatishlar soni biznes va bloger o‘rtasida kelishiladi (qoidada 1 ta bepul tuzatish tavsiya qilinadi). Portfolio, tuzatishlar hisobi, muddat tugashi eslatmasi, shartnoma saqlash keyingi bosqichga qoldirilgan.
+- **Huquq:** muddat va reklama ruxsati e’lon qilingan shart, shartnoma emas. Miqyos taraf emas; huquq va to‘lov biznes va bloger o‘rtasida kelishiladi, bepul tuzatishlar soni esa e’lonning video talablarida yoziladi. Portfolio, tuzatishlar hisobi, muddat tugashi eslatmasi, shartnoma saqlash keyingi bosqichga qoldirilgan.
 - **Ochiq masala:** yangi Instagram blogerini tekshiruvchi agent (`review.js`, `minFollowers: 500`) 500 dan kam obunachini “mos emas” deydi. UGC uchun kichik blogerlar kelsa, moderatorlar siyosatini hal qilish kerak.
 
 ### “Miqyos do‘kon emas” tushuntirishi

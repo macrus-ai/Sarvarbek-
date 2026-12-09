@@ -425,6 +425,7 @@
       fact('Turi', dealName(c)),
       fact(c.dealType === 'money' ? 'To‘lov' : 'Mahsulot qiymati', money(c.value)),
       ...(c.contentMode === 'ugc' ? [fact('UGC video', `${c.usageMonths} oy · ${c.adsAllowed ? 'pullik reklamada ham' : 'faqat o‘z sahifasida'}`)] : []),
+      ...(c.contentMode === 'ugc' && c.videoSpec ? [fact('Video talablari', esc(`${c.videoSpec.seconds} soniya · ${c.videoSpec.orientation === 'vertical' ? 'vertikal 9:16' : 'gorizontal 16:9'} · yuz: ${{ any: 'farqi yo‘q', yes: 'ko‘rinadi', no: 'ko‘rinmaydi' }[c.videoSpec.face]} · til: ${{ any: 'farqi yo‘q', uz: 'o‘zbek', ru: 'rus' }[c.videoSpec.lang]}${c.videoSpec.subtitles ? ' · subtitr' : ''} · ${c.videoSpec.revisions} ta tuzatish`))] : []),
       fact('Platformalar', esc(c.platforms.join(', '))),
       fact('Format', esc(c.format)),
       fact('Talab', [c.minFollowers ? `${fmt(c.minFollowers)}+ obunachi` : '', c.minViews ? `${fmt(c.minViews)}+ o‘rtacha ko‘rish` : ''].filter(Boolean).join(' · ') || 'yo‘q'),

@@ -781,7 +781,13 @@ async function route(ctx, admin, method, path, url, request) {
     const current = await db.prepare(`${CAMPAIGN_ADMIN_SELECT} WHERE c.id = ?1`).bind(id).first();
     if (!current) throw new AppError('not_found', 404);
     // Kontent turi (post / UGC) yaratilgandan keyin o'zgarmaydi: tahrirda doim joriy qiymat olinadi
-    const data = validateCampaign({ videoSpec: videoSpecOf(current), ...(await readJson(request)), contentMode: current.content_mode });
+    const body = await readJson(request);
+    const data = validateCampaign({
+      ...body,
+      // Video talablari: yuborilmagan maydonlar joriy qiymatda qoladi (null yoki qisman obyekt ham talablarni standartga qaytarmaydi)
+      videoSpec: { ...(videoSpecOf(current) || {}), ...(body.videoSpec && typeof body.videoSpec === 'object' ? body.videoSpec : {}) },
+      contentMode: current.content_mode
+    });
     // Qabul qilingan blogerlardan kam o'rin qoldirib bo'lmaydi
     if (data.slots < (Number(current.accepted) || 0)) throw new AppError('invalid', 400, { fields: ['slots'] });
     await updateCampaignByAdmin(db, id, data);
