@@ -5,7 +5,7 @@
 
 import { accessOut, assertCanPost, ensureAccess, setAccess } from './access.js';
 import { readImage, uploadImage, validateCampaign } from './api.js';
-import { contentModeOf, dealTypeOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers, isRegion } from './constants.js';
+import { contentModeOf, dealTypeOf, videoSpecOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers, isRegion } from './constants.js';
 import {
   closeCampaignByAdmin, countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, getSetting, getStats, getUser,
   setCampaignImage, setSetting, updateCampaignByAdmin
@@ -177,6 +177,7 @@ function campaignOut(c) {
     contentMode: contentModeOf(c),
     usageMonths: Number(c.usage_months) || 0,
     adsAllowed: Boolean(c.ads_allowed),
+    videoSpec: videoSpecOf(c),
     managed: isManagedId(c.business_id),
     business: { id: c.business_id, company: c.business_name || '', contact: c.business_contact || '' },
     category: catLabel(c.category, UZ),
@@ -780,7 +781,7 @@ async function route(ctx, admin, method, path, url, request) {
     const current = await db.prepare(`${CAMPAIGN_ADMIN_SELECT} WHERE c.id = ?1`).bind(id).first();
     if (!current) throw new AppError('not_found', 404);
     // Kontent turi (post / UGC) yaratilgandan keyin o'zgarmaydi: tahrirda doim joriy qiymat olinadi
-    const data = validateCampaign({ ...(await readJson(request)), contentMode: current.content_mode });
+    const data = validateCampaign({ videoSpec: videoSpecOf(current), ...(await readJson(request)), contentMode: current.content_mode });
     // Qabul qilingan blogerlardan kam o'rin qoldirib bo'lmaydi
     if (data.slots < (Number(current.accepted) || 0)) throw new AppError('invalid', 400, { fields: ['slots'] });
     await updateCampaignByAdmin(db, id, data);

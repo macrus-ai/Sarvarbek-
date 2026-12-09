@@ -1,7 +1,7 @@
 // Mini ilova uchun API. Har bir so'rov Telegram initData bilan tekshiriladi.
 
 import {
-  CONTENT_MODES, DEAL_TYPES, USAGE_MONTHS, contentModeOf, dealTypeOf,
+  CONTENT_MODES, DEAL_TYPES, USAGE_MONTHS, contentModeOf, dealTypeOf, normalizeVideoSpec, videoSpecOf,
   ALL_REGIONS, CATEGORIES, FOLLOWERS, LIMITS, NICHES, PLATFORMS, REGIONS, SECTORS, findSector, isCategory,
   isPlatform, isRegion, normalizeRegions
 } from './constants.js';
@@ -58,6 +58,7 @@ function campaignOut(c, viewerId, viewer) {
     contentMode: contentModeOf(c),
     usageMonths: Number(c.usage_months) || 0,
     adsAllowed: Boolean(c.ads_allowed),
+    videoSpec: videoSpecOf(c),
     value: c.value,
     platforms: String(c.platforms || '').split(',').filter(Boolean),
     format: c.format,
@@ -97,6 +98,7 @@ function myApplicationOut(a) {
       contentMode: contentModeOf(a),
       usageMonths: Number(a.usage_months) || 0,
       adsAllowed: Boolean(a.ads_allowed),
+      videoSpec: videoSpecOf(a),
       value: a.value,
       format: a.format,
       days: a.days,
@@ -189,6 +191,7 @@ export function validateCampaign(b) {
   const minFollowers = ugc || b.minFollowers === '' || b.minFollowers == null ? 0 : toInt(b.minFollowers);
   const minViews = ugc || b.minViews === '' || b.minViews == null ? 0 : toInt(b.minViews);
   const usageMonths = ugc ? toInt(b.usageMonths) : 0;
+  const videoSpec = ugc ? normalizeVideoSpec(b.videoSpec) : null;
   const adsAllowed = ugc && (b.adsAllowed === true || b.adsAllowed === 1 || b.adsAllowed === '1') ? 1 : 0;
   const days = toInt(b.days);
   const slots = toInt(b.slots);
@@ -203,6 +206,7 @@ export function validateCampaign(b) {
   if (!DEAL_TYPES.includes(dealType)) errors.push('dealType');
   if (!CONTENT_MODES.includes(contentMode)) errors.push('contentMode');
   if (ugc && !USAGE_MONTHS.includes(usageMonths)) errors.push('usageMonths');
+  if (ugc && !videoSpec) errors.push('videoSpec');
   if (!platforms.length || !platforms.every(isPlatform)) errors.push('platforms');
   if (format.length < 2 || format.length > LIMITS.formatMax) errors.push('format');
   if (!between(minFollowers, 0, LIMITS.followersMax)) errors.push('minFollowers');
@@ -214,7 +218,7 @@ export function validateCampaign(b) {
   if (description.length > LIMITS.descriptionMax) errors.push('description');
 
   if (errors.length) throw new AppError('invalid', 400, { fields: errors });
-  return { title, category: b.category, dealType, contentMode, usageMonths, adsAllowed, value, platforms, format, minFollowers, minViews, days, slots, city, region, description };
+  return { title, category: b.category, dealType, contentMode, usageMonths, adsAllowed, videoSpec, value, platforms, format, minFollowers, minViews, days, slots, city, region, description };
 }
 
 function requireRole(user, role) {

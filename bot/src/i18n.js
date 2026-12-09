@@ -1,7 +1,7 @@
 // Bot matnlari (o'zbekcha va ruscha)
 
 import {
-  ALL_REGIONS, CATEGORIES, NICHES, REGIONS, findAccountsReached, findFollowers, findReach, findReelsReach, splitRegions
+  ALL_REGIONS, CATEGORIES, NICHES, REGIONS, findAccountsReached, findFollowers, findReach, findReelsReach, splitRegions, videoSpecOf
 } from './constants.js';
 import { esc, fmtNum, formatPhone, isManagedId, profileDisplay, profileUrl } from './util.js';
 
@@ -17,13 +17,32 @@ export function regionLabel(id, lang) {
   return splitRegions(id).map((x) => REGIONS.find((r) => r.id === x)?.[key]).filter(Boolean).join(', ');
 }
 
+// UGC video talablari bir qatorda: "30 soniya · vertikal · yuz ko'rinadi · 1 tuzatish"
+const specText = (c, lang) => {
+  const s = videoSpecOf(c);
+  if (!s) return '';
+  const ru = lang === 'ru';
+  const face = { any: null, yes: ru ? 'лицо в кадре' : 'yuz ko‘rinadi', no: ru ? 'без лица' : 'yuzsiz' }[s.face];
+  const language = { any: null, uz: ru ? 'на узбекском' : 'o‘zbek tilida', ru: ru ? 'на русском' : 'rus tilida' }[s.lang];
+  return [
+    ru ? `${s.seconds} сек` : `${s.seconds} soniya`,
+    s.orientation === 'vertical' ? (ru ? 'вертикально 9:16' : 'vertikal 9:16') : (ru ? 'горизонтально 16:9' : 'gorizontal 16:9'),
+    face,
+    language,
+    s.subtitles ? (ru ? 'с субтитрами' : 'subtitr bilan') : null,
+    s.revisions === 0 ? (ru ? 'без правок' : 'tuzatishsiz') : ru ? `правок: ${s.revisions}` : `${s.revisions} ta tuzatish`
+  ].filter(Boolean).join(' · ');
+};
+
 // UGC e'lon qatori: video biznesga topshiriladi, bloger o'z sahifasiga joylamaydi
 const ugcLine = (c, lang) => {
   if (c.content_mode !== 'ugc') return '';
   const months = Number(c.usage_months) || 0;
   return lang === 'ru'
-    ? `🎬 UGC-видео: блогер передаёт видео бизнесу и не публикует у себя · использование ${months} мес.${c.ads_allowed ? ' · можно в платной рекламе' : ''}`
-    : `🎬 UGC video: bloger videoni biznesga topshiradi, o‘z sahifasiga joylamaydi · ishlatish muddati ${months} oy${c.ads_allowed ? ' · pullik reklamada ham ishlatiladi' : ''}`;
+    ? `🎬 UGC-видео: блогер передаёт видео бизнесу и не публикует у себя · использование ${months} мес.${c.ads_allowed ? ' · можно в платной рекламе' : ''}
+🎞 ${specText(c, 'ru')}`
+    : `🎬 UGC video: bloger videoni biznesga topshiradi, o‘z sahifasiga joylamaydi · ishlatish muddati ${months} oy${c.ads_allowed ? ' · pullik reklamada ham ishlatiladi' : ''}
+🎞 ${specText(c, 'uz')}`;
 };
 const ugcTag = (c, lang) => (c.content_mode === 'ugc' ? (lang === 'ru' ? ' · 🎬 UGC' : ' · 🎬 UGC') : '');
 
@@ -466,7 +485,7 @@ const uz = {
         : '🤝 Barter: biznes sizga mahsulot yoki xizmatni beradi.',
       '',
       a.content_mode === 'ugc'
-        ? `🎬 <b>UGC video:</b> videoni o‘z sahifangizga joylamang, biznesga topshiring. Ishlatish muddati: ${Number(a.usage_months) || 0} oy${a.ads_allowed ? ', pullik reklamada ham ishlatiladi' : ''}. Tayyor bo‘lgach, ilovadagi «So‘rovlarim» bo‘limida video havolasini (Drive, Telegram va boshqa) yuboring. Biznes «Bajarildi» deb tasdiqlaydi yoki tuzatish so‘raydi.`
+        ? `🎬 <b>UGC video:</b> videoni o‘z sahifangizga joylamang, biznesga topshiring. Ishlatish muddati: ${Number(a.usage_months) || 0} oy${a.ads_allowed ? ', pullik reklamada ham ishlatiladi' : ''}. Video talablari: ${specText(a, 'uz')}. Tayyor bo‘lgach, ilovadagi «So‘rovlarim» bo‘limida video havolasini (Drive, Telegram va boshqa) yuboring. Biznes «Bajarildi» deb tasdiqlaydi yoki tuzatish so‘raydi.`
         : '🛡 <b>Xavfsiz hamkorlik:</b> reklamani joylagach, ilovadagi «So‘rovlarim» bo‘limida post havolasini yuboring. Biznes «Bajarildi» deb tasdiqlaydi va hamkorlik Miqyos saytidagi keyslarda chiqadi.',
       '',
       '⚠️ Biznes mahsulot bermasa yoki javob bermasa, «So‘rovlarim» bo‘limida «Biznes bilan muammo» tugmasini bosing.'
@@ -909,7 +928,7 @@ const ru = {
         : '🤝 Бартер: бизнес передаёт вам товар или услугу.',
       '',
       a.content_mode === 'ugc'
-        ? `🎬 <b>UGC-видео:</b> не публикуйте видео у себя, передайте его бизнесу. Срок использования: ${Number(a.usage_months) || 0} мес.${a.ads_allowed ? ', можно в платной рекламе' : ''}. Когда видео готово, отправьте ссылку (Drive, Telegram и др.) в разделе «Мои отклики». Бизнес подтвердит «Выполнено» или попросит доработать.`
+        ? `🎬 <b>UGC-видео:</b> не публикуйте видео у себя, передайте его бизнесу. Срок использования: ${Number(a.usage_months) || 0} мес.${a.ads_allowed ? ', можно в платной рекламе' : ''}. Требования к видео: ${specText(a, 'ru')}. Когда видео готово, отправьте ссылку (Drive, Telegram и др.) в разделе «Мои отклики». Бизнес подтвердит «Выполнено» или попросит доработать.`
         : '🛡 <b>Безопасная сделка:</b> после публикации рекламы отправьте ссылку на пост в разделе «Мои отклики» в приложении. Бизнес подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.',
       '',
       '⚠️ Если бизнес не передаёт товар или не отвечает, нажмите «Проблема с бизнесом» в разделе «Мои отклики».'

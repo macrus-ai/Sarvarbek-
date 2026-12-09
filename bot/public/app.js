@@ -55,6 +55,27 @@
       fAds: 'Videoni pullik reklamada (target) ham ishlataman',
       ugcNoReq: 'UGC’da obunachi va ko‘rish talabi yo‘q: blogerni videoning sifatiga qarab tanlaysiz.',
       ugcUsage: 'Ishlatish muddati',
+      specTitle: 'Video talablari',
+      specSeconds: 'Davomiyligi',
+      secN: (n) => `${n} soniya`,
+      specOrient: 'Format',
+      o_vertical: 'Vertikal 9:16',
+      o_horizontal: 'Gorizontal 16:9',
+      specFace: 'Blogerning yuzi',
+      f_any: 'Farqi yo‘q',
+      f_yes: 'Ko‘rinadi',
+      f_no: 'Ko‘rinmaydi',
+      specLang: 'Videoda til',
+      l_any: 'Farqi yo‘q',
+      l_uz: 'O‘zbekcha',
+      l_ru: 'Ruscha',
+      specSubs: 'Subtitr kerak',
+      specRev: 'Bepul tuzatishlar',
+      revN: (n) => (n === 0 ? 'Yo‘q' : `${n} ta`),
+      specFaceLine: { any: '', yes: 'yuz ko‘rinadi', no: 'yuzsiz' },
+      specLangLine: { any: '', uz: 'o‘zbek tilida', ru: 'rus tilida' },
+      specSubsLine: 'subtitr bilan',
+      specRevLine: (n) => (n === 0 ? 'tuzatishsiz' : `${n} ta tuzatish`),
       ugcAdsYes: 'Pullik reklamada ham ishlatiladi',
       ugcAdsNo: 'Faqat o‘z sahifasida',
       ugcBoxTitle: '🎬 UGC video: shartlar',
@@ -395,6 +416,27 @@
       fAds: 'Буду использовать видео и в платной рекламе (таргет)',
       ugcNoReq: 'В UGC нет требований по подписчикам и просмотрам: блогера вы выбираете по качеству видео.',
       ugcUsage: 'Срок использования',
+      specTitle: 'Требования к видео',
+      specSeconds: 'Длительность',
+      secN: (n) => `${n} сек`,
+      specOrient: 'Формат',
+      o_vertical: 'Вертикально 9:16',
+      o_horizontal: 'Горизонтально 16:9',
+      specFace: 'Лицо блогера',
+      f_any: 'Не важно',
+      f_yes: 'В кадре',
+      f_no: 'Без лица',
+      specLang: 'Язык в видео',
+      l_any: 'Не важно',
+      l_uz: 'Узбекский',
+      l_ru: 'Русский',
+      specSubs: 'Нужны субтитры',
+      specRev: 'Бесплатные правки',
+      revN: (n) => (n === 0 ? 'Нет' : `${n}`),
+      specFaceLine: { any: '', yes: 'лицо в кадре', no: 'без лица' },
+      specLangLine: { any: '', uz: 'на узбекском', ru: 'на русском' },
+      specSubsLine: 'с субтитрами',
+      specRevLine: (n) => (n === 0 ? 'без правок' : `правок: ${n}`),
       ugcAdsYes: 'Можно и в платной рекламе',
       ugcAdsNo: 'Только на своей странице',
       ugcBoxTitle: '🎬 UGC-видео: условия',
@@ -1113,6 +1155,23 @@
 
   // E'lon turi belgisi: barter yoki pul
   const dealTag = (c) => `<span class="deal deal-${c.dealType === 'money' ? 'money' : 'barter'}">${esc(t(c.dealType === 'money' ? 'dealMoney' : 'dealBarter'))}</span>`;
+  // UGC video talablari: bitta qator ("30 soniya · vertikal · yuz ko'rinadi · 1 ta tuzatish")
+  const specSummary = (s) =>
+    [
+      t('secN', s.seconds),
+      t(`o_${s.orientation}`),
+      t('specFaceLine')[s.face],
+      t('specLangLine')[s.lang],
+      s.subtitles ? t('specSubsLine') : '',
+      t('specRevLine', s.revisions)
+    ].filter(Boolean).join(' · ');
+  // E'lon shaklida bir tanlov qatori (chip'lar)
+  const specChips = (key, values, label, spec) => {
+    const names = { seconds: 'specSeconds', orientation: 'specOrient', face: 'specFace', lang: 'specLang', revisions: 'specRev' };
+    return `<div class="spec-row"><span class="muted small">${esc(t(names[key]))}</span><div class="toggles" role="group">${values
+      .map((v) => `<button type="button" class="chip" data-act="spec" data-key="${key}" data-id="${v}" aria-pressed="${String(spec[key]) === String(v)}">${esc(label(v))}</button>`)
+      .join('')}</div></div>`;
+  };
   const ugcBadge = (c) => (c.contentMode === 'ugc' ? `<span class="deal deal-ugc">${esc(t('ugcTag'))}</span>` : '');
   const dealRow = (c) => `<span class="deal-value">${dealTag(c)}${ugcBadge(c)}<span class="value">${money(c.value)}</span></span>`;
 
@@ -1434,6 +1493,7 @@
     const rows = [
       ...(c.region ? [[t('region'), regionName(c.region)]] : []),
       [t('format'), c.format],
+      ...(c.contentMode === 'ugc' && c.videoSpec ? [[t('specTitle'), specSummary(c.videoSpec)]] : []),
       ...(c.contentMode === 'ugc' ? [[t('ugcUsage'), `${t('usageN', c.usageMonths)} · ${t(c.adsAllowed ? 'ugcAdsYes' : 'ugcAdsNo')}`]] : []),
       [t('requirement'), c.contentMode === 'ugc' ? t('ugcNoReq').replace(/:.*$/, '') : [c.minFollowers > 0 ? t('followersMin', c.minFollowers) : '', c.minViews > 0 ? t('viewsMin', c.minViews) : ''].filter(Boolean).join(' · ') || t('noRequirement')],
       [t('deadline'), t('days', c.days)],
@@ -1571,7 +1631,15 @@
         ${field('platforms', `<span class="label">${esc(t('fPlatforms'))}</span>`, `<div class="toggles" role="group">${platforms}</div>`)}
         ${field('format', lbl('nc-format', t('fFormat')), `<input id="nc-format" class="control" maxlength="80" placeholder="${esc(t('fFormatPh'))}" value="${esc(f.format)}">`)}
         ${isUgc ? `${field('usageMonths', `<span class="label">${esc(t('fUsage'))}</span>`, `<div class="toggles" role="group">${usage}</div>`)}
-        <div class="field"><label class="check"><input type="checkbox" data-act="ads-allowed" ${f.adsAllowed ? 'checked' : ''}> <span>${esc(t('fAds'))}</span></label></div>` : ''}
+        <div class="field"><label class="check"><input type="checkbox" data-act="ads-allowed" ${f.adsAllowed ? 'checked' : ''}> <span>${esc(t('fAds'))}</span></label></div>
+        <div class="field spec-box"><span class="label">${esc(t('specTitle'))}</span>
+          ${specChips('seconds', [15, 30, 60, 90], (n) => t('secN', n), f.spec)}
+          ${specChips('orientation', ['vertical', 'horizontal'], (v) => t(`o_${v}`), f.spec)}
+          ${specChips('face', ['any', 'yes', 'no'], (v) => t(`f_${v}`), f.spec)}
+          ${specChips('lang', ['any', 'uz', 'ru'], (v) => t(`l_${v}`), f.spec)}
+          ${specChips('revisions', [0, 1, 2], (n) => t('revN', n), f.spec)}
+          <label class="check"><input type="checkbox" data-act="spec-subs" ${f.spec.subtitles ? 'checked' : ''}> <span>${esc(t('specSubs'))}</span></label>
+        </div>` : ''}
         <div class="grid-2">
           ${field('days', lbl('nc-days', t('fDays')), `<input id="nc-days" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.days)}">`)}
           ${field('slots', lbl('nc-slots', t('fSlots')), `<input id="nc-slots" class="control" inputmode="numeric" autocomplete="off" value="${esc(f.slots)}">`)}
@@ -1762,7 +1830,7 @@
     state.scroll[state.tab] = window.scrollY;
     state.view = { name: 'new' };
     state.form = state.form || {
-      dealType: 'barter', contentMode: 'post', usageMonths: '3', adsAllowed: false, title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '', minViews: '', days: '7', slots: '3', city: '', description: '',
+      dealType: 'barter', contentMode: 'post', usageMonths: '3', adsAllowed: false, spec: { seconds: 30, orientation: 'vertical', face: 'any', lang: 'any', subtitles: false, revisions: 1 }, title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '', minViews: '', days: '7', slots: '3', city: '', description: '',
       // Hududlar: oxirgi e'londagidek (ko'pincha biznes bir joyda ishlaydi)
       regions: splitRegions(state.data.myCampaigns?.[0]?.region)
     };
@@ -1862,6 +1930,7 @@
           dealType: f.dealType,
           contentMode: f.contentMode,
           usageMonths: f.contentMode === 'ugc' ? Number(f.usageMonths) : 0,
+          videoSpec: f.contentMode === 'ugc' ? f.spec : undefined,
           adsAllowed: f.contentMode === 'ugc' && Boolean(f.adsAllowed),
           title: f.title,
           category: f.category,
@@ -2187,6 +2256,17 @@
         state.form.usageMonths = el.dataset.id;
         delete state.errors.usageMonths;
         render();
+        break;
+      }
+      case 'spec': {
+        readForm();
+        const key = el.dataset.key;
+        state.form.spec[key] = typeof state.form.spec[key] === 'number' ? Number(el.dataset.id) : el.dataset.id;
+        render();
+        break;
+      }
+      case 'spec-subs': {
+        state.form.spec.subtitles = el.checked;
         break;
       }
       case 'ads-allowed': {

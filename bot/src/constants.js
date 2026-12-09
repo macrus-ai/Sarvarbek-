@@ -354,5 +354,43 @@ export const isUgc = (c) => c?.content_mode === 'ugc';
 // UGC video biznesda necha oy ishlatilishi mumkin
 export const USAGE_MONTHS = [1, 3, 6, 12];
 
+// UGC video talablari (e'lon shartlari; bloger so'rov yuborib, shularga rozilik bildiradi)
+export const VIDEO_SPEC_OPTIONS = {
+  seconds: [15, 30, 60, 90],
+  orientation: ['vertical', 'horizontal'],
+  face: ['any', 'yes', 'no'],
+  lang: ['any', 'uz', 'ru'],
+  revisions: [0, 1, 2]
+};
+export const DEFAULT_VIDEO_SPEC = { seconds: 30, orientation: 'vertical', face: 'any', lang: 'any', subtitles: false, revisions: 1 };
+
+// Kiruvchi qiymatni tekshirib, aniq shaklga keltiradi. Yuborilmasa — standart; noto'g'ri bo'lsa — null.
+export function normalizeVideoSpec(input) {
+  if (input == null || input === '') return { ...DEFAULT_VIDEO_SPEC };
+  if (typeof input !== 'object' || Array.isArray(input)) return null;
+  const spec = { ...DEFAULT_VIDEO_SPEC };
+  for (const [key, list] of Object.entries(VIDEO_SPEC_OPTIONS)) {
+    if (input[key] == null || input[key] === '') continue;
+    const value = typeof list[0] === 'number' ? Number(input[key]) : input[key];
+    if (!list.includes(value)) return null;
+    spec[key] = value;
+  }
+  if (input.subtitles != null) {
+    if (typeof input.subtitles !== 'boolean') return null;
+    spec.subtitles = input.subtitles;
+  }
+  return spec;
+}
+
+// Bazadagi qatordan: UGC bo'lmasa yoki buzilgan bo'lsa — null
+export function videoSpecOf(c) {
+  if (c?.content_mode !== 'ugc') return null;
+  try {
+    return normalizeVideoSpec(c.video_spec ? JSON.parse(c.video_spec) : null) || { ...DEFAULT_VIDEO_SPEC };
+  } catch {
+    return { ...DEFAULT_VIDEO_SPEC };
+  }
+}
+
 // Bloger shikoyatining sabablari (matnlari: i18n.js complaintReasons va public/app.js)
 export const COMPLAINT_REASONS = ['no_product', 'no_answer', 'extra_demand', 'other'];

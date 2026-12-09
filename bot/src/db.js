@@ -252,15 +252,16 @@ export async function createCampaign(db, businessId, c) {
     .prepare(
       `INSERT INTO campaigns
          (business_id, title, category, value, platforms, format, min_followers, days, slots, city, description,
-          region, moderation, status, created_at, updated_at, min_views, deal_type, content_mode, usage_months, ads_allowed)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'active', ?14, ?14, ?15, ?16, ?17, ?18, ?19)
+          region, moderation, status, created_at, updated_at, min_views, deal_type, content_mode, usage_months, ads_allowed, video_spec)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'active', ?14, ?14, ?15, ?16, ?17, ?18, ?19, ?20)
        RETURNING id`
     )
     .bind(
       businessId, c.title, c.category, c.value, c.platforms.join(','), c.format,
       c.minFollowers, c.days, c.slots, c.city || null, c.description || null, c.region || 'all',
       c.moderation || 'pending', ts, c.minViews || 0, c.dealType || 'barter',
-      c.contentMode === 'ugc' ? 'ugc' : 'post', c.usageMonths || 0, c.adsAllowed ? 1 : 0
+      c.contentMode === 'ugc' ? 'ugc' : 'post', c.usageMonths || 0, c.adsAllowed ? 1 : 0,
+      c.contentMode === 'ugc' && c.videoSpec ? JSON.stringify(c.videoSpec) : ''
     )
     .first();
   return row.id;
@@ -299,7 +300,7 @@ export function insertApplication(db, campaignId, bloggerId, message) {
 export function getApplicationFull(db, id) {
   return db
     .prepare(
-      `SELECT a.*, c.title, c.deal_type, c.content_mode, c.usage_months, c.ads_allowed, c.value, c.business_id, c.slots, c.format, c.status AS campaign_status,
+      `SELECT a.*, c.title, c.deal_type, c.content_mode, c.usage_months, c.ads_allowed, c.video_spec, c.value, c.business_id, c.slots, c.format, c.status AS campaign_status,
          (SELECT COUNT(*) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS done_count,
          (SELECT ROUND(AVG(h.rating), 1) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS avg_rating,
          b.name AS business_contact, b.company, b.phone AS business_phone, b.username AS business_username, b.lang AS business_lang,
@@ -549,7 +550,7 @@ export async function listBloggerApplications(db, bloggerId) {
     .prepare(
       `SELECT a.id, a.status, a.message, a.created_at, a.updated_at, a.complaint_reason, a.complaint_at,
          a.result_status, a.post_url, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
-         c.id AS campaign_id, c.title, c.value, c.deal_type, c.content_mode, c.usage_months, c.ads_allowed, c.format, c.days, c.city, c.region, c.status AS campaign_status,
+         c.id AS campaign_id, c.title, c.value, c.deal_type, c.content_mode, c.usage_months, c.ads_allowed, c.video_spec, c.format, c.days, c.city, c.region, c.status AS campaign_status,
          c.image_file_id, c.image_key,
          b.company,
          CASE WHEN a.status = 'accepted' THEN b.name END AS contact_name,
@@ -725,13 +726,14 @@ export async function updateCampaignByAdmin(db, id, c) {
       `UPDATE campaigns SET title = ?1, category = ?2, value = ?3, platforms = ?4, format = ?5, min_followers = ?6,
          days = ?7, slots = ?8, city = ?9, description = ?10, region = ?11, updated_at = ?12, min_views = ?14, deal_type = ?15,
          usage_months = CASE WHEN content_mode = 'ugc' THEN ?16 ELSE 0 END,
-         ads_allowed = CASE WHEN content_mode = 'ugc' THEN ?17 ELSE 0 END
+         ads_allowed = CASE WHEN content_mode = 'ugc' THEN ?17 ELSE 0 END,
+         video_spec = CASE WHEN content_mode = 'ugc' THEN ?18 ELSE '' END
        WHERE id = ?13`
     )
     .bind(
       c.title, c.category, c.value, c.platforms.join(','), c.format, c.minFollowers, c.days, c.slots,
       c.city || null, c.description || null, c.region || 'all', now(), id, c.minViews || 0, c.dealType || 'barter',
-      c.usageMonths || 0, c.adsAllowed ? 1 : 0
+      c.usageMonths || 0, c.adsAllowed ? 1 : 0, c.videoSpec ? JSON.stringify(c.videoSpec) : ''
     )
     .run();
   return res.meta.changes;

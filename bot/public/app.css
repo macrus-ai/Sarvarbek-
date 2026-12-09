@@ -1068,3 +1068,5 @@ textarea.control { min-height: 92px; resize: vertical; }
 
 /* Tavsif ichidagi havola (namuna video): uzun manzil qatorga sig‘sin */
 .pre .link-btn { display: inline; padding: 0; text-align: left; overflow-wrap: anywhere; }
+.spec-box { display: flex; flex-direction: column; gap: 10px; }
+.spec-row { display: flex; flex-direction: column; gap: 6px; }

@@ -308,3 +308,22 @@ test('panel: UGC e’lonni tahrirlash UGC bo‘lib qoladi (post’ga aylanmaydi)
   assert.equal(res.data.campaign.adsAllowed, false);
   assert.equal(res.data.campaign.minFollowers, 0);
 });
+
+test('panel: UGC e’lonni tahrirlash video talablarini o‘chirib yubormaydi', async () => {
+  const business = tgUser(1532);
+  await registerBusiness(env, business, { company: 'Miqyos' });
+  const { data } = await createCampaign(env, business, {
+    contentMode: 'ugc', usageMonths: 3, videoSpec: { seconds: 90, face: 'no', revisions: 2 }
+  });
+  const id = data.campaign.id;
+  const cookie = await login();
+  const body = {
+    title: 'Talablar saqlanadi', category: 'beauty', value: 90000, platforms: ['Instagram'], format: '1 video',
+    days: 5, slots: 2, region: 'all', city: '', description: '', usageMonths: 3
+  };
+  const res = await panel(cookie, `/api/admin/campaigns/${id}`, { method: 'PATCH', body });
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  assert.equal(res.data.campaign.videoSpec.seconds, 90);
+  assert.equal(res.data.campaign.videoSpec.face, 'no');
+  assert.equal(res.data.campaign.videoSpec.revisions, 2);
+});

@@ -145,3 +145,37 @@ test('UGC: "Tuzatish kerak" jamoa guruhiga nizo kartasini yubormaydi, bloger xab
   assert.equal(again.status, 200);
   assert.match(texts(100), /Bloger natijani qayta yubordi/);
 });
+
+test('UGC video talablari: standart, o‘zgartirilgan, noto‘g‘ri qiymat; post e’londa yo‘q', async () => {
+  await registerBusiness(env, business);
+  await registerBlogger(env, blogger);
+  const def = (await createCampaign(env, business, ugc)).data.campaign;
+  assert.deepEqual(def.videoSpec, { seconds: 30, orientation: 'vertical', face: 'any', lang: 'any', subtitles: false, revisions: 1 });
+
+  const custom = await createCampaign(env, business, {
+    ...ugc, videoSpec: { seconds: 60, orientation: 'horizontal', face: 'yes', lang: 'uz', subtitles: true, revisions: 2 }
+  });
+  assert.equal(custom.data.campaign.videoSpec.seconds, 60);
+  assert.equal(custom.data.campaign.videoSpec.face, 'yes');
+  assert.equal(custom.data.campaign.videoSpec.subtitles, true);
+
+  for (const bad of [{ seconds: 45 }, { orientation: 'square' }, { revisions: 5 }, { subtitles: 'ha' }, 'salom']) {
+    const res = await createCampaign(env, business, { ...ugc, videoSpec: bad });
+    assert.equal(res.status, 400, JSON.stringify(bad));
+    assert.deepEqual(res.data.fields, ['videoSpec']);
+  }
+  const post = (await createCampaign(env, business, { videoSpec: { seconds: 60 } })).data.campaign;
+  assert.equal(post.videoSpec, null);
+
+  // Blogerga xabar va qabul xabarida talablar chiqadi
+  await createCampaign(env, business, { ...ugc, videoSpec: { seconds: 60, face: 'yes', subtitles: true, revisions: 0 } });
+  await runCron(env);
+  await runCron(env);
+  assert.match(texts(200), /60 soniya · vertikal 9:16 · yuz ko‘rinadi · subtitr bilan · tuzatishsiz/);
+  const mine = (await api(env, blogger, `/api/campaigns/${custom.data.campaign.id}/apply`, { method: 'POST', body: { ugcAck: true } })).data.application;
+  tg.clear();
+  await api(env, business, `/api/applications/${mine.id}/decision`, { method: 'POST', body: { decision: 'accept' } });
+  assert.match(texts(200), /Video talablari: 60 soniya · gorizontal 16:9 · yuz ko‘rinadi · o‘zbek tilida · subtitr bilan · 2 ta tuzatish/);
+  const list = await api(env, blogger, '/api/my/applications');
+  assert.equal(list.data.applications[0].campaign.videoSpec.seconds, 60);
+});
