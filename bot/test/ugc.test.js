@@ -128,3 +128,20 @@ test('UGC bilan birga post natijasi saytda chiqadi (aralash): UGC faqat UGC’ni
   assert.doesNotMatch(all, /drive\.google\.com/);
   assert.equal(detail.data.campaigns.length, 1);
 });
+
+test('UGC: "Tuzatish kerak" jamoa guruhiga nizo kartasini yubormaydi, bloger xabar oladi va qayta yubora oladi', async () => {
+  await registerBusiness(env, business);
+  await registerBlogger(env, blogger);
+  const c = (await createCampaign(env, business, ugc)).data.campaign;
+  const app = (await api(env, blogger, `/api/campaigns/${c.id}/apply`, { method: 'POST', body: { ugcAck: true } })).data.application;
+  await api(env, business, `/api/applications/${app.id}/decision`, { method: 'POST', body: { decision: 'accept' } });
+  const send = (url) => api(env, blogger, `/api/applications/${app.id}/result`, { method: 'POST', body: { postUrl: url } });
+  await send('https://drive.google.com/file/d/V1/view');
+  tg.clear();
+  await press(env, business, `rs:d:${app.id}`, 'Bloger videoni topshirdi');
+  assert.doesNotMatch(texts(999), /#Muammo|Kelishmovchilik|kelishmovchilik/);
+  assert.match(texts(200), /muammo borligini aytdi/i);
+  const again = await send('https://drive.google.com/file/d/V2/view');
+  assert.equal(again.status, 200);
+  assert.match(texts(100), /Bloger natijani qayta yubordi/);
+});

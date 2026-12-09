@@ -191,7 +191,8 @@ export async function decideResultBy(ctx, business, appId, decision, extra = {})
       console.warn('notify blogger about dispute failed:', e.message);
     }
     // Jamoa ikki tomon bilan bog'lanib, kelishmovchilikni hal qiladi
-    await notifyAdmins(ctx, (T) => ({ text: T.caseDisputed(a), extra: {} }), 'ads');
+    // UGC'da tuzatish so'rovi oddiy hol: jamoa guruhiga nizo kartasi yuborilmaydi (bloger va biznes o'zlari kelishadi)
+    if (!isUgc(a)) await notifyAdmins(ctx, (T) => ({ text: T.caseDisputed(a), extra: {} }), 'ads');
   }
   return resultOut(a);
 }

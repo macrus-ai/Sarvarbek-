@@ -212,7 +212,8 @@ export async function listActiveCampaigns(db, { viewerId, category, platform, re
   }
   if (platform) {
     args.push(platform);
-    where.push(`instr(',' || c.platforms || ',', ',' || ?${args.length} || ',') > 0`);
+    // UGC'da platforma "biznes videoni qayerda ishlatadi" degani: bloger filtri uni yashirmaydi
+    where.push(`(c.content_mode = 'ugc' OR instr(',' || c.platforms || ',', ',' || ?${args.length} || ',') > 0)`);
   }
   if (region) {
     args.push(region);

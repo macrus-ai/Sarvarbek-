@@ -276,6 +276,11 @@
       resultSent: 'Yuborildi. Biznes tekshiradi.',
       resultWaiting: 'Biznes natijani tekshirmoqda',
       resultConfirmed: 'Biznes tasdiqladi. Hamkorlik saytdagi keyslarda.',
+      resultConfirmedUgc: 'Biznes videoni tasdiqladi. Rahmat!',
+      resultNoneUgc: 'Blogerning videosi tayyor bo‘lgach, havola shu yerda va botda chiqadi.',
+      resultCheckUgc: 'Bloger videoni topshirdi. Videoni yuklab olib, tekshiring.',
+      disputeResultUgc: 'Tuzatish kerak',
+      resultConfirmedBizUgc: 'Siz tasdiqladingiz. Video sizniki, ishlatish muddatiga rioya qiling.',
       resultDisputed: 'Biznes muammo borligini aytdi. Biznes bilan gaplashib, tuzatgach havolani qayta yuboring.',
       editResult: 'Havolani o‘zgartirish',
       openPost: 'Postni ochish',
@@ -615,6 +620,11 @@
       resultSent: 'Отправлено. Бизнес проверит.',
       resultWaiting: 'Бизнес проверяет результат',
       resultConfirmed: 'Бизнес подтвердил. Сотрудничество в кейсах на сайте.',
+      resultConfirmedUgc: 'Бизнес подтвердил видео. Спасибо!',
+      resultNoneUgc: 'Когда видео будет готово, ссылка появится здесь и в боте.',
+      resultCheckUgc: 'Блогер передал видео. Скачайте и проверьте.',
+      disputeResultUgc: 'Нужны правки',
+      resultConfirmedBizUgc: 'Вы подтвердили. Видео ваше, соблюдайте срок использования.',
       resultDisputed: 'Бизнес сообщил о проблеме. Свяжитесь с бизнесом и после исправления отправьте ссылку снова.',
       editResult: 'Изменить ссылку',
       openPost: 'Открыть пост',
@@ -1138,7 +1148,7 @@
     const ugc = a.campaign?.contentMode === 'ugc';
     if (r?.status === 'confirmed') {
       return `<div class="result result-ok">
-        <span class="result-title">${icon('check')}${esc(t('resultConfirmed'))}</span>
+        <span class="result-title">${icon('check')}${esc(t(ugc ? 'resultConfirmedUgc' : 'resultConfirmed'))}</span>
         ${postHTML(r, ugc)}
         ${r.review ? `<div class="review"><span class="muted small">${esc(t('businessReview'))} ${stars(r.rating)}</span><blockquote class="quote">${esc(r.review)}</blockquote></div>` : ''}
       </div>`;
@@ -1209,10 +1219,10 @@
     const r = req.result;
     const id = req.id;
     const ugc = req.campaign?.contentMode === 'ugc';
-    if (!r) return `<p class="muted small">⏳ ${esc(t('resultNone'))}</p>`;
+    if (!r) return `<p class="muted small">⏳ ${esc(t(ugc ? 'resultNoneUgc' : 'resultNone'))}</p>`;
     if (r.status === 'submitted') {
       return `<div class="result result-check">
-        <span class="result-title">📬 ${esc(t('resultCheck'))}</span>
+        <span class="result-title">📬 ${esc(t(ugc ? 'resultCheckUgc' : 'resultCheck'))}</span>
         ${postHTML(r, ugc)}
         ${ratingHTML(id)}
         <div class="field"><label for="rv-text-${id}">${esc(t('reviewOrNote'))}<span class="opt">${esc(t('optional'))}</span></label>
@@ -1220,7 +1230,7 @@
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn-primary" data-act="result-decide" data-id="${id}" data-decision="confirm">${icon('check')}<span>${esc(t('confirmResult'))}</span></button>
-          <button type="button" class="btn btn-quiet" data-act="result-decide" data-id="${id}" data-decision="dispute">${esc(t('disputeResult'))}</button>
+          <button type="button" class="btn btn-quiet" data-act="result-decide" data-id="${id}" data-decision="dispute">${esc(t(ugc ? 'disputeResultUgc' : 'disputeResult'))}</button>
         </div>
       </div>`;
     }
@@ -1236,7 +1246,7 @@
         </div>
         <button type="button" class="btn btn-secondary" data-act="review-save" data-id="${id}">${esc(t('saveReview'))}</button>`;
     return `<div class="result result-ok">
-      <span class="result-title">${icon('check')}${esc(t('resultConfirmedBiz'))}</span>
+      <span class="result-title">${icon('check')}${esc(t(ugc ? 'resultConfirmedBizUgc' : 'resultConfirmedBiz'))}</span>
       ${postHTML(r, ugc)}
       ${review}
     </div>`;

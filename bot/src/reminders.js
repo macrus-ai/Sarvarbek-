@@ -86,7 +86,7 @@ const marker = (ctx, ts, table, column, idColumn, id, free = `${column} IS NULL`
 async function postJobs(ctx, ts, botId, limit) {
   const rows = await all(
     ctx.db,
-    `SELECT a.id, a.blogger_id, c.title, g.lang
+    `SELECT a.id, a.blogger_id, c.title, c.content_mode, g.lang
        FROM applications a
        JOIN campaigns c ON c.id = a.campaign_id
        JOIN users g ON g.tg_id = a.blogger_id
@@ -100,7 +100,7 @@ async function postJobs(ctx, ts, botId, limit) {
     ...marker(ctx, ts, 'applications', 'post_reminded_at', 'id', r.id),
     send: () => {
       const T = tr(r.lang);
-      return ctx.tg.send(r.blogger_id, T.remindPost(r.title), {
+      return ctx.tg.send(r.blogger_id, T.remindPost(r.title, r.content_mode === 'ugc'), {
         reply_markup: { inline_keyboard: [[{ text: T.openApp, web_app: { url: appUrl(ctx, 'mine') } }]] }
       });
     }
