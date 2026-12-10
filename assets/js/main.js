@@ -77,6 +77,7 @@
     lang = next === 'ru' ? 'ru' : 'uz';
     document.documentElement.lang = lang;
     translateStatic();
+    fitMarks();
     $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     updateBurger();
     renderChips();
@@ -128,18 +129,24 @@
     if ('IntersectionObserver' in window) {
       const links = $$('#nav a[href^="#"]:not(.nav-cta)');
       const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+      // Menyuda yo'q bo'limlar ham kuzatiladi: ularga o'tilganda eski belgi olib tashlanadi
+      const targets = [...new Set([
+        ...$$('main section[id]'),
+        ...[...byId.keys()].map((id) => document.getElementById(id)).filter(Boolean)
+      ])].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      const active = new Set();
       const io = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          links.forEach((a) => a.removeAttribute('aria-current'));
-          const link = byId.get(entry.target.id);
-          if (link) link.setAttribute('aria-current', 'true');
+          if (entry.isIntersecting) active.add(entry.target);
+          else active.delete(entry.target);
         });
+        // Ichma-ich bo'limlarda (masalan, Xizmatlar ichidagi Tarif) eng ichkarisi olinadi
+        const current = targets.filter((el) => active.has(el)).pop();
+        const link = current && byId.get(current.id);
+        links.forEach((a) => a.removeAttribute('aria-current'));
+        if (link) link.setAttribute('aria-current', 'true');
       }, { rootMargin: '-45% 0px -50% 0px' });
-      byId.forEach((_, id) => {
-        const section = document.getElementById(id);
-        if (section) io.observe(section);
-      });
+      targets.forEach((el) => io.observe(el));
     }
   }
 
@@ -332,6 +339,53 @@
     $('#calc').addEventListener('submit', (e) => e.preventDefault());
   }
 
+  /* ---------- Bosh sarlavhadagi asosiy ibora ---------- */
+  // <mark> ichidagi ibora sarlavha eniga to'liq cho'ziladi: shrift o'lchami o'lchab topiladi.
+  function fitMarks() {
+    $$('.hero h1 mark').forEach((m) => {
+      const box = m.parentElement.clientWidth;
+      if (!box) return;
+      m.style.fontSize = '100px';
+      const w = m.getBoundingClientRect().width;
+      if (!w) { m.style.fontSize = ''; return; }
+      m.style.fontSize = `${Math.min(240, Math.floor((100 * box / w) * 10) / 10)}px`;
+    });
+  }
+
+  function initFit() {
+    if (!$('.hero h1 mark')) return;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMarks);
+    let raf = 0;
+    window.addEventListener('resize', () => {
+      window.cancelAnimationFrame(raf);
+      raf = window.requestAnimationFrame(fitMarks);
+    });
+  }
+
+  /* ---------- Bo'limlar ko'ringanda yengil ko'tariladi ---------- */
+  // Faqat hali ekranga chiqmagan bloklar yashiriladi; skript ishlamasa, hammasi ko'rinib turadi.
+  function initReveal() {
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-in');
+        io.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    const stagger = '.steps li, .flow li, .why li, .deal-type, .service';
+    $$(`.section-head, .not-shop, .benefit-panel, .offer, .calc-result, .faq-list, .signup-card, .swap, .rq, .case-cta, .hero-stage > *, ${stagger}`).forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (!rect.height || rect.top < window.innerHeight) return;
+      if (el.matches(stagger)) {
+        const i = Array.prototype.indexOf.call(el.parentElement.children, el);
+        el.style.transitionDelay = `${Math.min(i, 5) * 70}ms`;
+      }
+      el.classList.add('rv');
+      io.observe(el);
+    });
+  }
+
   /* ---------- Telefondagi pastki tugmalar ---------- */
   // Bosh blokdagi tugmalar ekrandan chiqib ketganda paydo bo'ladi,
   // ro'yxatdan o'tish bo'limi ko'ringanda yashirinadi (u yerda o'z tugmalari bor).
@@ -358,9 +412,11 @@
     initCatalog();
     initCalc();
     initMobileCta();
+    initFit();
     $$('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
     $('#year').textContent = String(new Date().getFullYear());
     setLang(storageGet(LANG_KEY) || CONFIG.defaultLang);
+    initReveal();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

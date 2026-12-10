@@ -283,6 +283,14 @@
     try {
       const data = await load('/public/cases');
       const list = data.businesses || [];
+      // Bosh blokdagi jonli raqamlar (index.html: data-total="views" va h.k.)
+      $$('[data-total]').forEach((el) => {
+        const v = data.totals && data.totals[el.dataset.total];
+        if (!v) return;
+        el.textContent = n3(v);
+        const wrap = el.closest('[data-total-wrap]');
+        if (wrap) wrap.hidden = false;
+      });
       if (!list.length) {
         grid.innerHTML = emptyHTML();
         if (more) more.hidden = true;

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Miqyos</title>
   <meta name="description" content="Miqyos bizneslar va blogerlarni bog‘laydi: e’lon turini tanlang, barter yoki pul.">
-  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0D0B1F" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F4F1E8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F0D22" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://miqyos.uz/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://miqyos.uz/">
@@ -19,7 +19,7 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&amp;family=Unbounded:wght@700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;500;600;700;800&amp;family=Sofia+Sans+Condensed:wght@700;800;900&amp;family=Unbounded:wght@700&amp;display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/config.js" defer></script>
   <script src="assets/js/i18n.js" defer></script>
@@ -51,6 +51,7 @@
   <symbol id="i-instagram" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><path d="M17 7h.01"/></g></symbol>
   <symbol id="i-youtube" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10.2 9.2 4.8 2.8-4.8 2.8z"/></g></symbol>
   <symbol id="i-megaphone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l8 4V6l-8 4zM18.5 9a4 4 0 0 1 0 6M8 14.5V19h3v-3"/></g></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15m0 0-4-4m4 4-4 4M20 16H5m0 0 4 4m-4-4 4-4"/></g></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5 6 5.5h12l2.5 8v5h-17zM3.5 13.5H8l1.2 2.5h5.6l1.2-2.5h4.5"/></g></symbol>
 </svg>
 
@@ -65,11 +66,11 @@
     </a>
 
     <nav class="nav" id="nav" aria-label="Asosiy menyu" data-i18n-aria="nav.label">
+      <a href="biznes.html" data-i18n="role.business">Biznes uchun</a>
+      <a href="bloger.html" data-i18n="role.blogger">Bloger uchun</a>
       <a href="#qanday" data-i18n="nav.how">Qanday ishlaydi</a>
-      <a href="#elonlar" data-i18n="nav.campaigns">E’lonlar</a>
       <a href="#keyslar" data-i18n="nav.cases">Keyslar</a>
-      <a href="#kalkulyator" data-i18n="nav.calc">Kalkulyator</a>
-      <a href="#xizmatlar" data-i18n="nav.services">Xizmatlar</a>
+      <a href="#tarif" data-i18n="nav.pricing">Tarif</a>
       <a href="#savollar" data-i18n="nav.faq">Savollar</a>
       <a class="nav-cta" href="#royxat" data-i18n="nav.cta">Ro‘yxatdan o‘tish</a>
     </nav>
@@ -90,91 +91,50 @@
 <main id="main">
 
   <!-- Bosh blok -->
-  <section class="hero">
-    <div class="wrap hero-inner">
-      <div class="hero-copy">
-        <p class="hero-badge"><span class="hero-badge-dot"></span><span data-i18n="hero.eyebrow">Bizneslar va blogerlar platformasi</span></p>
-        <h1 data-i18n="hero.title">Mahsulotingiz haqida <mark>keng miqyosda</mark> gapirishsin</h1>
+  <section class="hero hero-home">
+    <div class="wrap">
+      <p class="hero-kicker"><span data-i18n="hero.eyebrow">Bizneslar va blogerlar platformasi</span><span data-i18n="footer.address">Toshkent, O‘zbekiston</span></p>
+      <h1 data-i18n="hero.title">Mahsulotingiz haqida <mark>keng miqyosda</mark> gapirishsin</h1>
+      <div class="hero-row">
         <p class="hero-lead" data-i18n="hero.lead">Miqyos bizneslar va blogerlarni bog‘laydi. E’lon turini o‘zingiz tanlaysiz: barter (mahsulot yoki xizmat evaziga) yoki pul. Blogerlar so‘rov yuboradi, mosini tanlaysiz.</p>
         <div class="hero-ctas">
-          <a class="btn btn-accent" href="biznes.html">
-            <span data-i18n="hero.ctaBusiness">Men biznes egasiman</span>
-            <svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg>
-          </a>
-          <a class="btn btn-ghost-band" href="bloger.html" data-i18n="hero.ctaBlogger">Men blogerman</a>
+          <a class="btn btn-primary" href="biznes.html"><span data-i18n="hero.ctaBusiness">Men biznes egasiman</span><svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+          <a class="btn btn-accent" href="bloger.html"><span data-i18n="hero.ctaBlogger">Men blogerman</span><svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
         </div>
-        <ul class="hero-facts">
-          <li><svg class="i" aria-hidden="true"><use href="#i-check"></use></svg><span data-i18n="hero.f1">Reklama byudjeti shart emas</span></li>
-          <li><svg class="i" aria-hidden="true"><use href="#i-check"></use></svg><span data-i18n="hero.f2">Kichik va yirik blogerlar</span></li>
-          <li><svg class="i" aria-hidden="true"><use href="#i-check"></use></svg><span data-i18n="hero.f3">Instagram, Telegram va YouTube</span></li>
-        </ul>
       </div>
 
-      <!-- Mini ilova ko'rinishi (namuna): biznesning e'loni va unga kelgan so'rovlar -->
-      <div class="hero-visual" aria-hidden="true">
-        <div class="phone-wrap">
-        <div class="phone">
-          <div class="phone-screen">
-            <div class="app-bar">
-              <svg class="logo-mark" viewBox="7 7 86 86"><polygon points="9,82 36,18 36,41.5 18.9,82" fill="#6A63F5"/><polygon points="18.9,82 36,41.5 36,60.7 27,82" fill="#3A33B8"/><polygon points="36,18 63,82 53.1,82 36,41.5" fill="#4F46E5"/><polygon points="36,41.5 53.1,82 45,82 36,60.7" fill="#262080"/><polygon points="55,82 63,82 59,72.5" fill="#1E1A66"/><polygon points="37,82 64,18 64,41.5 46.9,82" fill="#FF8B78"/><polygon points="46.9,82 64,41.5 64,60.7 55,82" fill="#E0533D"/><polygon points="64,18 91,82 81.1,82 64,41.5" fill="#FF6B57"/><polygon points="64,41.5 81.1,82 73,82 64,60.7" fill="#B8392A"/></svg>
-              <strong>Miqyos</strong>
-            </div>
-            <div class="app-body">
-              <div class="app-card app-deal">
-                <span class="deal-tag" data-i18n="hero.dealTag">Reklama e’loni</span>
-                <strong class="deal-title" data-i18n="hero.dealTitle">Tabiiy yuz kremi</strong>
-                <div class="deal-row">
-                  <span class="deal-price" data-i18n="hero.dealPrice">180 000 so‘m</span>
-                  <span class="deal-swap" data-i18n="hero.dealSwap">evaziga: 1 Reels + 2 Stories</span>
-                </div>
-              </div>
-              <div class="app-h"><span data-i18n="hero.requests">So‘rovlar</span><span class="app-count" data-i18n="hero.newCount">3 ta yangi</span></div>
-              <div class="app-card req">
-                <span class="ava">D</span>
-                <span class="req-who"><b>Dilnoza</b><small>Instagram · 12,4K</small></span>
-                <span class="req-ok"><svg class="i"><use href="#i-check"></use></svg><span data-i18n="hero.accepted">Qabul qilindi</span></span>
-              </div>
-              <div class="app-card req">
-                <span class="ava ava-2">S</span>
-                <span class="req-who"><b>Sardor</b><small>Telegram · 8,1K</small></span>
-                <span class="req-btn" data-i18n="hero.accept">Qabul qilish</span>
-              </div>
-              <div class="app-card req">
-                <span class="ava ava-3">M</span>
-                <span class="req-who"><b>Madina</b><small>Instagram · 31K</small></span>
-                <span class="req-btn" data-i18n="hero.accept">Qabul qilish</span>
-              </div>
-            </div>
-            <div class="app-tabbar">
-              <span><svg class="i"><use href="#i-megaphone"></use></svg><span data-i18n="hero.tabCampaigns">E’lonlarim</span></span>
-              <span class="is-on"><svg class="i"><use href="#i-inbox"></use></svg><span data-i18n="hero.requests">So‘rovlar</span></span>
-            </div>
+      <div class="hero-stage">
+        <!-- Almashuv namunasi: biznes nima beradi, bloger nima beradi -->
+        <div class="stage" aria-hidden="true">
+          <div class="tk tk-give">
+            <span class="tk-label" data-i18n="hero.give">Biznes beradi</span>
+            <strong class="tk-title" data-i18n="hero.dealTitle">Tabiiy yuz kremi</strong>
+            <span class="tk-big" data-i18n="hero.dealPrice">180 000 so‘m</span>
+            <span class="tk-foot" data-i18n="hero.giveFoot">Tabiiy kosmetika do‘koni · Toshkent</span>
+          </div>
+          <span class="stage-x"><svg class="i"><use href="#i-swap"></use></svg></span>
+          <div class="tk tk-get">
+            <span class="tk-label" data-i18n="hero.get">Bloger beradi</span>
+            <strong class="tk-title">1 Reels + 2 Stories</strong>
+            <span class="tk-big" data-i18n="hero.getBig">12,4K <small>obunachi</small></span>
+            <span class="tk-foot" data-i18n="hero.getFoot">Dilnoza · Instagram</span>
           </div>
         </div>
-        <div class="float float-notif">
-          <span class="float-ico"><svg class="i"><use href="#i-send"></use></svg></span>
-          <span><b data-i18n="hero.notifTitle">Yangi so‘rov keldi</b><small data-i18n="hero.notifText">Jasur · YouTube · 5,6K</small></span>
-        </div>
-        <div class="float float-ok">
-          <span class="float-ico float-ico-ok"><svg class="i"><use href="#i-shield"></use></svg></span>
-          <span><b data-i18n="hero.verifiedTitle">Tekshirilgan blogerlar</b><small data-i18n="hero.verifiedText">Moderatsiyadan o‘tgan</small></span>
-        </div>
-        </div>
+
+        <!-- Raqamlar. Ko'rishlar soni botdan keladi (assets/js/cases.js), kelmasa yashirin qoladi. -->
+        <dl class="facts">
+          <div><dt data-i18n="hero.s2">Miqyos komissiyasi: to‘lov bevosita blogerga boradi</dt><dd data-i18n="hero.s2n">0 so‘m</dd></div>
+          <div><dt data-i18n="hero.s3">Yangi biznes uchun bepul sinov va 2 ta e’lon</dt><dd data-i18n="hero.s3n">10 kun</dd></div>
+          <div><dt data-i18n="hero.s4">Platforma: Instagram, Telegram va YouTube</dt><dd>3</dd></div>
+          <div data-total-wrap hidden><dt data-i18n="hero.s1">Bizneslar tasdiqlagan reklamalar yig‘gan ko‘rishlar</dt><dd data-total="views">0</dd></div>
+        </dl>
       </div>
     </div>
   </section>
 
-  <!-- Platformalar -->
-  <section class="strip" aria-labelledby="strip-label">
-    <div class="wrap strip-inner">
-      <p class="strip-label" id="strip-label" data-i18n="strip.label">Kontent qayerda chiqadi</p>
-      <ul class="strip-list">
-        <li><span class="strip-ico"><svg class="i" aria-hidden="true"><use href="#i-instagram"></use></svg></span><div><strong>Instagram</strong><span data-i18n="strip.ig">Reels, Stories, post</span></div></li>
-        <li><span class="strip-ico"><svg class="i" aria-hidden="true"><use href="#i-send"></use></svg></span><div><strong>Telegram</strong><span data-i18n="strip.tg">Kanal postlari</span></div></li>
-        <li><span class="strip-ico"><svg class="i" aria-hidden="true"><use href="#i-youtube"></use></svg></span><div><strong>YouTube</strong><span data-i18n="strip.yt">Shorts va integratsiyalar</span></div></li>
-      </ul>
-    </div>
-  </section>
+  <!-- Kontent formatlari: yuguruvchi qator (bezak, ekran o'quvchilari uchun pastdagi matn) -->
+  <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>Instagram</span><i></i><span class="o">Reels</span><i></i><span>Stories</span><i></i><span class="o">Telegram</span><i></i><span>YouTube</span><i></i><span class="o">Shorts</span><i></i><span>Instagram</span><i></i><span class="o">Reels</span><i></i><span>Stories</span><i></i><span class="o">Telegram</span><i></i><span>YouTube</span><i></i><span class="o">Shorts</span><i></i><span>Instagram</span><i></i><span class="o">Reels</span><i></i><span>Stories</span><i></i><span class="o">Telegram</span><i></i><span>YouTube</span><i></i><span class="o">Shorts</span><i></i><span>Instagram</span><i></i><span class="o">Reels</span><i></i><span>Stories</span><i></i><span class="o">Telegram</span><i></i><span>YouTube</span><i></i><span class="o">Shorts</span><i></i></div></div>
+  <p class="sr-only"><span data-i18n="strip.label">Kontent qayerda chiqadi</span>: Instagram, Telegram, YouTube</p>
 
   <!-- E'lon turlari: barter yoki pul -->
   <section class="section deal-section" id="turlar">
@@ -223,7 +183,7 @@
   </section>
 
   <!-- Foydalar -->
-  <section class="section section-alt" id="foyda">
+  <section class="section" id="foyda">
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow" data-i18n="ben.eyebrow">Nega Miqyos</p>
@@ -252,6 +212,23 @@
           </ul>
           <a class="panel-cta" href="https://t.me/miqyosbot?start=blogger-uz" data-bot-start="blogger" target="_blank" rel="noopener"><span data-i18n="bot.asBlogger">Bloger sifatida boshlash</span><svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Real keyslar: biznes tasdiqlagan hamkorliklar (assets/js/cases.js, ma'lumot botdan) -->
+  <section class="section section-alt" id="keyslar">
+    <div class="wrap" id="cases-section">
+      <div class="section-head section-head-row">
+        <div>
+          <p class="eyebrow" data-i18n="cases.eyebrow">Real keyslar</p>
+          <h2 data-i18n="cases.title">Blogerlarimiz bizneslar uchun qilgan reklamalar</h2>
+        </div>
+        <p class="note"><span class="badge badge-ok" data-i18n="cases.badge">Tasdiqlangan</span> <span data-i18n="cases.note">Har bir keysni biznesning o‘zi botda «Bajarildi» deb tasdiqlagan. Biznesni bosing: uning har bir reklama e’loni va blogerlar natijasi ochiladi.</span></p>
+      </div>
+      <div id="cases-grid" aria-live="polite"></div>
+      <div class="more-wrap">
+        <a class="btn btn-outline" id="cases-more" href="keyslar.html" hidden><span>Barcha keyslar</span></a>
       </div>
     </div>
   </section>
@@ -288,8 +265,8 @@
             <span class="sr-only" data-i18n="cat.dealLabel">E’lon turi</span>
             <select class="control" id="cat-deal">
               <option value="all" data-i18n="cat.allDeals">Barter va pul</option>
-              <option value="barter" data-i18n="cat.dealBarter">🤝 Faqat barter</option>
-              <option value="money" data-i18n="cat.dealMoney">💵 Faqat pul</option>
+              <option value="barter" data-i18n="cat.dealBarter">Faqat barter</option>
+              <option value="money" data-i18n="cat.dealMoney">Faqat pul</option>
             </select>
           </label>
         </div>
@@ -303,23 +280,6 @@
       <div class="empty" id="cat-empty" hidden>
         <p data-i18n="cat.empty">Bu filtrlar bo‘yicha e’lon yo‘q. Toifa yoki qidiruv so‘zini o‘zgartiring.</p>
         <button type="button" class="btn btn-outline btn-sm" id="cat-reset" data-i18n="cat.reset">Filtrlarni tozalash</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Real keyslar: biznes tasdiqlagan hamkorliklar (assets/js/cases.js, ma'lumot botdan) -->
-  <section class="section section-alt" id="keyslar">
-    <div class="wrap" id="cases-section">
-      <div class="section-head section-head-row">
-        <div>
-          <p class="eyebrow" data-i18n="cases.eyebrow">Real keyslar</p>
-          <h2 data-i18n="cases.title">Blogerlarimiz bizneslar uchun qilgan reklamalar</h2>
-        </div>
-        <p class="note"><span class="badge badge-ok" data-i18n="cases.badge">Tasdiqlangan</span> <span data-i18n="cases.note">Har bir keysni biznesning o‘zi botda «Bajarildi» deb tasdiqlagan. Biznesni bosing: uning har bir reklama e’loni va blogerlar natijasi ochiladi.</span></p>
-      </div>
-      <div id="cases-grid" aria-live="polite"></div>
-      <div class="more-wrap">
-        <a class="btn btn-outline" id="cases-more" href="keyslar.html" hidden><span>Barcha keyslar</span></a>
       </div>
     </div>
   </section>
@@ -413,7 +373,7 @@
         </li>
       </ul>
 
-      <article class="offer" aria-labelledby="offer-title">
+      <article class="offer" id="tarif" aria-labelledby="offer-title">
         <div class="offer-main">
           <span class="offer-badge" data-i18n="offer.badge">Bepul sinov</span>
           <h3 id="offer-title" data-i18n="offer.name">Brendlar uchun tarif</h3>
@@ -538,7 +498,7 @@
         <li><a href="#qanday" data-i18n="nav.how">Qanday ishlaydi</a></li>
         <li><a href="#elonlar" data-i18n="nav.campaigns">E’lonlar</a></li>
         <li><a href="keyslar.html" data-i18n="nav.cases">Keyslar</a></li>
-        <li><a href="#xizmatlar" data-i18n="nav.services">Xizmatlar</a></li>
+        <li><a href="#tarif" data-i18n="nav.pricing">Tarif</a></li>
         <li><a href="#savollar" data-i18n="nav.faq">Savollar</a></li>
       </ul>
     </div>
@@ -561,8 +521,8 @@
 
 <!-- Telefonda doim ko'rinib turadigan pastki tugmalar -->
 <div class="m-cta" id="m-cta">
-  <a class="btn btn-accent" href="https://t.me/miqyosbot?start=business-uz" data-bot-start="business" target="_blank" rel="noopener" data-i18n="mcta.business">Biznesim bor</a>
-  <a class="btn btn-primary" href="https://t.me/miqyosbot?start=blogger-uz" data-bot-start="blogger" target="_blank" rel="noopener" data-i18n="mcta.blogger">Blogerman</a>
+  <a class="btn btn-primary" href="https://t.me/miqyosbot?start=business-uz" data-bot-start="business" target="_blank" rel="noopener" data-i18n="mcta.business">Biznesim bor</a>
+  <a class="btn btn-accent" href="https://t.me/miqyosbot?start=blogger-uz" data-bot-start="blogger" target="_blank" rel="noopener" data-i18n="mcta.blogger">Blogerman</a>
 </div>
 
 </body>
