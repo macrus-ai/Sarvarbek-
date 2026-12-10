@@ -906,7 +906,9 @@ textarea { font: inherit; color: inherit; }
 }
 
 @media (max-width: 1040px) {
-  .hero-inner .hero-visual { width: 100%; max-height: 430px; overflow: hidden; padding-top: 8px; }
+  /* Telefon pastdan kesiladi va chiziq ustida turgandek ko'rinadi */
+  .hero-inner .hero-visual { width: 100%; max-height: 430px; overflow: hidden; padding-top: 8px; border-bottom: 2px solid var(--rule); }
+  .hero:not(.hero-home) { padding-bottom: 0; }
   .phone-wrap { margin-inline: auto; transform: translateX(72px); }
   .float-ok { top: 286px; }
 }
@@ -1592,6 +1594,8 @@ output {
   line-height: 0.9;
   text-transform: uppercase;
   color: var(--ink);
+  /* Shrift yuklanmay qolsa ham uzun so'z blokdan chiqib ketmaydi */
+  overflow-wrap: anywhere;
 }
 
 .offer-desc { max-width: 46ch; color: var(--muted); }

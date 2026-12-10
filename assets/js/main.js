@@ -354,7 +354,11 @@
 
   function initFit() {
     if (!$('.hero h1 mark')) return;
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMarks);
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(fitMarks);
+      // Til almashganda kirill harflari shrifti keyinroq yuklanadi: yuklanib bo'lgach qayta o'lchanadi
+      if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitMarks);
+    }
     let raf = 0;
     window.addEventListener('resize', () => {
       window.cancelAnimationFrame(raf);
