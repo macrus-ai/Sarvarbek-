@@ -58,7 +58,7 @@ test('qabul xabarida "Videoni yuborish" tugmasi; bloger videoni chatga tashlaydi
   assert.equal(tg.calls.some((c) => c.method === 'getFile'), false);
   const card = tg.sent(business.id).at(-1);
   assert.match(card.body.text, /Bloger videoni topshirdi/);
-  assert.match(card.body.text, /Video yuqoridagi xabarda/);
+  assert.match(card.body.text, /Video yuqoridagi xabarda\. Ko‘rinmasa, «Videoni qayta yuborish» ni bosing/);
   assert.match(card.body.text, /Birinchi variant/);
   assert.doesNotMatch(card.body.text, /null|undefined|yuklab oling/);
   assert.equal(typeof card.body.reply_parameters.message_id, 'number');
@@ -201,9 +201,25 @@ test('bir nechta UGC so‘rov: bot video qaysi e’lon uchunligini so‘raydi, v
   // Tanlov tugmalari olib tashlanadi
   assert.deepEqual(tg.calls.find((c) => c.method === 'editMessageReplyMarkup').body.reply_markup, { inline_keyboard: [] });
 
-  // Endi video kutayotgan bitta so'rov qoldi: keyingi video so'ralmasdan o'shanga boradi
+  // Tugma ikki marta bosilsa, biznesga ikkinchi marta yuborilmaydi
   tg.clear();
-  await sendVideo(env, blogger, 'VID-B');
+  await press(env, blogger, `uv:p:${second}`, 'Bu video qaysi e’lon uchun?', {
+    reply_to_message: { message_id: 5001, video: { file_id: 'VID-A' }, caption: 'non uchun' }
+  });
+  assert.deepEqual(media(business.id), []);
+  assert.deepEqual(tg.sent(business.id), []);
+
+  // Video kutayotgan bitta so'rov qolgan bo'lsa ham bot taxmin qilmaydi: bu ikkinchisining tuzatilgan varianti bo'lishi mumkin
+  tg.clear();
+  await sendVideo(env, blogger, 'VID-B', { message_id: 5002 });
+  const again = tg.sent(blogger.id).at(-1);
+  assert.match(again.body.text, /qaysi e’lon uchun/);
+  // Video kutayotgani birinchi, tekshiruvdagisi keyin
+  assert.deepEqual(buttonsOf(again).map((b) => b.callback_data), [`uv:p:${first}`, `uv:p:${second}`]);
+  assert.equal((await row(first)).result_status, null);
+  assert.equal((await row(second)).result_file_id, 'VID-A');
+  assert.deepEqual(media(business.id), []);
+  await press(env, blogger, `uv:p:${first}`, 'Bu video qaysi e’lon uchun?', { reply_to_message: { message_id: 5002, video: { file_id: 'VID-B' } } });
   assert.equal((await row(first)).result_file_id, 'VID-B');
   assert.match(lastText(business.id), /Bloger videoni topshirdi[\s\S]*Kofe haqida video|Kofe haqida video[\s\S]*Bloger videoni topshirdi/);
 
@@ -220,6 +236,40 @@ test('bir nechta UGC so‘rov: bot video qaysi e’lon uchunligini so‘raydi, v
   assert.equal((await row(second)).result_file_id, 'VID-A');
   assert.equal(await waitApp(), null);
   assert.match(lastText(business.id), /Bloger natijani qayta yubordi/);
+});
+
+test('ikki biznes: bir biznes uchun video so‘ralmasdan boshqasiga ketmaydi', async () => {
+  const other = tgUser(101);
+  await registerBusiness(env, other, { phone: '+998901110101' });
+  const a = await setup({ campaign: { title: 'Kofe haqida video' } });
+  const c2 = (await createCampaign(env, other, { ...ugc, title: 'Krem haqida video' })).data.campaign;
+  const b = (await api(env, blogger, `/api/campaigns/${c2.id}/apply`, { method: 'POST', body: { ugcAck: true } })).data.application.id;
+  await api(env, other, `/api/applications/${b}/decision`, { method: 'POST', body: { decision: 'accept' } });
+
+  // Bloger "Videoni yuborish" ni birinchi biznes uchun bosib, ikki variant yuboradi: ikkinchisi so'ralmasdan hech kimga ketmaydi
+  await press(env, blogger, `uv:s:${a}`);
+  await sendVideo(env, blogger, 'KOFE-1');
+  assert.equal((await row(a)).result_file_id, 'KOFE-1');
+  tg.clear();
+  await sendVideo(env, blogger, 'KOFE-2');
+  assert.match(lastText(blogger.id), /qaysi e’lon uchun/);
+  assert.equal((await row(a)).result_file_id, 'KOFE-1');
+  assert.equal((await row(b)).result_status, null);
+  assert.deepEqual(media(other.id).concat(media(business.id)), []);
+  assert.deepEqual(tg.sent(other.id), []);
+});
+
+test('ko‘p UGC so‘rov: tugmasi bosilgan so‘rov ro‘yxat chegarasidan chiqib qolmaydi', async () => {
+  const oldest = await setup({ campaign: { title: 'Eng eski e’lon' } });
+  await env.DB.prepare('UPDATE applications SET accepted_at = accepted_at - 1000 WHERE id = ?1').bind(oldest).run();
+  for (let i = 1; i <= 7; i += 1) await ugcApp({ campaign: { title: `Video ${i}` } });
+  await press(env, blogger, `uv:s:${oldest}`);
+  tg.clear();
+  await sendVideo(env, blogger, 'OLDEST');
+  assert.equal((await row(oldest)).result_file_id, 'OLDEST');
+  // Tugmasiz: tanlov ro'yxati 6 tadan oshmaydi
+  await sendVideo(env, blogger, 'NEXT');
+  assert.equal(buttonsOf(tg.sent(blogger.id).at(-1)).length, 6);
 });
 
 test('"Videoni yuborish" tugmasi va mini ilova: keyingi video aynan shu so‘rovga biriktiriladi', async () => {

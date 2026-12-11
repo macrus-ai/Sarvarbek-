@@ -351,9 +351,10 @@ export async function saveResult(db, id, bloggerId, { postUrl = null, views, not
   return res.meta.changes > 0;
 }
 
-// Blogerning hali tasdiqlanmagan UGC so'rovlari (src/ugcvideo.js): avval video kutayotganlari
-// (hali yuborilmagan yoki tuzatish so'ralgan), keyin biznes tekshirayotganlari.
-export async function listUgcOpen(db, bloggerId, limit = 6) {
+// Blogerning hali tasdiqlanmagan UGC so'rovlari (src/ugcvideo.js): avval firstId (bloger tugmasini bosgan so'rov,
+// ro'yxat chegarasidan chiqib qolmasin), keyin video kutayotganlari (hali yuborilmagan yoki tuzatish so'ralgan),
+// oxirida biznes tekshirayotganlari.
+export async function listUgcOpen(db, bloggerId, firstId = null, limit = 6) {
   const { results } = await db
     .prepare(
       `SELECT a.id, a.result_status, c.title, b.company
@@ -362,10 +363,10 @@ export async function listUgcOpen(db, bloggerId, limit = 6) {
          JOIN users b ON b.tg_id = c.business_id
         WHERE a.blogger_id = ?1 AND a.status = 'accepted' AND c.content_mode = 'ugc'
           AND (a.result_status IS NULL OR a.result_status IN ('submitted', 'disputed'))
-        ORDER BY (a.result_status IS NULL OR a.result_status = 'disputed') DESC, a.accepted_at DESC, a.id DESC
+        ORDER BY (a.id = ?3) DESC, (a.result_status IS NULL OR a.result_status = 'disputed') DESC, a.accepted_at DESC, a.id DESC
         LIMIT ?2`
     )
-    .bind(bloggerId, limit)
+    .bind(bloggerId, limit, firstId ?? 0)
     .all();
   return results;
 }

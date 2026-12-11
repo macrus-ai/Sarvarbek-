@@ -135,6 +135,8 @@ async function storeResult(ctx, blogger, appId, data, { ugcOnly = false } = {}) 
   if (ugcOnly && !isUgc(before)) throw new AppError('not_ugc', 409);
   if (before.status !== 'accepted') throw new AppError('not_accepted', 409);
   if (before.result_status === 'confirmed') throw new AppError('result_confirmed', 409);
+  // Xuddi shu video allaqachon tekshiruvda (tugma ikki marta bosildi): biznesga qayta yuborilmaydi
+  if (data.fileId && before.result_status === 'submitted' && before.result_file_id === data.fileId) return before;
   if (!(await saveResult(ctx.db, appId, blogger.tg_id, data))) throw new AppError('result_confirmed', 409);
 
   const a = await getApplicationFull(ctx.db, appId);

@@ -6,8 +6,9 @@
 //
 // Video qaysi so'rovga tegishli:
 //   - bloger tugmani bosgan bo'lsa — o'sha so'rov (users.ugc_wait_app, bir kun amal qiladi);
-//   - video kutayotgan bitta UGC so'rov bo'lsa — o'sha;
-//   - bir nechta bo'lsa — bot so'raydi (videoga javob xabaridagi tugmalar; video qayta yuborilmaydi).
+//   - tasdiqlanmagan UGC so'rovi bitta bo'lsa — o'sha;
+//   - bir nechta bo'lsa — bot doim so'raydi (videoga javob xabaridagi tugmalar; video qayta yuborilmaydi).
+//     Taxmin qilinmaydi: bir biznes uchun tayyorlangan video boshqa biznesga ketib qolmasligi kerak.
 // Havola yuborish (Drive va boshqa) mini ilovada zaxira yo'l sifatida qoladi.
 
 import { isUgc } from './constants.js';
@@ -87,7 +88,8 @@ export async function receiveMedia(ctx, user, msg) {
   const T = tr(user.lang);
   const id = user.tg_id;
   const media = videoOf(msg);
-  const open = await listUgcOpen(ctx.db, id);
+  const waiting = user.ugc_wait_app && now() - (user.ugc_wait_at || 0) <= WAIT_TTL ? user.ugc_wait_app : null;
+  const open = await listUgcOpen(ctx.db, id, waiting);
   if (!open.length) {
     // UGC so'rovi yo'q bloger boshqa fayl yubordi: odatdagi javob (bosh menyu)
     if (!media) return false;
@@ -98,10 +100,9 @@ export async function receiveMedia(ctx, user, msg) {
     await ctx.tg.send(id, T.ugcNotVideo);
     return true;
   }
-  // Video kutayotganlar: hali yuborilmagan yoki tuzatish so'ralgan. Faqat tekshiruvdagi bitta so'rov bo'lsa — yangi variant.
-  const need = open.filter((a) => a.result_status !== 'submitted');
-  const waiting = user.ugc_wait_app && now() - (user.ugc_wait_at || 0) <= WAIT_TTL ? user.ugc_wait_app : null;
-  const target = open.find((a) => a.id === waiting) || (need.length === 1 ? need[0] : !need.length && open.length === 1 ? open[0] : null);
+  // Tugma bosilgan so'rov yoki yagona ochiq so'rov. Bir nechta bo'lsa taxmin qilinmaydi: boshqa so'rov tekshiruvda
+  // tursa ham, bu video uning tuzatilgan varianti bo'lishi mumkin.
+  const target = open.find((a) => a.id === waiting) || (open.length === 1 ? open[0] : null);
   if (target) {
     await attach(ctx, user, target.id, media, msg.caption);
     return true;
@@ -109,7 +110,7 @@ export async function receiveMedia(ctx, user, msg) {
   await ctx.tg.send(id, T.ugcChoose, {
     reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true },
     reply_markup: {
-      inline_keyboard: (need.length ? need : open).map((a) => [
+      inline_keyboard: open.map((a) => [
         { text: short(`${a.title}${a.company ? ` · ${a.company}` : ''}`), callback_data: `uv:p:${a.id}` }
       ])
     }
