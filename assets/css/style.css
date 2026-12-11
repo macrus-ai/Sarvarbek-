@@ -1036,6 +1036,8 @@ textarea { font: inherit; color: inherit; }
 }
 
 .deal-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* Bloger sahifasida "do'kon emas" matni yo'q: kartalar bo'lim eniga to'liq yoyiladi */
+.deal-section .section-head + .deal-types { grid-column: 1 / -1; }
 
 .deal-type {
   display: grid;
@@ -1063,6 +1065,72 @@ textarea { font: inherit; color: inherit; }
 @media (max-width: 560px) {
   .deal-types { grid-template-columns: minmax(0, 1fr); }
   .deal-type { min-height: 0; }
+}
+
+/* UGC video: barter va pul kartalari ostidagi blok, bo'lim eniga to'liq.
+   To'lov turi emas, alohida format, shuning uchun raqamsiz va boshqa rangda. */
+.ugc-band {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: end;
+  gap: 28px clamp(32px, 5vw, 72px);
+  margin-top: 16px;
+  padding: clamp(22px, 2.6vw, 36px);
+  border-radius: var(--r-s);
+  background: var(--band);
+  color: #FFFFFF;
+  --focus: #FFFFFF;
+}
+
+.ugc-band-main { display: grid; justify-items: start; gap: 14px; }
+
+.ugc-tag {
+  padding: 4px 10px;
+  border-radius: 3px;
+  background: #FF6B57;
+  color: #2B0D08;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ugc-band h3 { font-size: clamp(2.2rem, 1.6rem + 2vw, 3.4rem); font-weight: 900; line-height: 0.95; text-transform: uppercase; }
+.ugc-band p { max-width: 46ch; font-size: 1.02rem; color: rgba(255, 255, 255, 0.84); }
+
+.ugc-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+.ugc-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 20px;
+  border: 2px solid #FFFFFF;
+  border-radius: var(--pill);
+  color: #FFFFFF;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ugc-links a:hover { background: #FFFFFF; color: #16133A; }
+.ugc-links .i { width: 16px; height: 16px; }
+
+.ugc-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(16px, 2.4vw, 32px); margin: 0; padding: 0; list-style: none; }
+.ugc-facts li { display: grid; align-content: start; gap: 8px; padding-top: 14px; border-top: 2px solid var(--band-line); }
+.ugc-facts b { font-family: var(--font-display); font-size: clamp(1.5rem, 1.1rem + 1.1vw, 2.1rem); font-weight: 800; line-height: 1; }
+.ugc-facts span { font-size: 0.95rem; color: rgba(255, 255, 255, 0.78); }
+
+@media (max-width: 900px) {
+  .ugc-band { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .ugc-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ugc-links a { width: 100%; justify-content: space-between; }
 }
 
 /* Qadamlar: chiziq ustidagi yirik raqamlar */
@@ -1328,6 +1396,7 @@ textarea { font: inherit; color: inherit; }
 }
 
 .deal-badge-money { background: var(--ok); color: #FFFFFF; }
+.deal-badge-ugc { background: var(--ink); color: var(--paper); }
 
 .slots { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 600; color: var(--ok); }
 .slots::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -2142,6 +2211,7 @@ output {
 .rq-top .ava { width: 48px; height: 48px; flex: none; font-size: 18px; }
 .rq-top .b-icon { flex: none; }
 .rq-top .case-ok { margin-left: auto; white-space: nowrap; }
+.rq-top .deal-badge { align-self: flex-start; margin-left: auto; white-space: nowrap; }
 
 .rq dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin: 18px 0; }
 .rq dl div { padding-block: 12px; border-top: 1px solid var(--line-strong); }
