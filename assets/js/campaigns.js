@@ -14,6 +14,7 @@ window.OVOZA_DATA = {
   // deal — 'barter' (mahsulot/xizmat evaziga) yoki 'money' (blogerga pul to'lanadi)
   // value — barterda mahsulot qiymati, pulda har bir blogerga to'lov (so'm), minFollowers — kerakli obunachilar, days — kontent muddati,
   // slots — jami o'rinlar, taken — band qilingan o'rinlar
+  // ugc: true — UGC video (bloger videoni biznesga topshiradi, obunachi talabi yo'q), usageMonths — videodan foydalanish muddati (oy)
   campaigns: [
     {
       id: 'c1', deal: 'barter', cat: 'beauty',
@@ -32,6 +33,15 @@ window.OVOZA_DATA = {
       value: 300000, platforms: ['Instagram', 'Telegram'],
       format: { uz: '1 Reels + Telegram post', ru: '1 Reels + пост в Telegram' },
       minFollowers: 5000, days: 5, slots: 5, taken: 2
+    },
+    {
+      id: 'u1', deal: 'barter', ugc: true, usageMonths: 3, cat: 'clothes',
+      title: { uz: 'Sport kiyimi haqida UGC video', ru: 'UGC-видео о спортивной одежде' },
+      seller: { uz: 'Sport kiyimlari do‘koni', ru: 'Магазин спортивной одежды' },
+      city: { uz: 'Toshkent', ru: 'Ташкент' },
+      value: 320000, platforms: ['Instagram'],
+      format: { uz: '30 soniya, vertikal', ru: '30 секунд, вертикаль' },
+      minFollowers: 0, days: 7, slots: 4, taken: 1
     },
     {
       id: 'c2', deal: 'barter', cat: 'food',
