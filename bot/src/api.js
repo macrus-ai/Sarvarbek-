@@ -15,6 +15,7 @@ import { imageOut, newImageKey, pickSizes, sniffImage, statsImageUrl } from './i
 import { complaintOut, decideResultBy, resultOut, reviewResult, submitComplaint, submitResult, validateReview } from './results.js';
 import { AppError, adKeyboard, applyToCampaign, decide, moderationEnabled, notifyAdmins, sendAdCard, unmetRequirements } from './services.js';
 import { TelegramError, validateInitData } from './telegram.js';
+import { requestVideo, resendVideo } from './ugcvideo.js';
 import { formatPhone, guessLang, isRegistered, json, normSearch, now, profileUrl } from './util.js';
 
 const META = {
@@ -223,6 +224,16 @@ export function validateCampaign(b) {
 
 function requireRole(user, role) {
   if (user.role !== role) throw new AppError('forbidden', 403);
+}
+
+// Bot foydalanuvchiga yoza olmasa (botni bloklagan yoki fayl Telegram'da topilmadi) — tushunarli xato
+async function viaBot(fn) {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof TelegramError) throw new AppError('bot_chat', 502);
+    throw e;
+  }
 }
 
 // Rasm so'rov tanasida xom baytlar sifatida keladi (multipart emas)
@@ -459,6 +470,20 @@ async function route(ctx, user, method, path, url, request) {
     requireRole(user, 'blogger');
     const result = await submitResult(ctx, user, Number(m[1]), await readBody(request));
     return json({ result });
+  }
+
+  // UGC video (ugcvideo.js): bloger videoni botga yuborishni boshlaydi — bot chatga "videoni yuboring" deb yozadi
+  if (method === 'POST' && (m = path.match(/^\/api\/applications\/(\d+)\/video\/request$/))) {
+    requireRole(user, 'blogger');
+    await viaBot(() => requestVideo(ctx, user, Number(m[1])));
+    return json({ ok: true });
+  }
+
+  // UGC video: biznes blogerning videosini bot chatida qayta oladi
+  if (method === 'POST' && (m = path.match(/^\/api\/applications\/(\d+)\/video\/send$/))) {
+    requireRole(user, 'business');
+    await viaBot(() => resendVideo(ctx, user, Number(m[1]), user.tg_id));
+    return json({ ok: true });
   }
 
   // Bloger biznes ustidan shikoyat qiladi (jamoaga boradi)

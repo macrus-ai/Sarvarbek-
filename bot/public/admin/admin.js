@@ -1102,7 +1102,7 @@
     if (!a?.result) return;
     const r = a.result;
     openDrawer(`${drawerHead('Natijani tekshirish', `${esc(a.campaign.title)} · ${esc(a.business.company)}`, '')}
-      <section class="card"><dl class="facts">${fact('Bloger', esc(a.blogger.name))}${fact('Post', link(r.postUrl))}${fact('Ko‘rishlar', r.views == null ? '' : fmt(r.views))}${fact('Izoh', esc(r.note))}</dl></section>
+      <section class="card"><dl class="facts">${fact('Bloger', esc(a.blogger.name))}${r.video ? fact('Video', 'Botda yuborilgan: jamoa guruhidagi xabarda') : fact('Post', link(r.postUrl))}${fact('Ko‘rishlar', r.views == null ? '' : fmt(r.views))}${fact('Izoh', esc(r.note))}</dl></section>
       <form class="edit-form" data-result="${a.id}" novalidate>
         ${field('decision', 'Qaror', `<select class="control" name="decision">${options([['confirm', 'Bajarildi'], ['dispute', 'Muammo bor']], 'confirm')}</select>`, 'Bajarildi: hamkorlik saytdagi keyslarda chiqadi')}
         ${field('rating', 'Biznesning bahosi', `<select class="control" name="rating">${options([['', 'Bahosiz'], ['5', '5'], ['4', '4'], ['3', '3'], ['2', '2'], ['1', '1']], '')}</select>`)}

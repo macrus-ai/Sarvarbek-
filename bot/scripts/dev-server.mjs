@@ -17,7 +17,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
 import {
-  api, createCampaign, createEnv, fakeTelegram, registerBlogger, registerBusiness, say, signInitData, tgUser
+  api, createCampaign, createEnv, fakeTelegram, registerBlogger, registerBusiness, say, sendVideo, signInitData, tgUser
 } from '../test/helpers.js';
 
 const PORT = Number(process.argv[2]) || 8787;
@@ -58,10 +58,10 @@ async function seed() {
     region: 'tashkent_city', minFollowers: 0
   })).data.campaign;
   // UGC video: bloger video tayyorlab beradi, o'z sahifasiga joylamaydi (saytdagi keyslarda chiqmaydi)
-  await createCampaign(env, users[100], {
+  const cu = (await createCampaign(env, users[100], {
     title: 'Qahva uchun 30 soniyali video', category: 'cafe', dealType: 'money', value: 150000, format: '1 vertikal video',
     slots: 3, region: 'all', contentMode: 'ugc', usageMonths: 3, adsAllowed: true
-  });
+  })).data.campaign;
   const c3 = (await createCampaign(env, users[101], {
     title: 'Soch turmagi va parvarish', category: 'beauty', value: 300000, format: '1 Reels', slots: 2,
     region: 'all', minFollowers: 0
@@ -109,6 +109,12 @@ async function seed() {
   await accept(101, a5);
   await result(202, a5, { postUrl: 'https://www.instagram.com/reel/Beauty01/', views: 41000 });
   await confirm(101, a5, 'Samarqanddan 12 ta yozilish bo‘ldi. Rahmat!', 5);
+  // UGC video: Dilnoza qabul qilingan (video hali yo'q), Sevara videoni botga yuborgan (biznes hali tekshirmagan)
+  const applyUgc = async (who) =>
+    (await api(env, users[who], `/api/campaigns/${cu.id}/apply`, { method: 'POST', body: { message: 'Video tayyorlab beraman.', ugcAck: true } })).data.application.id;
+  await accept(100, await applyUgc(200));
+  await accept(100, await applyUgc(202));
+  await sendVideo(env, users[202], 'DEV-UGC-VIDEO', { caption: 'Birinchi variant, 28 soniya' });
   // Jasur Gulnozaga so'rov yuborgan (kutilmoqda)
   await apply(201, c3);
 }

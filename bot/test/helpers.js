@@ -107,7 +107,12 @@ export function fakeTelegram() {
       body = JSON.parse(init.body || '{}');
     }
     calls.push({ method, body, token });
-    const fileOf = method === 'getFile' ? body.file_id : method === 'sendPhoto' && typeof body.photo === 'string' ? body.photo : null;
+    // Faylli xabarlar (UGC video): sendVideo, sendDocument, sendAnimation — fayl maydoni metod nomidan
+    const mediaField = { sendVideo: 'video', sendDocument: 'document', sendAnimation: 'animation' }[method];
+    const fileOf =
+      method === 'getFile' ? body.file_id
+        : method === 'sendPhoto' && typeof body.photo === 'string' ? body.photo
+          : mediaField && typeof body[mediaField] === 'string' ? body[mediaField] : null;
     if (fileOf && fileOwners.has(fileOf) && fileOwners.get(fileOf) !== token) return wrongFile();
     if (method === 'editMessageText' && photoMessages.has(body.message_id)) {
       return badRequest('Bad Request: there is no text in the message to edit');
@@ -119,7 +124,7 @@ export function fakeTelegram() {
       return new Response(JSON.stringify({ ok: false, error_code: 400, description: 'Bad Request: query is too old' }), { status: 400 });
     }
     const chatFailure = failingChats.get(Number(body.chat_id));
-    if (chatFailure && (method === 'sendMessage' || method === 'sendPhoto')) {
+    if (chatFailure && (method === 'sendMessage' || method === 'sendPhoto' || mediaField)) {
       return new Response(JSON.stringify({ ok: false, error_code: chatFailure.code, description: chatFailure.description }), {
         status: chatFailure.code
       });
@@ -140,6 +145,11 @@ export function fakeTelegram() {
           { file_id: `${id}-l`, width: 1280, height: 960 }
         ]
       };
+    }
+    if (mediaField) {
+      // Haqiqiy Telegram kabi: faylli xabarda matn yo'q, faqat izoh (caption)
+      photoMessages.add(nextMessageId);
+      result = { message_id: nextMessageId++, chat: { id: Number(body.chat_id) }, caption: body.caption, [mediaField]: { file_id: body[mediaField] } };
     }
     if (method === 'getFile') result = { file_id: body.file_id, file_path: `photos/${body.file_id}.jpg` };
     if (method === 'getMe') {
@@ -230,15 +240,24 @@ export const say = (env, from, text, extra = {}) =>
   });
 
 // Foydalanuvchi inline tugmani bosadi
-export const press = (env, from, data, text = 'savol') =>
+// extra — xabarning qo'shimcha maydonlari (masalan, reply_to_message)
+export const press = (env, from, data, text = 'savol', extra = {}) =>
   sendUpdate(env, {
     callback_query: {
       id: String(messageId++),
       from,
       data,
-      message: { message_id: messageId++, date: 0, chat: { id: from.id, type: 'private' }, text }
+      message: { message_id: messageId++, date: 0, chat: { id: from.id, type: 'private' }, text, ...extra }
     }
   });
+
+// Foydalanuvchi botga video yuboradi (UGC video, src/ugcvideo.js). extra: caption va boshqa maydonlar
+export const sendVideo = (env, from, fileId, extra = {}) =>
+  say(env, from, undefined, { video: { file_id: fileId, duration: 30, width: 720, height: 1280, mime_type: 'video/mp4' }, ...extra });
+
+// Foydalanuvchi botga fayl yuboradi (video "fayl sifatida" ham shunday keladi)
+export const sendFile = (env, from, fileId, { mime = 'video/mp4', name = 'video.mp4', ...extra } = {}) =>
+  say(env, from, undefined, { document: { file_id: fileId, mime_type: mime, file_name: name }, ...extra });
 
 // Foydalanuvchi botga rasm yuboradi (Telegram file_id bilan)
 export const sendPhoto = (env, from, fileId) =>
