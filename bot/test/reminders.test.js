@@ -127,6 +127,110 @@ test('chala ro‘yxat: eslatma va to‘xtagan savoldan davom etish', async () =>
   assert.equal(tg.sent(newcomer.id).length, 1);
 });
 
+// Bloger "profile" savolida to'xtadi va 1-eslatmani oldi
+async function stuckOnProfile(user = newcomer) {
+  await say(env, user, '/start');
+  await press(env, user, 'lang:uz');
+  await press(env, user, 'role:blogger');
+  await say(env, user, 'Dilnoza');
+  await press(env, user, 'plat:Instagram');
+  tg.clear();
+  await age('users', 'updated_at', 2);
+  assert.equal((await remind()).reg, 1);
+  tg.clear();
+}
+
+test('chala ro‘yxat, 2-eslatma: 3 kundan keyin, bir marta, to‘xtagan savolga mos', async () => {
+  await stuckOnProfile();
+  // 1-eslatmadan 2 kun o'tdi — hali erta
+  assert.equal(await remind(NOON + 2 * DAY), null);
+  // 3 kun o'tdi
+  const r = await remind(NOON + 3 * DAY);
+  assert.equal(r.reg2, 1);
+  assert.equal(r.reg, 0);
+  const message = tg.sent(newcomer.id)[0].body;
+  assert.match(message.text, /Instagram havolangizni/);
+  assert.match(message.text, /@username/);
+  assert.equal(message.reply_markup.inline_keyboard[0][0].callback_data, 'reg:resume');
+  // Qayta yuborilmaydi
+  assert.equal(await remind(NOON + 4 * DAY), null);
+
+  tg.clear();
+  await press(env, newcomer, 'reg:resume');
+  const user = await env.DB.prepare('SELECT reg_step FROM users WHERE tg_id = ?1').bind(newcomer.id).first();
+  assert.equal(user.reg_step, 'profile');
+  assert.equal(tg.sent(newcomer.id).length, 1);
+});
+
+test('2-eslatma: yaqinda yozgan, tugatgan, rad etilgan, 1-eslatmani olmaganga yuborilmaydi', async () => {
+  await stuckOnProfile();
+  // Oxirgi 3 kunda botga yozgan
+  await sql('UPDATE users SET updated_at = ?1', NOON + 2 * DAY);
+  assert.equal(await remind(NOON + 3 * DAY), null);
+  await sql('UPDATE users SET updated_at = ?1', NOON - 2 * DAY);
+  // Rad etilgan
+  await sql("UPDATE users SET moderation = 'rejected'");
+  assert.equal(await remind(NOON + 3 * DAY), null);
+  await sql('UPDATE users SET moderation = NULL');
+  // Juda eski 1-eslatma (60 kundan oldin)
+  await sql('UPDATE users SET reg_reminded_at = ?1', NOON - 61 * DAY);
+  assert.equal(await remind(NOON), null);
+  // 1-eslatma umuman bo'lmagan
+  await sql('UPDATE users SET reg_reminded_at = NULL, updated_at = ?1', NOON - 30 * DAY);
+  assert.equal(await remind(NOON), null);
+  // Ro'yxatni tugatgan
+  await sql("UPDATE users SET reg_reminded_at = ?1, reg_step = 'done'", NOON - 5 * DAY);
+  assert.equal(await remind(NOON), null);
+  // Hammasi joyida bo'lsa — yuboriladi (tekshiruvning o'zi to'g'riligi)
+  await sql("UPDATE users SET reg_step = 'profile'");
+  assert.equal((await remind(NOON)).reg2, 1);
+});
+
+test('2-eslatma: matn har savolga mos, ruscha ham', async () => {
+  await stuckOnProfile();
+  const cases = [
+    ['stats', 'uz', /Keyinroq yuboraman/],
+    ['phone', 'uz', /Raqamni yuborish/],
+    ['role', 'uz', /bloger yoki biznes/],
+    ['niche', 'uz', /Bir necha savol qoldi/],
+    ['stats', 'ru', /Отправлю позже/]
+  ];
+  let ts = NOON + 3 * DAY;
+  for (const [step, lang, re] of cases) {
+    tg.clear();
+    await sql('UPDATE users SET reg_step = ?1, lang = ?2, reg_reminded2_at = NULL, updated_at = ?3', step, lang, NOON - 2 * DAY);
+    assert.equal((await remind(ts)).reg2, 1, step);
+    assert.match(tg.sent(newcomer.id)[0].body.text, re, step);
+    ts += 60;
+  }
+});
+
+test('2-eslatma: bloklagan bo‘lsa qayta urinilmaydi, "kuting" bo‘lsa keyin yuboriladi', async () => {
+  await stuckOnProfile();
+  tg.failChat(newcomer.id, 429, 'Too Many Requests');
+  await remind(NOON + 3 * DAY);
+  tg.unfailChat(newcomer.id);
+  assert.equal((await remind(NOON + 3 * DAY + 60)).reg2, 1);
+
+  await sql('UPDATE users SET reg_reminded2_at = NULL');
+  tg.failChat(newcomer.id, 403);
+  assert.equal((await remind(NOON + 3 * DAY + 120)).skipped, 1);
+  assert.equal(await remind(NOON + 3 * DAY + 180), null);
+});
+
+test('2-eslatma navbatda oxirgi: chegara avval boshqa eslatmalarga ketadi', async () => {
+  await stuckOnProfile();
+  await sql('UPDATE users SET reg_reminded_at = ?1, updated_at = ?1', NOON - 3 * DAY);
+  // Yangi chala ro'yxat: 1-eslatma kutmoqda
+  await say(env, tgUser(301), '/start');
+  await sql('UPDATE users SET updated_at = ?1 WHERE tg_id = 301', NOON - 2 * DAY);
+  tg.clear();
+  const first = await remind(NOON, { limit: 1 });
+  assert.deepEqual([first.reg, first.reg2], [1, 0]);
+  const second = await remind(NOON + 60, { limit: 1 });
+  assert.deepEqual([second.reg, second.reg2], [0, 1]);
+});
+
 test('Telegram "kuting" desa keyin qayta yuboriladi, bloklaganga qayta urinilmaydi', async () => {
   await setup();
   await age('applications', 'created_at', 3);

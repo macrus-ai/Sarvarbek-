@@ -454,6 +454,21 @@ const uz = {
   remindReview: (a) =>
     `⏳ <b>Natija tekshiruvingizni kutyapti</b>\nReklama e’loni: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\n${a.content_mode === 'ugc' ? 'Videoni ko‘rib, «Bajarildi» yoki «Tuzatish kerak»' : 'Postni ko‘rib, «Bajarildi» yoki «Muammo bor»'} tugmasini bosing.`,
   remindReg: '👋 <b>Ro‘yxatdan o‘tishingiz tugallanmagan.</b>\n\nBir necha savol qoldi. To‘xtagan joyingizdan davom eting.',
+  remindReg2: (step, platform) =>
+    [
+      '⏰ <b>Ro‘yxatdan o‘tishni tugatishga oz qoldi</b>',
+      '',
+      {
+        lang: 'Bitta tanlov qoldi: bloger yoki biznes. Hammasi 2–3 daqiqa oladi.',
+        role: 'Bitta tanlov qoldi: bloger yoki biznes. Hammasi 2–3 daqiqa oladi.',
+        name: 'Ismingizni yozing, keyin bir necha oddiy savol. Hammasi 2–3 daqiqa oladi.',
+        profile: `${esc(platform || 'Profil')} havolangizni yuboring. To‘liq havola ham, @username ham bo‘ladi.`,
+        stats: 'Statistika skrinshoti majburiy emas. Hozir vaqt bo‘lmasa, «Keyinroq yuboraman» tugmasini bosing va davom eting.',
+        phone: 'Oxirgi qadam qoldi: «📱 Raqamni yuborish» tugmasini bosing yoki raqamingizni yozing (masalan, 90 123 45 67).'
+      }[step] || 'Bir necha savol qoldi, hammasi 2–3 daqiqa oladi.',
+      '',
+      'Pastdagi tugmani bosing, to‘xtagan joyingizdan davom etasiz.'
+    ].join('\n'),
   resumeReg: '▶️ Davom ettirish',
   openRequests: '📋 Barcha so‘rovlar',
   statusAccepted: (a) =>
@@ -899,6 +914,21 @@ const ru = {
   remindReview: (a) =>
     `⏳ <b>Результат ждёт вашей проверки</b>\nОбъявление: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\n${a.content_mode === 'ugc' ? 'Посмотрите видео и нажмите «Выполнено» или «Нужны правки»' : 'Посмотрите пост и нажмите «Выполнено» или «Есть проблема»'}.`,
   remindReg: '👋 <b>Вы не закончили регистрацию.</b>\n\nОсталось несколько вопросов. Продолжите с того места, где остановились.',
+  remindReg2: (step, platform) =>
+    [
+      '⏰ <b>До конца регистрации совсем немного</b>',
+      '',
+      {
+        lang: 'Остался один выбор: блогер или бизнес. Всё займёт 2–3 минуты.',
+        role: 'Остался один выбор: блогер или бизнес. Всё займёт 2–3 минуты.',
+        name: 'Напишите имя, дальше несколько простых вопросов. Всё займёт 2–3 минуты.',
+        profile: `Отправьте ссылку на ${esc(platform || 'профиль')}. Подойдёт и полная ссылка, и @username.`,
+        stats: 'Скриншот статистики не обязателен. Если сейчас нет времени, нажмите «Отправлю позже» и продолжайте.',
+        phone: 'Остался последний шаг: нажмите «📱 Отправить номер» или напишите номер (например, 90 123 45 67).'
+      }[step] || 'Осталось несколько вопросов, всё займёт 2–3 минуты.',
+      '',
+      'Нажмите кнопку ниже и продолжите с того места, где остановились.'
+    ].join('\n'),
   resumeReg: '▶️ Продолжить',
   openRequests: '📋 Все отклики',
   statusAccepted: (a) =>
