@@ -5,7 +5,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import worker from '../src/index.js';
 import { isManagedId } from '../src/util.js';
 import {
-  JPEG, ORIGIN, api, createEnv, fakeTelegram, getImage, press, registerBlogger, registerBusiness, runCron, say, sendUpdate, tgUser
+  JPEG, ORIGIN, api, createEnv, fakeTelegram, getImage, press, registerBlogger, registerBusiness, runCron, say, sendUpdate, sendVideo, tgUser
 } from './helpers.js';
 
 const ADMIN = 999;
@@ -213,6 +213,41 @@ test('guruhdagi tugmalar: so‘rov va natija; begona odam bosa olmaydi', async (
 
   await press(env, blogger, `mr:c:${appId}`);
   assert.equal((await panel('/applications?status=team')).data.total, 1);
+  await pressInGroup(tgUser(555), `mr:c:${appId}`);
+  assert.equal((await panel('/applications')).data.applications[0].result.status, 'confirmed');
+  noManagedMessages();
+});
+
+test('UGC video fayli: jamoa biznesida video va karta guruhga keladi, guruhda qayta olinadi', async () => {
+  await bindGroup();
+  await registerBlogger(env, blogger);
+  const id = (await post('/businesses', BIZ)).data.id;
+  const ad = (await post(`/businesses/${id}/campaigns`, { ...AD, contentMode: 'ugc', usageMonths: 3 })).data.id;
+  const appId = (await api(env, blogger, `/api/campaigns/${ad}/apply`, { method: 'POST', body: { ugcAck: true } })).data.application.id;
+  await pressInGroup(tgUser(555), `mp:a:${appId}`);
+  tg.clear();
+  await sendVideo(env, blogger, 'TEAMVID', { caption: 'tayyor' });
+
+  const videos = () => tg.calls.filter((c) => c.method === 'sendVideo');
+  assert.deepEqual(videos().map((c) => [c.body.chat_id, c.body.video]), [[GROUP, 'TEAMVID']]);
+  const card = tg.sent(GROUP).at(-1).body;
+  assert.match(card.text, /#Jamoa_biznesi[\s\S]*Video yuqoridagi xabarda/);
+  assert.equal(typeof card.reply_parameters.message_id, 'number');
+  assert.deepEqual(card.reply_markup.inline_keyboard.flat().map((b) => b.callback_data), [`mr:c:${appId}`, `mr:d:${appId}`, `uv:g:${appId}`]);
+  // Panelda: video botda (havola yo'q, file_id chiqmaydi)
+  const listed = await panel('/applications?status=team');
+  assert.equal(listed.data.applications[0].result.video, true);
+  assert.doesNotMatch(JSON.stringify(listed.data), /TEAMVID/);
+
+  // Guruh a'zosi videoni guruhda qayta oladi; bloger shaxsiy chatda ololmaydi
+  tg.clear();
+  await pressInGroup(tgUser(555), `uv:g:${appId}`);
+  assert.deepEqual(videos().map((c) => c.body.chat_id), [GROUP]);
+  tg.clear();
+  await press(env, blogger, `uv:g:${appId}`);
+  await pressInGroup(tgUser(555), `uv:g:${appId}`, -777); // boshqa guruh
+  assert.deepEqual(videos(), []);
+
   await pressInGroup(tgUser(555), `mr:c:${appId}`);
   assert.equal((await panel('/applications')).data.applications[0].result.status, 'confirmed');
   noManagedMessages();

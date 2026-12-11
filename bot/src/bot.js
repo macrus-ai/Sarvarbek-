@@ -20,6 +20,8 @@ import { queueReview } from './review.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
 import { rulesText } from './rules.js';
+import { TelegramError } from './telegram.js';
+import { hasMedia, pickVideo, receiveMedia, requestVideo, resendVideo } from './ugcvideo.js';
 import { addToSheet } from './sheets.js';
 import { aiCommand } from './ai.js';
 import { botIdOf, esc, guessLang, isAdmin, isManagedId, isRegistered, normalizePhone, normalizeProfile, now, privacyUrl } from './util.js';
@@ -510,6 +512,9 @@ async function onMessage(msg, ctx) {
     }
   }
 
+  // UGC video: ro'yxatdan o'tgan bloger tayyor videoni (yoki boshqa faylni) chatga yubordi (ugcvideo.js)
+  if (user.role === 'blogger' && isRegistered(user) && hasMedia(msg) && (await receiveMedia(ctx, user, msg))) return undefined;
+
   switch (user.reg_step) {
     case 'name':
       if (text.length < 2 || text.length > 60 || text.startsWith('/')) return ctx.tg.send(id, T.errName);
@@ -574,6 +579,9 @@ async function goBack(ctx, user, { remove = false } = {}) {
 }
 
 /* ---------- Tugmalar ---------- */
+
+// Qarordan keyin xabarda qoladigan tugmalar: post havolasi va "Videoni qayta yuborish" (UGC video fayli)
+const keepButton = (b) => Boolean(b.url) || String(b.callback_data || '').startsWith('uv:g:');
 
 async function onCallback(cq, ctx) {
   // Tugma bosilganini Telegramga bildirish. Bu bezak: xato bo'lsa ham javob saqlanaveradi.
@@ -819,7 +827,7 @@ async function onCallback(cq, ctx) {
       }
       await ack(decision === 'confirmed' ? T.resultConfirmedShort : T.resultDisputedShort);
       // Tugmalar olib tashlanadi, post havolasi qoladi
-      const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter((b) => b.url)).filter((row) => row.length);
+      const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter(keepButton)).filter((row) => row.length);
       try {
         const done = await getApplicationFull(ctx.db, appId);
         const line = decision === 'confirmed' ? (isUgc(done) ? T.resultConfirmedLineUgc : T.resultConfirmedLine) : T.resultDisputedLine;
@@ -855,7 +863,7 @@ ${line}`, {
       await ack();
       // So'rov kartasining matnini decide() o'zi yangilaydi; bu yerda tugmalar olinadi, post havolasi qoladi
       try {
-        const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter((b) => b.url)).filter((row) => row.length);
+        const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter(keepButton)).filter((row) => row.length);
         if (kind === 'mr') {
           const line = `${decision === 'confirmed' ? TM.resultConfirm : TM.resultDispute} · ${esc(user.name || user.first_name || '')}`;
           await editMessage(ctx, chatId, messageId, `${esc(cq.message.text || '')}\n\n<b>${line}</b>`, { reply_markup: { inline_keyboard: keep } });
@@ -866,6 +874,37 @@ ${line}`, {
         /* tugmalar allaqachon olingan yoki xabar juda eski */
       }
       return undefined;
+    }
+    // UGC video fayli (ugcvideo.js): s — bloger videoni yuborishni boshlaydi, p — video qaysi e'lon uchunligini tanlaydi,
+    // g — biznes (jamoa boshqaradigan biznesda jamoa) videoni shu chatga qayta oladi
+    case 'uv': {
+      const appId = Number(extra);
+      if (!['s', 'p', 'g'].includes(value) || !Number.isSafeInteger(appId)) return stale();
+      try {
+        if (value === 'g') {
+          await resendVideo(ctx, user, appId, chatId);
+          return ack(T.ugcVideoResent);
+        }
+        if (cq.message.chat?.type !== 'private') return stale();
+        if (value === 's') {
+          await requestVideo(ctx, user, appId);
+          return ack();
+        }
+        const attached = await pickVideo(ctx, user, appId, cq.message.reply_to_message);
+        await ack();
+        if (attached !== false) {
+          try {
+            await ctx.tg.editMarkup(chatId, messageId, { inline_keyboard: [] });
+          } catch {
+            /* e'tiborsiz */
+          }
+        }
+        return undefined;
+      } catch (e) {
+        if (e instanceof AppError) return ack(value === 'g' ? T.errNotFound : e.code === 'forbidden' ? T.errNotApproved : T.ugcVideoGone, true);
+        if (e instanceof TelegramError) return ack(T.ugcVideoFail, true);
+        throw e;
+      }
     }
     // Biznes egasi topshirish havolasini tasdiqladi
     case 'clm': {
@@ -933,7 +972,7 @@ ${line}`, {
         line = decisionLine(TM, value, by?.name || by?.first_name || '');
       }
       // Qaror tugmalari olib tashlanadi, profil havolasi qoladi
-      const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter((b) => b.url)).filter((row) => row.length);
+      const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter(keepButton)).filter((row) => row.length);
       try {
         const original = esc(cq.message.text || cq.message.caption || '');
         await editMessage(ctx, chatId, messageId, `${original}\n\n${line}`, { reply_markup: { inline_keyboard: keep } });

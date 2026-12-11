@@ -107,6 +107,12 @@ export function createTelegram(token) {
     // Faylni (PDF) havola bo'yicha yuboradi: Telegram uni o'zi yuklab oladi
     document: (chatId, document, caption, extra = {}) =>
       call('sendDocument', { chat_id: chatId, document, caption, parse_mode: 'HTML', ...extra }),
+    // Avval olingan faylni file_id bilan qayta yuboradi (yuklab olinmaydi, hajm cheklovi yo'q).
+    // Telegram fayl turini almashtirishga qo'ymaydi: video — sendVideo, ovozsiz video — sendAnimation, fayl — sendDocument.
+    file: (chatId, kind, fileId, caption, extra = {}) => {
+      const [method, field] = { video: ['sendVideo', 'video'], animation: ['sendAnimation', 'animation'] }[kind] || ['sendDocument', 'document'];
+      return call(method, { chat_id: chatId, [field]: fileId, caption, parse_mode: 'HTML', ...extra });
+    },
     editCaption: (chatId, messageId, caption, extra = {}) =>
       call('editMessageCaption', { chat_id: chatId, message_id: messageId, caption, parse_mode: 'HTML', ...extra }),
     // Faqat tugmalarni almashtiradi (matn va rasm o'zgarmaydi)

@@ -233,8 +233,10 @@ export async function decide(ctx, business, appId, decision) {
 
   const TG = tr(a.blogger_lang);
   try {
+    // UGC: bloger tayyor videoni shu botga yuboradi (ugcvideo.js)
+    const videoRow = decision === 'accepted' && isUgc(a) ? [[{ text: TG.ugcSendVideo, callback_data: `uv:s:${a.id}` }]] : [];
     await ctx.tg.send(a.blogger_id, decision === 'accepted' ? TG.toBloggerAccepted(a) : TG.toBloggerRejected(a), {
-      reply_markup: { inline_keyboard: [[{ text: TG.openApp, web_app: { url: appUrl(ctx, 'mine') } }]] }
+      reply_markup: { inline_keyboard: [...videoRow, [{ text: TG.openApp, web_app: { url: appUrl(ctx, 'mine') } }]] }
     });
   } catch (e) {
     console.warn('notify blogger failed:', e.message);
@@ -281,9 +283,24 @@ export async function moderationEnabled(ctx) {
   return Boolean((await moderationChat(ctx, 'blogger')) || (await moderationChat(ctx, 'business')));
 }
 
+// UGC video fayli (file_id): video — { fileId, kind, caption }
+export const sendVideoFile = (ctx, chatId, video, extra = {}) => ctx.tg.file(chatId, video.kind, video.fileId, video.caption, extra);
+
 // Xabarni yuboradi. Profil havolasi tugmasini Telegram qabul qilmasa, tugmasiz qayta yuboradi.
 // Rasm (file_id) bo'lsa — rasm ostida matn bilan; rasmni yuborib bo'lmasa — oddiy matn.
-export async function deliver(ctx, chatId, { text, extra = {}, photo }) {
+// Video (UGC fayli) bo'lsa — avval video, keyin matn unga javob sifatida; videoni yuborib bo'lmasa — faqat matn.
+export async function deliver(ctx, chatId, { text, extra: extraIn = {}, photo, video }) {
+  let extra = extraIn;
+  if (video) {
+    try {
+      const sent = await sendVideoFile(ctx, chatId, video);
+      if (sent?.message_id) extra = { ...extra, reply_parameters: { message_id: sent.message_id, allow_sending_without_reply: true } };
+    } catch (e) {
+      // Masalan, fayl Telegram'da vaqtincha topilmadi: karta baribir boradi ("Videoni qayta yuborish" tugmasi bilan)
+      if (!(e instanceof TelegramError) || e.code !== 400) throw e;
+      console.warn('send video failed, sending text:', e.message);
+    }
+  }
   if (photo) {
     try {
       return await ctx.tg.photo(chatId, photo, text, extra);

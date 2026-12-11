@@ -104,8 +104,10 @@ async function postJobs(ctx, ts, botId, limit) {
     ...marker(ctx, ts, 'applications', 'post_reminded_at', 'id', r.id),
     send: () => {
       const T = tr(r.lang);
-      return ctx.tg.send(r.blogger_id, T.remindPost(r.title, r.content_mode === 'ugc'), {
-        reply_markup: { inline_keyboard: [[{ text: T.openApp, web_app: { url: appUrl(ctx, 'mine') } }]] }
+      const ugc = r.content_mode === 'ugc';
+      const videoRow = ugc ? [[{ text: T.ugcSendVideo, callback_data: `uv:s:${r.id}` }]] : [];
+      return ctx.tg.send(r.blogger_id, T.remindPost(r.title, ugc), {
+        reply_markup: { inline_keyboard: [...videoRow, [{ text: T.openApp, web_app: { url: appUrl(ctx, 'mine') } }]] }
       });
     }
   }));
@@ -116,7 +118,7 @@ async function reviewJobs(ctx, ts, botId, limit) {
   const free = 'a.review_reminded_at IS NULL OR a.review_reminded_at < a.result_at';
   const rows = await all(
     ctx.db,
-    `SELECT a.id, a.post_url, c.title, c.content_mode, c.business_id, b.lang, b.company, b.name AS business_contact,
+    `SELECT a.id, a.post_url, a.result_file_id, c.title, c.content_mode, c.business_id, b.lang, b.company, b.name AS business_contact,
             b.phone AS business_phone, g.name AS blogger_name
        FROM applications a
        JOIN campaigns c ON c.id = a.campaign_id

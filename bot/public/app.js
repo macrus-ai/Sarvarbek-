@@ -81,11 +81,23 @@
       ugcBoxTitle: '🎬 UGC video: shartlar',
       ugcBoxText: 'Siz videoni tayyorlab biznesga topshirasiz, o‘z sahifangizga joylamaysiz. Biznes uni belgilangan muddat ichida o‘z sahifasida ishlatadi. Muddat tugagach, biznes videoni reklamadan olib tashlaydi. Bepul tuzatishlar soni va video talablari e’londa yozilgan, video shularga mos bo‘lsin. So‘rov yuborib, shu shartlarga rozilik bildirasiz.',
       ugcResultTitle: 'Videoni topshirish',
-      ugcResultHint: 'Video tayyor bo‘lgach, uni Drive, Telegram yoki Dropbox’ga yuklab, havolasini yuboring. Biznes tekshirib, «Bajarildi» deydi yoki tuzatish so‘raydi. Bu video saytdagi keyslarda chiqmaydi.',
+      ugcResultHint: 'Video tayyor bo‘lgach, pastdagi tugmani bosing va videoni bot chatiga yuboring. Biznes tekshirib, «Bajarildi» deydi yoki tuzatish so‘raydi. Bu video saytdagi keyslarda chiqmaydi.',
       videoUrl: 'Video havolasi',
       videoUrlPh: 'https://drive.google.com/…',
       openVideo: 'Videoni ochish',
       e_videoUrl: 'Havolani to‘liq yozing, masalan https://drive.google.com/…',
+      ugcSendVideo: 'Videoni botga yuborish',
+      ugcSendAnother: 'Boshqa video yuborish',
+      ugcUseLink: 'Havola bilan yuborish (Drive va boshqa)',
+      ugcSendLink: 'Havolani yuborish',
+      ugcVideoAsked: 'Bot chatiga o‘ting va videoni yuboring.',
+      videoInBot: 'Video botga yuborilgan',
+      videoGet: 'Videoni botda olish',
+      videoGot: 'Video bot chatiga yuborildi.',
+      editResultUgc: 'Videoni almashtirish',
+      resultDisputedUgc: 'Biznes tuzatish so‘radi. Biznes bilan gaplashib, tuzatgach videoni qayta yuboring.',
+      err_bot_chat: 'Bot sizga yoza olmadi. Botni ochib /start yuboring va qayta urinib ko‘ring.',
+      err_not_ugc: 'Bu UGC e’lon emas.',
       e_usageMonths: 'Muddatni tanlang',
       err_ugc_ack: 'Ilovani yangilang: bu UGC e’lon. Ilovani yopib qayta oching.',
       moneyNote: 'To‘lov biznes va bloger o‘rtasida bevosita amalga oshadi. Miqyos pulni ushlamaydi va komissiya olmaydi.',
@@ -298,8 +310,8 @@
       resultWaiting: 'Biznes natijani tekshirmoqda',
       resultConfirmed: 'Biznes tasdiqladi. Hamkorlik saytdagi keyslarda.',
       resultConfirmedUgc: 'Biznes videoni tasdiqladi. Rahmat!',
-      resultNoneUgc: 'Blogerning videosi tayyor bo‘lgach, havola shu yerda va botda chiqadi.',
-      resultCheckUgc: 'Bloger videoni topshirdi. Videoni yuklab olib, tekshiring.',
+      resultNoneUgc: 'Bloger videoni tayyorlagach, u botga keladi va shu yerda ko‘rinadi.',
+      resultCheckUgc: 'Bloger videoni topshirdi. Videoni ko‘rib, tekshiring.',
       disputeResultUgc: 'Tuzatish kerak',
       resultConfirmedBizUgc: 'Siz tasdiqladingiz. Video sizniki, ishlatish muddatiga rioya qiling.',
       resultDisputed: 'Biznes muammo borligini aytdi. Biznes bilan gaplashib, tuzatgach havolani qayta yuboring.',
@@ -442,11 +454,23 @@
       ugcBoxTitle: '🎬 UGC-видео: условия',
       ugcBoxText: 'Вы снимаете видео и передаёте его бизнесу, у себя не публикуете. Бизнес использует его на своей странице в указанный срок. По окончании срока бизнес снимает видео с рекламы. Число бесплатных правок и требования к видео указаны в объявлении, видео должно им соответствовать. Отправляя отклик, вы соглашаетесь с этими условиями.',
       ugcResultTitle: 'Передача видео',
-      ugcResultHint: 'Когда видео готово, загрузите его в Drive, Telegram или Dropbox и отправьте ссылку. Бизнес проверит и подтвердит «Выполнено» или попросит правки. Это видео не появится в кейсах на сайте.',
+      ugcResultHint: 'Когда видео готово, нажмите кнопку ниже и пришлите видео в чат бота. Бизнес проверит и подтвердит «Выполнено» или попросит правки. Это видео не появится в кейсах на сайте.',
       videoUrl: 'Ссылка на видео',
       videoUrlPh: 'https://drive.google.com/…',
       openVideo: 'Открыть видео',
       e_videoUrl: 'Укажите полную ссылку, например https://drive.google.com/…',
+      ugcSendVideo: 'Отправить видео в бот',
+      ugcSendAnother: 'Отправить другое видео',
+      ugcUseLink: 'Отправить ссылкой (Drive и др.)',
+      ugcSendLink: 'Отправить ссылку',
+      ugcVideoAsked: 'Перейдите в чат бота и пришлите видео.',
+      videoInBot: 'Видео отправлено в бот',
+      videoGet: 'Получить видео в боте',
+      videoGot: 'Видео отправлено в чат бота.',
+      editResultUgc: 'Заменить видео',
+      resultDisputedUgc: 'Бизнес попросил правки. Свяжитесь с бизнесом и после исправления отправьте видео снова.',
+      err_bot_chat: 'Бот не смог вам написать. Откройте бот, отправьте /start и попробуйте снова.',
+      err_not_ugc: 'Это не UGC-объявление.',
       e_usageMonths: 'Выберите срок',
       err_ugc_ack: 'Обновите приложение: это UGC-объявление. Закройте и откройте приложение заново.',
       moneyNote: 'Оплата проходит напрямую между бизнесом и блогером. Miqyos деньги не удерживает и комиссию не берёт.',
@@ -663,8 +687,8 @@
       resultWaiting: 'Бизнес проверяет результат',
       resultConfirmed: 'Бизнес подтвердил. Сотрудничество в кейсах на сайте.',
       resultConfirmedUgc: 'Бизнес подтвердил видео. Спасибо!',
-      resultNoneUgc: 'Когда видео будет готово, ссылка появится здесь и в боте.',
-      resultCheckUgc: 'Блогер передал видео. Скачайте и проверьте.',
+      resultNoneUgc: 'Когда блогер подготовит видео, оно придёт в бот и появится здесь.',
+      resultCheckUgc: 'Блогер передал видео. Посмотрите и проверьте.',
       disputeResultUgc: 'Нужны правки',
       resultConfirmedBizUgc: 'Вы подтвердили. Видео ваше, соблюдайте срок использования.',
       resultDisputed: 'Бизнес сообщил о проблеме. Свяжитесь с бизнесом и после исправления отправьте ссылку снова.',
@@ -760,6 +784,8 @@
     scroll: {},
     // Xavfsiz hamkorlik: bloger havolani o'zgartiryapti (so'rov id → true), biznes tanlagan baho (so'rov id → 1..5)
     resultEdit: {},
+    // UGC: "Havola bilan yuborish" ochilgan so'rovlar
+    resultLink: {},
     complaintForm: {},
     rating: {},
     busy: false
@@ -1193,10 +1219,17 @@
   /* ---------- Xavfsiz hamkorlik: natija ---------- */
   const stars = (n) => (n ? `<span class="stars" aria-label="${esc(t('ratingN', n))}">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>` : '');
 
-  // Post havolasi, ko'rishlar, blogerning izohi (ikkala tomonga ham)
-  function postHTML(r, ugc = false) {
+  // Post havolasi, ko'rishlar, blogerning izohi (ikkala tomonga ham).
+  // UGC video botga fayl sifatida yuborilgan bo'lsa (r.video), havola yo'q: bloger "botga yuborilgan" yozuvini,
+  // biznes (sendId — so'rov id) videoni bot chatida qayta olish tugmasini ko'radi.
+  function postHTML(r, ugc = false, sendId = 0) {
+    const main = r.postUrl
+      ? `<button type="button" class="link-btn" data-act="link" data-url="${esc(r.postUrl)}">${icon('link')}<span>${esc(t(ugc ? 'openVideo' : 'openPost'))}</span></button>`
+      : r.video
+        ? `<span class="small">🎬 ${esc(t('videoInBot'))}</span>${sendId ? `<button type="button" class="link-btn" data-act="video-send" data-id="${sendId}">${icon('send')}<span>${esc(t('videoGet'))}</span></button>` : ''}`
+        : '';
     return `<div class="post-line">
-      <button type="button" class="link-btn" data-act="link" data-url="${esc(r.postUrl)}">${icon('link')}<span>${esc(t(ugc ? 'openVideo' : 'openPost'))}</span></button>
+      ${main}
       ${!ugc && r.views != null ? `<span class="muted small">${esc(t('viewsN', r.views))}</span>` : ''}
     </div>${r.note ? `<blockquote class="quote">${esc(r.note)}</blockquote>` : ''}`;
   }
@@ -1216,13 +1249,30 @@
       return `<div class="result">
         <span class="result-title">⏳ ${esc(t('resultWaiting'))}</span>
         ${postHTML(r, ugc)}
-        <button type="button" class="link-btn" data-act="result-edit" data-id="${a.id}">${esc(t('editResult'))}</button>
+        <button type="button" class="link-btn" data-act="result-edit" data-id="${a.id}">${esc(t(ugc ? 'editResultUgc' : 'editResult'))}</button>
       </div>`;
     }
     const id = a.id;
     const top = r?.status === 'disputed'
-      ? `<div class="notice notice-warn">${esc(t('resultDisputed'))}${r.disputeNote ? `<span class="dispute-note">«${esc(r.disputeNote)}»</span>` : ''}</div>`
+      ? `<div class="notice notice-warn">${esc(t(ugc ? 'resultDisputedUgc' : 'resultDisputed'))}${r.disputeNote ? `<span class="dispute-note">«${esc(r.disputeNote)}»</span>` : ''}</div>`
       : `<p class="muted small">${esc(t(ugc ? 'ugcResultHint' : 'resultHint'))}</p>`;
+    if (ugc) {
+      const linkOpen = state.resultLink[id] ?? Boolean(r?.postUrl);
+      return `<div class="result result-form">
+        <span class="result-title">${icon('shield')}${esc(t('ugcResultTitle'))}</span>
+        ${top}
+        <button type="button" class="btn btn-primary" data-act="video-request" data-id="${id}">${icon('send')}<span>${esc(t(r?.video ? 'ugcSendAnother' : 'ugcSendVideo'))}</span></button>
+        ${linkOpen
+          ? `<div class="field"><label for="rs-url-${id}">${esc(t('videoUrl'))}</label>
+          <input id="rs-url-${id}" class="control" data-keep type="url" inputmode="url" autocomplete="off" maxlength="300" placeholder="${esc(t('videoUrlPh'))}" value="${esc(r?.postUrl || '')}">
+        </div>
+        <div class="field"><label for="rs-note-${id}">${esc(t('resultNote'))}<span class="opt">${esc(t('optional'))}</span></label>
+          <textarea id="rs-note-${id}" class="control" data-keep maxlength="300">${esc(r?.note || '')}</textarea>
+        </div>
+        <button type="button" class="btn btn-secondary" data-act="result-submit" data-id="${id}">${esc(t('ugcSendLink'))}</button>`
+          : `<button type="button" class="link-btn" data-act="result-link" data-id="${id}">${icon('link')}<span>${esc(t('ugcUseLink'))}</span></button>`}
+      </div>`;
+    }
     return `<div class="result result-form">
       <span class="result-title">${icon('shield')}${esc(t(ugc ? 'ugcResultTitle' : 'resultTitle'))}</span>
       ${top}
@@ -1282,7 +1332,7 @@
     if (r.status === 'submitted') {
       return `<div class="result result-check">
         <span class="result-title">📬 ${esc(t(ugc ? 'resultCheckUgc' : 'resultCheck'))}</span>
-        ${postHTML(r, ugc)}
+        ${postHTML(r, ugc, id)}
         ${ratingHTML(id)}
         <div class="field"><label for="rv-text-${id}">${esc(t('reviewOrNote'))}<span class="opt">${esc(t('optional'))}</span></label>
           <textarea id="rv-text-${id}" class="control" data-keep maxlength="500" placeholder="${esc(t('reviewPh'))}"></textarea>
@@ -1294,7 +1344,7 @@
       </div>`;
     }
     if (r.status === 'disputed') {
-      return `<div class="result"><div class="notice notice-warn">${esc(t('resultDisputedBiz'))}</div>${postHTML(r, ugc)}</div>`;
+      return `<div class="result"><div class="notice notice-warn">${esc(t('resultDisputedBiz'))}</div>${postHTML(r, ugc, id)}</div>`;
     }
     // Tasdiqlangan: fikr bo'lsa ko'rsatiladi, bo'lmasa qoldirish formasi
     const review = r.review
@@ -1306,7 +1356,7 @@
         <button type="button" class="btn btn-secondary" data-act="review-save" data-id="${id}">${esc(t('saveReview'))}</button>`;
     return `<div class="result result-ok">
       <span class="result-title">${icon('check')}${esc(t(ugc ? 'resultConfirmedBizUgc' : 'resultConfirmedBiz'))}</span>
-      ${postHTML(r, ugc)}
+      ${postHTML(r, ugc, id)}
       ${review}
     </div>`;
   }
@@ -2065,11 +2115,12 @@
   async function submitResult(id, button) {
     if (state.busy) return;
     const val = (name) => document.getElementById(`${name}-${id}`)?.value.trim() ?? '';
+    const urlError = state.data.mine?.find((x) => x.id === id)?.campaign?.contentMode === 'ugc' ? 'e_videoUrl' : 'e_postUrl';
     const postUrl = val('rs-url');
     const views = val('rs-views').replace(/[\s  ]/g, '');
     if (!postUrl) {
       haptic('error');
-      toast(t('e_postUrl'));
+      toast(t(urlError));
       document.getElementById(`rs-url-${id}`)?.focus();
       return;
     }
@@ -2085,15 +2136,53 @@
       haptic('success');
       toast(t('resultSent'));
       state.resultEdit[id] = false;
+      delete state.resultLink[id];
       state.data.mine = (await api('/api/my/applications')).applications;
       render();
     } catch (e) {
       haptic('error');
       const fields = e.code === 'invalid' && Array.isArray(e.data.fields) ? e.data.fields : [];
-      toast(fields.includes('postUrl') ? t('e_postUrl') : fields.includes('views') ? t('e_views') : errorText(e));
+      toast(fields.includes('postUrl') ? t(urlError) : fields.includes('views') ? t('e_views') : errorText(e));
       button.disabled = false;
     } finally {
       state.busy = false;
+    }
+  }
+
+  // UGC: bloger videoni botga yuboradi. Bot chatga "videoni yuboring" deb yozadi, ilova yopiladi (video chatda yuboriladi).
+  async function requestVideo(id, button) {
+    if (state.busy) return;
+    state.busy = true;
+    button.disabled = true;
+    try {
+      await api(`/api/applications/${id}/video/request`, { method: 'POST', body: {} });
+      haptic('success');
+      toast(t('ugcVideoAsked'));
+      if (tg?.close) setTimeout(() => tg.close(), 900);
+    } catch (e) {
+      haptic('error');
+      toast(errorText(e));
+    } finally {
+      state.busy = false;
+      button.disabled = false;
+    }
+  }
+
+  // UGC: biznes blogerning videosini bot chatida qayta oladi
+  async function sendVideoToChat(id, button) {
+    if (state.busy) return;
+    state.busy = true;
+    button.disabled = true;
+    try {
+      await api(`/api/applications/${id}/video/send`, { method: 'POST', body: {} });
+      haptic('success');
+      toast(t('videoGot'));
+    } catch (e) {
+      haptic('error');
+      toast(errorText(e));
+    } finally {
+      state.busy = false;
+      button.disabled = false;
     }
   }
 
@@ -2311,6 +2400,17 @@
         state.resultEdit[id] = true;
         render();
         document.getElementById(`rs-url-${id}`)?.focus();
+        break;
+      case 'result-link':
+        state.resultLink[id] = true;
+        render();
+        document.getElementById(`rs-url-${id}`)?.focus();
+        break;
+      case 'video-request':
+        requestVideo(id, el);
+        break;
+      case 'video-send':
+        sendVideoToChat(id, el);
         break;
       case 'result-decide':
         decideResult(id, el.dataset.decision, el);

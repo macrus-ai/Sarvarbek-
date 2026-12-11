@@ -7,7 +7,7 @@ const USER_FIELDS = [
   'first_name', 'username', 'lang', 'role', 'reg_step', 'name', 'phone', 'company',
   'category', 'platform', 'profile', 'followers', 'niche', 'region', 'registered_at',
   'moderation', 'moderated_by', 'moderated_at', 'reach', 'reels_reach', 'reels_views', 'posts_views',
-  'accounts_reached', 'stats_file_id', 'stats_key', 'notify_ads', 'ref'
+  'accounts_reached', 'stats_file_id', 'stats_key', 'notify_ads', 'ref', 'ugc_wait_app', 'ugc_wait_at'
 ];
 
 /* ---------- Foydalanuvchilar ---------- */
@@ -337,17 +337,37 @@ export async function decideApplication(db, id, businessId, status) {
 /* ---------- Xavfsiz barter: natija (src/results.js) ---------- */
 
 // Bloger natijani yuboradi yoki qayta yuboradi. Faqat o'z, qabul qilingan va hali tasdiqlanmagan so'rovi uchun.
-export async function saveResult(db, id, bloggerId, { postUrl, views, note }) {
+// Natija — post havolasi (postUrl) yoki UGC video fayli (fileId, fileKind): oxirgi yuborilgani qoladi, ikkinchisi tozalanadi.
+export async function saveResult(db, id, bloggerId, { postUrl = null, views, note, fileId = null, fileKind = null }) {
   const res = await db
     .prepare(
       `UPDATE applications SET result_status = 'submitted', post_url = ?1, result_views = ?2, result_note = ?3,
-         result_at = ?4, dispute_note = NULL, updated_at = ?4
+         result_at = ?4, dispute_note = NULL, updated_at = ?4, result_file_id = ?7, result_file_kind = ?8
        WHERE id = ?5 AND blogger_id = ?6 AND status = 'accepted'
          AND (result_status IS NULL OR result_status IN ('submitted', 'disputed'))`
     )
-    .bind(postUrl, views ?? null, note || null, now(), id, bloggerId)
+    .bind(postUrl, views ?? null, note || null, now(), id, bloggerId, fileId, fileId ? fileKind : null)
     .run();
   return res.meta.changes > 0;
+}
+
+// Blogerning hali tasdiqlanmagan UGC so'rovlari (src/ugcvideo.js): avval video kutayotganlari
+// (hali yuborilmagan yoki tuzatish so'ralgan), keyin biznes tekshirayotganlari.
+export async function listUgcOpen(db, bloggerId, limit = 6) {
+  const { results } = await db
+    .prepare(
+      `SELECT a.id, a.result_status, c.title, b.company
+         FROM applications a
+         JOIN campaigns c ON c.id = a.campaign_id
+         JOIN users b ON b.tg_id = c.business_id
+        WHERE a.blogger_id = ?1 AND a.status = 'accepted' AND c.content_mode = 'ugc'
+          AND (a.result_status IS NULL OR a.result_status IN ('submitted', 'disputed'))
+        ORDER BY (a.result_status IS NULL OR a.result_status = 'disputed') DESC, a.accepted_at DESC, a.id DESC
+        LIMIT ?2`
+    )
+    .bind(bloggerId, limit)
+    .all();
+  return results;
 }
 
 // Bloger biznes ustidan shikoyat qiladi. Faqat o'z, qabul qilingan, natijasi tasdiqlanmagan so'rovi uchun, bir marta.
@@ -549,7 +569,7 @@ export async function listBloggerApplications(db, bloggerId) {
   const { results } = await db
     .prepare(
       `SELECT a.id, a.status, a.message, a.created_at, a.updated_at, a.complaint_reason, a.complaint_at,
-         a.result_status, a.post_url, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
+         a.result_status, a.post_url, a.result_file_id, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
          c.id AS campaign_id, c.title, c.value, c.deal_type, c.content_mode, c.usage_months, c.ads_allowed, c.video_spec, c.format, c.days, c.city, c.region, c.status AS campaign_status,
          c.image_file_id, c.image_key,
          b.company,
@@ -573,7 +593,7 @@ export async function listBusinessRequests(db, businessId) {
   const { results } = await db
     .prepare(
       `SELECT a.id, a.status, a.message, a.created_at,
-         a.result_status, a.post_url, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
+         a.result_status, a.post_url, a.result_file_id, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
          c.id AS campaign_id, c.title, c.content_mode,
          (SELECT COUNT(*) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS done_count,
          (SELECT ROUND(AVG(h.rating), 1) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS avg_rating,

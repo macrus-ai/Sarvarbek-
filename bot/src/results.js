@@ -96,6 +96,8 @@ export const resultKeyboard = (T, a, prefix = 'rs') => {
     { text: ugc ? T.resultReviseUgc : T.resultDispute, callback_data: `${prefix}:d:${a.id}` }
   ]];
   if (a.post_url) rows.push([{ text: ugc ? T.resultOpenVideo : T.resultOpenPost, url: a.post_url }]);
+  // Video fayl sifatida yuborilgan: tugma videoni shu chatga qayta yuboradi (ugcvideo.js)
+  else if (a.result_file_id) rows.push([{ text: T.resultResendVideo, callback_data: `uv:g:${a.id}` }]);
   return { inline_keyboard: rows };
 };
 
@@ -109,11 +111,28 @@ export const caseKeyboard = (T, a, hidden) => ({
 
 /* ---------- Bloger natijani yuboradi ---------- */
 
+// Mini ilovadan: post havolasi (UGC'da video havolasi)
 export async function submitResult(ctx, blogger, appId, body) {
   if (!isApproved(blogger) || blogger.role !== 'blogger') throw new AppError('forbidden', 403);
-  const data = validateResult(body);
+  return resultOut(await storeResult(ctx, blogger, appId, validateResult(body)));
+}
+
+// Bot chatidan: UGC video fayli (ugcvideo.js). file: { fileId, kind }, note — video ostidagi izoh
+export async function submitVideo(ctx, blogger, appId, { fileId, kind, note = '' }) {
+  if (!isApproved(blogger) || blogger.role !== 'blogger') throw new AppError('forbidden', 403);
+  if (!fileId) throw new AppError('invalid', 400);
+  const data = { fileId, fileKind: kind, note: text(note).slice(0, LIMITS.resultNoteMax) };
+  return storeResult(ctx, blogger, appId, data, { ugcOnly: true });
+}
+
+// Biznesga (yoki jamoaga) yuboriladigan video: fayl bo'lmasa null
+export const resultVideo = (T, a) =>
+  a?.result_file_id ? { fileId: a.result_file_id, kind: a.result_file_kind || 'video', caption: T.resultVideoCaption(a) } : null;
+
+async function storeResult(ctx, blogger, appId, data, { ugcOnly = false } = {}) {
   const before = await getApplicationFull(ctx.db, appId);
   if (!before || before.blogger_id !== blogger.tg_id) throw new AppError('not_found', 404);
+  if (ugcOnly && !isUgc(before)) throw new AppError('not_ugc', 409);
   if (before.status !== 'accepted') throw new AppError('not_accepted', 409);
   if (before.result_status === 'confirmed') throw new AppError('result_confirmed', 409);
   if (!(await saveResult(ctx.db, appId, blogger.tg_id, data))) throw new AppError('result_confirmed', 409);
@@ -126,23 +145,25 @@ export async function submitResult(ctx, blogger, appId, body) {
       ctx,
       (TA) => ({
         text: `${TA.managedHead(a)}\n${TA.resultSubmitted(a, again)}`,
-        extra: { reply_markup: resultKeyboard(TA, a, 'mr') }
+        extra: { reply_markup: resultKeyboard(TA, a, 'mr') },
+        video: resultVideo(TA, a)
       }),
       'ads'
     );
-    return resultOut(a);
+    return a;
   }
   const T = tr(a.business_lang);
   try {
     await deliver(ctx, a.business_id, {
       text: T.resultSubmitted(a, again),
-      extra: { reply_markup: resultKeyboard(T, a) }
+      extra: { reply_markup: resultKeyboard(T, a) },
+      video: resultVideo(T, a)
     });
   } catch (e) {
     // Biznes botni bloklagan bo'lsa ham natija ilovada ko'rinadi
     console.warn('notify business about result failed:', e.message);
   }
-  return resultOut(a);
+  return a;
 }
 
 /* ---------- Biznes natija bo'yicha qaror qiladi ---------- */
@@ -184,8 +205,10 @@ export async function decideResultBy(ctx, business, appId, decision, extra = {})
   } else {
     const TG = tr(a.blogger_lang);
     try {
+      // UGC: tuzatilgan videoni bloger shu botga qayta yuboradi
+      const videoRow = isUgc(a) ? [[{ text: TG.ugcSendVideo, callback_data: `uv:s:${a.id}` }]] : [];
       await ctx.tg.send(a.blogger_id, TG.toBloggerResultDisputed(a), {
-        reply_markup: { inline_keyboard: [[{ text: TG.openApp, web_app: { url: appUrl(ctx, 'mine') } }]] }
+        reply_markup: { inline_keyboard: [...videoRow, [{ text: TG.openApp, web_app: { url: appUrl(ctx, 'mine') } }]] }
       });
     } catch (e) {
       console.warn('notify blogger about dispute failed:', e.message);
@@ -283,6 +306,8 @@ export function resultOut(a) {
   return {
     status: a.result_status,
     postUrl: a.post_url || null,
+    // UGC video botga fayl sifatida yuborilgan (file_id tashqariga berilmaydi)
+    video: Boolean(a.result_file_id),
     views: a.result_views ?? null,
     note: a.result_note || '',
     disputeNote: a.dispute_note || '',

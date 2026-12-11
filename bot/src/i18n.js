@@ -449,7 +449,7 @@ const uz = {
   remindManagedPending: (company, n) => `#Jamoa_biznesi\n⏳ <b>${esc(company)}</b>: ${n} ta so‘rov 2 kundan beri javobsiz. Admin panelda javob bering.`,
   remindPost: (title, ugc = false) =>
     ugc
-      ? `⏳ <b>«${esc(title)}» e’loni muddati o‘tdi.</b>\n\nVideo tayyor bo‘lsa, havolasini ilovada yuboring (videoni o‘z sahifangizga joylamang). Kechikayotgan bo‘lsangiz, biznesga xabar bering.`
+      ? `⏳ <b>«${esc(title)}» e’loni muddati o‘tdi.</b>\n\nVideo tayyor bo‘lsa, uni shu botga yuboring (videoni o‘z sahifangizga joylamang). Kechikayotgan bo‘lsangiz, biznesga xabar bering.`
       : `⏳ <b>«${esc(title)}» e’loni muddati o‘tdi.</b>\n\nReklamani joylagan bo‘lsangiz, post havolasini ilovada yuboring. Kechikayotgan bo‘lsangiz, biznesga xabar bering.`,
   remindReview: (a) =>
     `⏳ <b>Natija tekshiruvingizni kutyapti</b>\nReklama e’loni: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\n${a.content_mode === 'ugc' ? 'Videoni ko‘rib, «Bajarildi» yoki «Tuzatish kerak»' : 'Postni ko‘rib, «Bajarildi» yoki «Muammo bor»'} tugmasini bosing.`,
@@ -500,7 +500,7 @@ const uz = {
         : '🤝 Barter: biznes sizga mahsulot yoki xizmatni beradi.',
       '',
       a.content_mode === 'ugc'
-        ? `🎬 <b>UGC video:</b> videoni o‘z sahifangizga joylamang, biznesga topshiring. Ishlatish muddati: ${Number(a.usage_months) || 0} oy${a.ads_allowed ? ', pullik reklamada ham ishlatiladi' : ''}. Video talablari: ${specText(a, 'uz')}. Tayyor bo‘lgach, ilovadagi «So‘rovlarim» bo‘limida video havolasini (Drive, Telegram va boshqa) yuboring. Biznes «Bajarildi» deb tasdiqlaydi yoki tuzatish so‘raydi.`
+        ? `🎬 <b>UGC video:</b> videoni o‘z sahifangizga joylamang, biznesga topshiring. Ishlatish muddati: ${Number(a.usage_months) || 0} oy${a.ads_allowed ? ', pullik reklamada ham ishlatiladi' : ''}. Video talablari: ${specText(a, 'uz')}. Tayyor bo‘lgach, videoni shu botga yuboring: «🎬 Videoni yuborish» tugmasini bosing yoki videoni chatga tashlang. Biznes «Bajarildi» deb tasdiqlaydi yoki tuzatish so‘raydi.`
         : '🛡 <b>Xavfsiz hamkorlik:</b> reklamani joylagach, ilovadagi «So‘rovlarim» bo‘limida post havolasini yuboring. Biznes «Bajarildi» deb tasdiqlaydi va hamkorlik Miqyos saytidagi keyslarda chiqadi.',
       '',
       '⚠️ Biznes mahsulot bermasa yoki javob bermasa, «So‘rovlarim» bo‘limida «Biznes bilan muammo» tugmasini bosing.'
@@ -512,12 +512,12 @@ const uz = {
       again ? '🔁 <b>Bloger natijani qayta yubordi</b>' : a.content_mode === 'ugc' ? '📬 <b>Bloger videoni topshirdi</b>' : '📬 <b>Bloger reklamani joyladi</b>',
       `Reklama e’loni: «${esc(a.title)}»`,
       `👤 ${esc(a.blogger_name)}`,
-      `🔗 ${esc(a.post_url)}`,
+      a.result_file_id ? '🎬 Video yuqoridagi xabarda.' : `🔗 ${esc(a.post_url)}`,
       ...(a.result_views != null ? [`👁 Ko‘rishlar: ${fmtNum(a.result_views)}`] : []),
       ...(a.result_note ? [`💬 ${esc(a.result_note)}`] : []),
       '',
       a.content_mode === 'ugc'
-        ? 'Videoni yuklab oling (havola keyinroq o‘chib qolishi mumkin) va tekshiring. Hammasi kelishilgandek bo‘lsa, «Bajarildi» ni bosing. Tuzatish kerak bo‘lsa, «Tuzatish kerak» ni bosing va blogerga yozing. Bu video saytdagi keyslarda chiqmaydi.'
+        ? `${a.result_file_id ? 'Videoni ko‘rib tekshiring' : 'Videoni yuklab oling (havola keyinroq o‘chib qolishi mumkin) va tekshiring'}. Hammasi kelishilgandek bo‘lsa, «Bajarildi» ni bosing. Tuzatish kerak bo‘lsa, «Tuzatish kerak» ni bosing va blogerga yozing. Bu video saytdagi keyslarda chiqmaydi.`
         : 'Postni tekshiring. Hammasi kelishilgandek bo‘lsa, «Bajarildi» ni bosing: hamkorlik Miqyos saytidagi keyslarda chiqadi. Ilovada fikringizni ham yozib qoldirishingiz mumkin.'
     ].join('\n'),
   resultConfirm: '✅ Bajarildi',
@@ -525,6 +525,21 @@ const uz = {
   resultOpenPost: '🔗 Postni ochish',
   resultOpenVideo: '🎬 Videoni ochish',
   resultReviseUgc: '✏️ Tuzatish kerak',
+  // UGC video fayli (src/ugcvideo.js): bloger videoni shu botga yuboradi
+  resultResendVideo: '🎬 Videoni qayta yuborish',
+  resultVideoCaption: (a) => `🎬 «${esc(a.title)}» · 👤 ${esc(a.blogger_name)}`,
+  ugcSendVideo: '🎬 Videoni yuborish',
+  ugcSendAnother: '🎬 Boshqa video yuborish',
+  ugcVideoPrompt: (a) =>
+    `🎬 <b>«${esc(a.title)}»</b> uchun tayyor videoni shu chatga yuboring.\n\nSifati buzilmasligi uchun <b>fayl sifatida</b> yuborgan ma’qul (📎 → Fayl). Izoh yozmoqchi bo‘lsangiz, video ostiga yozing.`,
+  ugcVideoSent: (a) =>
+    `✅ <b>Video biznesga yuborildi</b>\nReklama e’loni: «${esc(a.title)}» · 🏪 ${esc(a.company)}\n\nBiznes tekshirib, «Bajarildi» deydi yoki tuzatish so‘raydi. Boshqa variantini yubormoqchi bo‘lsangiz, pastdagi tugmani bosing.`,
+  ugcChoose: 'Bu video qaysi e’lon uchun? Tanlang:',
+  ugcNoOpen: 'Hozir video kutayotgan UGC so‘rovingiz yo‘q. Video faqat biznes so‘rovingizni qabul qilgan UGC e’lon uchun yuboriladi.',
+  ugcNotVideo: 'Bu video emas. UGC e’lon uchun videoni (MP4 yoki MOV) shu chatga yuboring.',
+  ugcVideoGone: 'Bu so‘rovga video yuborib bo‘lmaydi: natija tasdiqlangan yoki so‘rov topilmadi.',
+  ugcVideoResent: 'Video yuborildi.',
+  ugcVideoFail: 'Videoni yuborib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.',
   resultConfirmedLineUgc: '✅ <b>Siz tasdiqladingiz.</b> Video sizniki, ishlatish muddatiga rioya qiling.',
   resultConfirmedShort: 'Tasdiqlandi. Rahmat!',
   resultDisputedShort: 'Blogerga va Miqyos jamoasiga xabar berildi.',
@@ -545,7 +560,9 @@ const uz = {
       `Reklama e’loni: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
       ...(a.dispute_note ? [`💬 ${esc(a.dispute_note)}`] : []),
       '',
-      'Biznes bilan bog‘lanib, kelishilgan formatni tekshiring. Tuzatgach, ilovadagi «So‘rovlarim» bo‘limidan post havolasini qayta yuboring. Savol bo‘lsa, shu botga yozing.'
+      a.content_mode === 'ugc'
+        ? 'Biznes bilan bog‘lanib, nimani tuzatish kerakligini aniqlang. Tuzatgach, videoni shu botga qayta yuboring.'
+        : 'Biznes bilan bog‘lanib, kelishilgan formatni tekshiring. Tuzatgach, ilovadagi «So‘rovlarim» bo‘limidan post havolasini qayta yuboring. Savol bo‘lsa, shu botga yozing.'
     ].join('\n'),
   caseNew: (a, link) =>
     [
@@ -909,7 +926,7 @@ const ru = {
   remindManagedPending: (company, n) => `#Jamoa_biznesi\n⏳ <b>${esc(company)}</b>: откликов без ответа больше 2 дней: ${n}. Ответьте в админ-панели.`,
   remindPost: (title, ugc = false) =>
     ugc
-      ? `⏳ <b>Срок по объявлению «${esc(title)}» прошёл.</b>\n\nЕсли видео готово, отправьте ссылку в приложении (у себя видео не публикуйте). Если задерживаетесь, предупредите бизнес.`
+      ? `⏳ <b>Срок по объявлению «${esc(title)}» прошёл.</b>\n\nЕсли видео готово, отправьте его в этот бот (у себя видео не публикуйте). Если задерживаетесь, предупредите бизнес.`
       : `⏳ <b>Срок по объявлению «${esc(title)}» прошёл.</b>\n\nЕсли реклама уже вышла, отправьте ссылку на пост в приложении. Если задерживаетесь, предупредите бизнес.`,
   remindReview: (a) =>
     `⏳ <b>Результат ждёт вашей проверки</b>\nОбъявление: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\n${a.content_mode === 'ugc' ? 'Посмотрите видео и нажмите «Выполнено» или «Нужны правки»' : 'Посмотрите пост и нажмите «Выполнено» или «Есть проблема»'}.`,
@@ -958,7 +975,7 @@ const ru = {
         : '🤝 Бартер: бизнес передаёт вам товар или услугу.',
       '',
       a.content_mode === 'ugc'
-        ? `🎬 <b>UGC-видео:</b> не публикуйте видео у себя, передайте его бизнесу. Срок использования: ${Number(a.usage_months) || 0} мес.${a.ads_allowed ? ', можно в платной рекламе' : ''}. Требования к видео: ${specText(a, 'ru')}. Когда видео готово, отправьте ссылку (Drive, Telegram и др.) в разделе «Мои отклики». Бизнес подтвердит «Выполнено» или попросит доработать.`
+        ? `🎬 <b>UGC-видео:</b> не публикуйте видео у себя, передайте его бизнесу. Срок использования: ${Number(a.usage_months) || 0} мес.${a.ads_allowed ? ', можно в платной рекламе' : ''}. Требования к видео: ${specText(a, 'ru')}. Когда видео готово, отправьте его в этот бот: нажмите «🎬 Отправить видео» или пришлите видео в чат. Бизнес подтвердит «Выполнено» или попросит доработать.`
         : '🛡 <b>Безопасная сделка:</b> после публикации рекламы отправьте ссылку на пост в разделе «Мои отклики» в приложении. Бизнес подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.',
       '',
       '⚠️ Если бизнес не передаёт товар или не отвечает, нажмите «Проблема с бизнесом» в разделе «Мои отклики».'
@@ -970,12 +987,12 @@ const ru = {
       again ? '🔁 <b>Блогер повторно отправил результат</b>' : a.content_mode === 'ugc' ? '📬 <b>Блогер передал видео</b>' : '📬 <b>Блогер опубликовал рекламу</b>',
       `Объявление: «${esc(a.title)}»`,
       `👤 ${esc(a.blogger_name)}`,
-      `🔗 ${esc(a.post_url)}`,
+      a.result_file_id ? '🎬 Видео в сообщении выше.' : `🔗 ${esc(a.post_url)}`,
       ...(a.result_views != null ? [`👁 Просмотры: ${fmtNum(a.result_views)}`] : []),
       ...(a.result_note ? [`💬 ${esc(a.result_note)}`] : []),
       '',
       a.content_mode === 'ugc'
-        ? 'Скачайте видео (ссылка может позже перестать работать) и проверьте. Если всё как договаривались, нажмите «Выполнено». Если нужны правки, нажмите «Нужны правки» и напишите блогеру. Это видео не появится в кейсах на сайте.'
+        ? `${a.result_file_id ? 'Посмотрите видео и проверьте' : 'Скачайте видео (ссылка может позже перестать работать) и проверьте'}. Если всё как договаривались, нажмите «Выполнено». Если нужны правки, нажмите «Нужны правки» и напишите блогеру. Это видео не появится в кейсах на сайте.`
         : 'Проверьте пост. Если всё как договаривались, нажмите «Выполнено»: сотрудничество появится в кейсах на сайте Miqyos. В приложении можно оставить и отзыв.'
     ].join('\n'),
   resultConfirm: '✅ Выполнено',
@@ -983,6 +1000,21 @@ const ru = {
   resultOpenPost: '🔗 Открыть пост',
   resultOpenVideo: '🎬 Открыть видео',
   resultReviseUgc: '✏️ Нужны правки',
+  // UGC-видео файлом (src/ugcvideo.js): блогер присылает видео в этот бот
+  resultResendVideo: '🎬 Прислать видео ещё раз',
+  resultVideoCaption: (a) => `🎬 «${esc(a.title)}» · 👤 ${esc(a.blogger_name)}`,
+  ugcSendVideo: '🎬 Отправить видео',
+  ugcSendAnother: '🎬 Отправить другое видео',
+  ugcVideoPrompt: (a) =>
+    `🎬 Пришлите готовое видео для <b>«${esc(a.title)}»</b> в этот чат.\n\nЧтобы качество не упало, лучше отправить <b>файлом</b> (📎 → Файл). Комментарий можно написать в подписи к видео.`,
+  ugcVideoSent: (a) =>
+    `✅ <b>Видео отправлено бизнесу</b>\nОбъявление: «${esc(a.title)}» · 🏪 ${esc(a.company)}\n\nБизнес проверит и подтвердит «Выполнено» или попросит правки. Если хотите отправить другой вариант, нажмите кнопку ниже.`,
+  ugcChoose: 'Для какого объявления это видео? Выберите:',
+  ugcNoOpen: 'Сейчас у вас нет UGC-отклика, который ждёт видео. Видео отправляется только по UGC-объявлению, где бизнес принял ваш отклик.',
+  ugcNotVideo: 'Это не видео. Для UGC-объявления пришлите видео (MP4 или MOV) в этот чат.',
+  ugcVideoGone: 'По этому отклику видео отправить нельзя: результат уже подтверждён или отклик не найден.',
+  ugcVideoResent: 'Видео отправлено.',
+  ugcVideoFail: 'Не удалось отправить видео. Попробуйте чуть позже.',
   resultConfirmedLineUgc: '✅ <b>Вы подтвердили.</b> Видео ваше, соблюдайте срок использования.',
   resultConfirmedShort: 'Подтверждено. Спасибо!',
   resultDisputedShort: 'Блогер и команда Miqyos уведомлены.',
@@ -1003,7 +1035,9 @@ const ru = {
       `Объявление: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
       ...(a.dispute_note ? [`💬 ${esc(a.dispute_note)}`] : []),
       '',
-      'Свяжитесь с бизнесом и проверьте согласованный формат. После исправления отправьте ссылку на пост снова в разделе «Мои отклики». Если есть вопросы, напишите в этот бот.'
+      a.content_mode === 'ugc'
+        ? 'Свяжитесь с бизнесом и уточните, что нужно исправить. После исправления пришлите видео в этот бот ещё раз.'
+        : 'Свяжитесь с бизнесом и проверьте согласованный формат. После исправления отправьте ссылку на пост снова в разделе «Мои отклики». Если есть вопросы, напишите в этот бот.'
     ].join('\n'),
   caseNew: (a, link) =>
     [

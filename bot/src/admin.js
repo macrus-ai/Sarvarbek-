@@ -362,7 +362,7 @@ async function listApplications(db, url, { bloggerId = null, campaignId = null }
     .prepare(
       `SELECT a.id, a.status, a.message, a.created_at, a.campaign_id, a.blogger_id,
          a.complaint_reason, a.complaint_note, a.complaint_at,
-         a.result_status, a.post_url, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
+         a.result_status, a.post_url, a.result_file_id, a.result_views, a.result_note, a.dispute_note, a.review, a.rating,
          c.title, c.business_id, b.company,
          g.name AS blogger_name, g.platform, g.profile, g.followers
        FROM applications a
