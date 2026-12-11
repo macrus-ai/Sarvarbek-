@@ -4,6 +4,8 @@
 //   2. E'lon muddati o'tdi, natija yo'q — blogerga
 //   3. Natija 3 kun tekshirilmadi       — biznesga, "Bajarildi" / "Muammo bor" tugmalari bilan
 //   4. Ro'yxatdan o'tish 1 kun chala    — foydalanuvchiga, "Davom ettirish" tugmasi bilan
+//   5. 1-eslatmadan 3 kun o'tib ham chala — yana bir marta, to'xtagan savolga mos maslahat bilan
+//      (navbatda oxirgi: boshqa eslatmalardan qolgan joyni oladi)
 //
 // Faqat Toshkent vaqti bilan 09:00–21:00 da. MAX_AGE dan eski holatlarga yuborilmaydi (birinchi joylashda
 // eski yozuvlar bo'yicha ommaviy xabar ketmasin). Bitta ishga tushishda SEND_LIMIT tadan ko'p emas
@@ -21,6 +23,8 @@ export const PENDING_AFTER = 2 * DAY;
 export const REVIEW_AFTER = 3 * DAY;
 export const REG_AFTER = DAY;
 export const MAX_AGE = 14 * DAY;
+export const REG2_AFTER = 3 * DAY;
+export const REG2_MAX_AGE = 60 * DAY;
 const SEND_LIMIT = 5;
 
 // Toshkent: UTC+5 (yozgi vaqt yo'q)
@@ -164,13 +168,37 @@ async function regJobs(ctx, ts, botId, limit) {
   }));
 }
 
-const KINDS = { pending: pendingJobs, post: postJobs, review: reviewJobs, reg: regJobs };
+// Ro'yxat chala, 1-eslatmadan keyin ham davom etmadi: ikkinchi va oxirgi eslatma.
+// Vaqt 1-eslatmadan hisoblanadi (u 14 kunlik oynada ketgan); oxirgi 3 kunda botga yozganlarga yuborilmaydi.
+async function reg2Jobs(ctx, ts, botId, limit) {
+  const rows = await all(
+    ctx.db,
+    `SELECT tg_id, lang, reg_step, platform FROM users
+      WHERE reg_step IS NOT NULL AND reg_step <> 'done' AND reg_reminded2_at IS NULL
+        AND reg_reminded_at <= ?1 AND reg_reminded_at > ?2 AND updated_at <= ?1
+        AND bot_id = ?3 AND tg_id < ${MANAGED_BASE}
+        AND COALESCE(moderation, '') <> 'rejected'
+      ORDER BY reg_reminded_at LIMIT ?4`,
+    ts - REG2_AFTER, ts - REG2_MAX_AGE, botId, limit
+  );
+  return rows.map((r) => ({
+    ...marker(ctx, ts, 'users', 'reg_reminded2_at', 'tg_id', r.tg_id),
+    send: () => {
+      const T = tr(r.lang);
+      return ctx.tg.send(r.tg_id, T.remindReg2(r.reg_step, r.platform), {
+        reply_markup: { inline_keyboard: [[{ text: T.resumeReg, callback_data: 'reg:resume' }]] }
+      });
+    }
+  }));
+}
 
-// Bitta ishga tushish. Qaytaradi: { pending, post, review, reg, skipped } yoki null (hech narsa yuborilmadi).
+const KINDS = { pending: pendingJobs, post: postJobs, review: reviewJobs, reg: regJobs, reg2: reg2Jobs };
+
+// Bitta ishga tushish. Qaytaradi: { pending, post, review, reg, reg2, skipped } yoki null (hech narsa yuborilmadi).
 export async function runReminders(ctx, { ts = now(), limit = SEND_LIMIT } = {}) {
   if (!reminderHours(ts)) return null;
   const botId = botIdOf(ctx.env.BOT_TOKEN);
-  const result = { pending: 0, post: 0, review: 0, reg: 0, skipped: 0 };
+  const result = { pending: 0, post: 0, review: 0, reg: 0, reg2: 0, skipped: 0 };
   let left = limit;
 
   for (const [kind, jobs] of Object.entries(KINDS)) {

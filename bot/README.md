@@ -209,8 +209,9 @@ Bot har daqiqada tekshiradi (`src/reminders.js`). Har eslatma bir marta, faqat T
 | Natija yuborilmagan | e’londagi muddat o‘tgach | Blogerga |
 | Natija tekshirilmagan | 3 kundan keyin | Biznesga, «Bajarildi» / «Muammo bor» tugmalari bilan |
 | Ro‘yxatdan o‘tish chala | 1 kundan keyin | Foydalanuvchiga, «Davom ettirish» tugmasi bilan |
+| Ro‘yxat hali ham chala (2-eslatma) | 1-eslatmadan 3 kun keyin, oxirgi 3 kunda botga yozmagan bo‘lsa | Foydalanuvchiga: to‘xtagan savolga mos maslahat (profil havolasi, skrinshotni o‘tkazib yuborish, telefon tugmasi) va «Davom ettirish» |
 
-14 kundan eski holatlarga yuborilmaydi. Jamoa kiritgan biznes o‘rniga xabar jamoaga boradi.
+14 kundan eski holatlarga yuborilmaydi (2-eslatma: 1-eslatmadan 60 kundan eski bo‘lsa). 2-eslatma navbatda oxirgi: bitta ishga tushishdagi 5 ta xabar chegarasidan avval boshqa eslatmalar oladi. Jamoa kiritgan biznes o‘rniga xabar jamoaga boradi.
 
 ## Texnik tuzilish
 
