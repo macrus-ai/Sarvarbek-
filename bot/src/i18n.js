@@ -482,6 +482,7 @@ const uz = {
         : '🛡 Bloger reklamani joylagach, post havolasi shu botga keladi: tekshirib, «Bajarildi» deb tasdiqlaysiz.'
     ].join('\n'),
   statusRejected: '❌ <b>Rad etildi.</b>',
+  campaignFilled: (title) => `🏁 <b>${esc(title)}</b>\nBarcha o‘rinlar to‘ldi, e’lon yopildi.`,
   decidedAccepted: 'Qabul qilindi',
   decidedRejected: 'Rad etildi',
   toBloggerAccepted: (a) =>
@@ -957,6 +958,7 @@ const ru = {
       '🛡 Когда блогер опубликует рекламу, ссылка на пост придёт в этот бот: проверьте и подтвердите «Выполнено».'
     ].join('\n'),
   statusRejected: '❌ <b>Отклонено.</b>',
+  campaignFilled: (title) => `🏁 <b>${esc(title)}</b>\nВсе места заняты, объявление закрыто.`,
   decidedAccepted: 'Принято',
   decidedRejected: 'Отклонено',
   toBloggerAccepted: (a) =>

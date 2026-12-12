@@ -760,6 +760,19 @@ export async function updateCampaignByAdmin(db, id, c) {
   return res.meta.changes;
 }
 
+// Barcha o'rinlar qabul qilingan bo'lsa, e'lonni yopadi. 1 qaytsa — aynan shu chaqiruv yopdi.
+export async function closeCampaignIfFull(db, id) {
+  const res = await db
+    .prepare(
+      `UPDATE campaigns SET status = 'closed', updated_at = ?1
+       WHERE id = ?2 AND status = 'active'
+         AND (SELECT COUNT(*) FROM applications a WHERE a.campaign_id = campaigns.id AND a.status = 'accepted') >= slots`
+    )
+    .bind(now(), id)
+    .run();
+  return res.meta.changes;
+}
+
 export async function closeCampaignByAdmin(db, id) {
   const res = await db
     .prepare("UPDATE campaigns SET status = 'closed', updated_at = ?1 WHERE id = ?2 AND status = 'active'")

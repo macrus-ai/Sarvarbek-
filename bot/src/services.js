@@ -2,7 +2,7 @@
 
 import { ALL_REGIONS, findFollowers, findReach, findReelsReach, isUgc, splitRegions } from './constants.js';
 import {
-  addModCards, closeBusinessCampaigns, closeCampaignByAdmin, decideApplication, enqueueAdBroadcast, getApplicationFull, getCampaign,
+  addModCards, closeBusinessCampaigns, closeCampaignByAdmin, closeCampaignIfFull, decideApplication, enqueueAdBroadcast, getApplicationFull, getCampaign,
   getSetting, getUser, insertApplication, listModCards, openAdsForBlogger, removeModCards, setApplicationNotify, setCampaignModeration, setModeration
 } from './db.js';
 import { followersLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.js';
@@ -215,6 +215,9 @@ export async function decide(ctx, business, appId, decision) {
   if (!a || a.business_id !== business.tg_id) throw new AppError('not_found', 404);
   if (!changes) throw new AppError(a.status !== 'pending' ? 'already_decided' : 'campaign_full', 409);
 
+  // Oxirgi o'rin to'lgan bo'lsa, e'lon o'zi yopiladi
+  const filled = decision === 'accepted' && (await closeCampaignIfFull(ctx.db, a.campaign_id));
+
   // Biznesdagi xabardan tugmalarni olib, natijani yozib qo'yamiz
   const managed = isManagedId(a.business_id);
   const TB = tr(managed ? 'uz' : a.business_lang);
@@ -240,6 +243,16 @@ export async function decide(ctx, business, appId, decision) {
     });
   } catch (e) {
     console.warn('notify blogger failed:', e.message);
+  }
+
+  // Jamoa kiritgan biznesda Telegram yo'q: xabar so'rov kartasi turgan chatga boradi
+  const filledChat = filled && (managed ? a.notify_chat_id : a.business_id);
+  if (filledChat) {
+    try {
+      await ctx.tg.send(filledChat, TB.campaignFilled(a.title));
+    } catch (e) {
+      console.warn('notify business failed:', e.message);
+    }
   }
 
   return { id: a.id, status: a.status };
