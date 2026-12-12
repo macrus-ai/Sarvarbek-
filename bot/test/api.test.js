@@ -196,7 +196,9 @@ test('o‘rinlar to‘lsa yangi so‘rov va qabul to‘xtaydi', async () => {
   assert.equal(full.data.error, 'campaign_full');
 
   const late = await api(env, blogger3, `/api/campaigns/${id}/apply`, { method: 'POST', body: {} });
-  assert.equal(late.data.error, 'campaign_full');
+  assert.equal(late.data.error, 'campaign_closed');
+  // Oxirgi o'rin to'lishi bilan e'lon yopiladi va biznes xabar oladi
+  assert.equal((await api(env, business, `/api/campaigns/${id}`)).data.campaign.status, 'closed');
 
   // Rad etish baribir mumkin
   const reject = await api(env, business, `/api/applications/${a2.data.application.id}/decision`, { method: 'POST', body: { decision: 'reject' } });
