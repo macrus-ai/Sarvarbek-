@@ -815,7 +815,10 @@
           ${field('dealType', 'E’lon turi', `<select class="control" name="dealType"><option value="barter" ${c.dealType === 'money' ? '' : 'selected'}>🤝 Barter (mahsulot yoki xizmat evaziga)</option><option value="money" ${c.dealType === 'money' ? 'selected' : ''}>💵 Pul (blogerga to‘lanadi)</option></select>`)}
           ${businessId ? field('contentMode', 'Kontent turi', `<select class="control" name="contentMode"><option value="post">Post: bloger o‘z sahifasida chiqaradi</option><option value="ugc">🎬 UGC video: bloger videoni biznesga topshiradi</option></select>`, 'Yaratilgandan keyin o‘zgartirib bo‘lmaydi. UGC’da obunachi va ko‘rish talabi yo‘q') : ''}
           ${businessId || c.contentMode === 'ugc' ? `<div class="two">${field('usageMonths', 'UGC: ishlatish muddati', `<select class="control" name="usageMonths">${[1, 3, 6, 12].map((n) => `<option value="${n}" ${Number(c.usageMonths || 3) === n ? 'selected' : ''}>${n} oy</option>`).join('')}</select>`, 'Faqat UGC video uchun')}
-            ${field('adsAllowed', 'UGC: pullik reklamada ishlatish', `<select class="control" name="adsAllowed"><option value="" ${c.adsAllowed ? '' : 'selected'}>Yo‘q</option><option value="1" ${c.adsAllowed ? 'selected' : ''}>Ha</option></select>`)}</div>` : ''}
+            ${field('adsAllowed', 'UGC: pullik reklamada ishlatish', `<select class="control" name="adsAllowed"><option value="" ${c.adsAllowed ? '' : 'selected'}>Yo‘q</option><option value="1" ${c.adsAllowed ? 'selected' : ''}>Ha</option></select>`)}</div>
+            <div class="two">${field('specFace', 'UGC: blogerning yuzi', `<select class="control" name="specFace">${[['any', 'Farqi yo‘q'], ['yes', 'Ko‘rinadi'], ['no', 'Ko‘rinmaydi']].map(([v, t]) => `<option value="${v}" ${(c.videoSpec?.face || 'any') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
+            ${field('specLang', 'UGC: video tili', `<select class="control" name="specLang">${[['any', 'Farqi yo‘q'], ['uz', 'O‘zbek'], ['ru', 'Rus']].map(([v, t]) => `<option value="${v}" ${(c.videoSpec?.lang || 'any') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}</div>
+            ${field('specSubtitles', 'UGC: subtitr', `<select class="control" name="specSubtitles"><option value="" ${c.videoSpec?.subtitles ? '' : 'selected'}>Shart emas</option><option value="1" ${c.videoSpec?.subtitles ? 'selected' : ''}>Kerak</option></select>`)}` : ''}
           ${field('title', 'Nomi', input('title', c.title, `maxlength="${L.titleMax}" required`))}
           ${field('category', 'Toifa', `<select class="control" name="category">${known ? '' : `<option value="${esc(c.raw.category)}" selected>${esc(c.category)}</option>`}${sectors}</select>`)}
           <div class="two">
@@ -925,6 +928,8 @@
       contentMode: fd.get('contentMode') || undefined,
       usageMonths: fd.get('usageMonths') ? Number(fd.get('usageMonths')) : undefined,
       adsAllowed: fd.get('adsAllowed') === '1',
+      // Maydonlar formada bo'lsagina yuboriladi; qolgan talablar server tomonda joriy qiymatida qoladi
+      videoSpec: fd.get('specFace') ? { face: fd.get('specFace'), lang: fd.get('specLang'), subtitles: fd.get('specSubtitles') === '1' } : undefined,
       value: num('value'),
       platforms: fd.getAll('platforms'),
       format: String(fd.get('format') || '').trim(),
