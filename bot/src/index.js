@@ -28,6 +28,7 @@ import { handlePublic } from './results.js';
 import { runReminders } from './reminders.js';
 import { runReviews } from './review.js';
 import { noticeRules } from './rules.js';
+import { runAutoClose } from './services.js';
 import { createTelegram, webhookSecret } from './telegram.js';
 import { json } from './util.js';
 
@@ -125,6 +126,13 @@ export default {
       if (r) console.log('blogger review:', JSON.stringify(r));
     } catch (e) {
       console.error('blogger review failed:', e);
+    }
+    // Yopilgan e'lonlarda javobsiz qolgan so'rovlar: daqiqada bitta blogerga (services.js)
+    try {
+      const r = broadcasting ? null : await runAutoClose(ctx);
+      if (r) console.log('unanswered closed:', JSON.stringify(r));
+    } catch (e) {
+      console.error('closing unanswered failed:', e);
     }
     // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice / tariff_notice / tariff_reminder_notice / closed_ads_notice / blogger_wait_notice = 'go' bo'lsa)
     for (const role of ['business', 'blogger', 'notShop', 'tariff', 'tariffReminder', 'closedAds', 'bloggerWait']) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import worker from '../src/index.js';
 import {
-  ORIGIN, api, createCampaign, createEnv, fakeTelegram, registerBlogger, registerBusiness, say, sendUpdate, tgUser
+  ORIGIN, api, createCampaign, createEnv, fakeTelegram, registerBlogger, registerBusiness, runCron, say, sendUpdate, tgUser
 } from './helpers.js';
 
 // createEnv() da ADMIN_IDS = '999'
@@ -349,4 +349,37 @@ test('javobsiz so‘rovlarni yopish: blogerga bitta xabar, takrorida xabar borma
   assert.deepEqual(again.data, { closed: 0, notified: false });
   assert.equal(tg.sent(blogger.id).length, before + 1);
   assert.equal((await panel(cookie, '/api/admin/applications?status=rejected')).data.total, 2);
+});
+
+test('cron: yopilgan e’londagi javobsiz so‘rov 3 kundan keyin yopiladi, blogerga bitta xabar boradi', async () => {
+  const business = tgUser(1910);
+  await registerBusiness(env, business);
+  const blogger = tgUser(1911);
+  await registerBlogger(env, blogger);
+  const id = (await createCampaign(env, business, { title: 'Eski e’lon', minFollowers: 0 })).data.campaign.id;
+  await api(env, blogger, `/api/campaigns/${id}/apply`, { method: 'POST', body: {} });
+  const status = async () => (await env.DB.prepare('SELECT status FROM applications WHERE campaign_id = ?1').bind(id).first()).status;
+  await env.DB.prepare("UPDATE campaigns SET status = 'closed' WHERE id = ?1").bind(id).run();
+  await runCron(env);
+  assert.equal(await status(), 'pending');
+  await env.DB.prepare('UPDATE campaigns SET updated_at = 1 WHERE id = ?1').bind(id).run();
+  await runCron(env);
+  await runCron(env);
+  assert.equal(await status(), 'rejected');
+  assert.equal(tg.sent(blogger.id).filter((m) => m.body.text?.includes('javob bo‘lmadi')).length, 1);
+});
+
+test('cron: o‘rni to‘lib ochiq qolgan e’lon yopiladi va javobsiz so‘rovi darrov yopiladi', async () => {
+  const business = tgUser(1920);
+  await registerBusiness(env, business);
+  const first = tgUser(1921);
+  const second = tgUser(1922);
+  await registerBlogger(env, first);
+  await registerBlogger(env, second);
+  const id = (await createCampaign(env, business, { minFollowers: 0, slots: 1 })).data.campaign.id;
+  for (const user of [first, second]) await api(env, user, `/api/campaigns/${id}/apply`, { method: 'POST', body: {} });
+  await env.DB.prepare("UPDATE applications SET status = 'accepted' WHERE blogger_id = ?1").bind(first.id).run();
+  await runCron(env);
+  assert.equal((await env.DB.prepare('SELECT status FROM campaigns WHERE id = ?1').bind(id).first()).status, 'closed');
+  assert.equal((await env.DB.prepare('SELECT status FROM applications WHERE blogger_id = ?1').bind(second.id).first()).status, 'rejected');
 });
