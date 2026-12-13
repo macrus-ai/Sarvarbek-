@@ -178,6 +178,7 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 
 - Hozirgi bizneslarga shu mavzuda bir martalik xabar: `rules.js` (`NOT_SHOP_MESSAGE`), `settings.not_shop_notice`; migratsiya `0018_not_shop_notice.sql` uni `go` qiladi, cron daqiqasiga 10 tadan yuboradi.
 - Tarif haqida bir martalik xabar: `rules.js` (`TARIFF_MESSAGE`), `settings.tariff_notice`; migratsiya `0019_tariff_notice.sql`. Faqat bepul sinovi 16.12.2026 gacha tugaydigan, tasdiqlangan bizneslarga boradi.
+- Sinov tugashidan oldingi eslatma: `TARIFF_REMINDER_MESSAGE`, `settings.tariff_reminder_notice`; migratsiya `0026_tariff_reminder.sql`. O‘sha auditoriya, to‘laganlarga bormaydi.
 
 ### Biznes ta’rifi (bepul sinov va pullik ta’rif)
 
