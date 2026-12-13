@@ -513,7 +513,9 @@ const uz = {
       'Quyidagi reklama e’lonlariga yuborgan so‘rovlaringizga e’lon beruvchilardan javob bo‘lmadi. Javobsiz kutib qolmasligingiz uchun ularni yopdik:',
       ...titles.map((t) => `• «${esc(t)}»`),
       '',
-      'Bu sizga yoki sahifangizga berilgan baho emas. Yangi e’lonlarni ilovada ko‘rishingiz va so‘rov yuborishingiz mumkin.',
+      'Bu sizga yoki sahifangizga berilgan baho emas.',
+      '',
+      '🤝 Biz biznes egalari bilan gaplashyapmiz, tez orada e’lonlar ko‘payadi. Iltimos, biroz kuting.',
       '',
       'Sabringiz uchun rahmat! 💙',
       'Miqyos jamoasi'
@@ -1001,7 +1003,9 @@ const ru = {
       'Рекламодатели не ответили на ваши отклики по этим объявлениям. Чтобы вы не ждали напрасно, мы их закрыли:',
       ...titles.map((t) => `• «${esc(t)}»`),
       '',
-      'Это не оценка вас или вашей страницы. Новые объявления можно посмотреть в приложении и откликнуться на них.',
+      'Это не оценка вас или вашей страницы.',
+      '',
+      '🤝 Мы ведём переговоры с владельцами бизнеса, и скоро объявлений станет больше. Пожалуйста, немного подождите.',
       '',
       'Спасибо за терпение! 💙',
       'Команда Miqyos'
