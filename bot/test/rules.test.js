@@ -1,7 +1,7 @@
 // Bizneslarga qoidalar haqida bir martalik xabar (src/rules.js)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { BLOGGER_RULES, BLOGGER_WAIT_MESSAGE, BUSINESS_RULES, CLOSED_ADS_MESSAGE, NOT_SHOP_MESSAGE, TARIFF_MESSAGE } from '../src/rules.js';
+import { BLOGGER_RULES, BLOGGER_WAIT_MESSAGE, BUSINESS_RULES, CLOSED_ADS_MESSAGE, NOT_SHOP_MESSAGE, TARIFF_MESSAGE, TARIFF_REMINDER_MESSAGE } from '../src/rules.js';
 import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
 
 let tg;
@@ -212,6 +212,17 @@ test('tarif xabari faqat sinovi 16-dekabrgacha tugaydigan bizneslarga, o‘z til
   assert.equal(got(802)[0].body.text, TARIFF_MESSAGE.ru);
   for (const id of [803, 804, 805, 806, 807]) assert.equal(got(id).length, 0, String(id));
   assert.equal(await setting('tariff_notice'), 'done');
+
+  // Eslatma: shu auditoriyaga bir marta
+  tg.clear();
+  await putSetting('tariff_reminder_notice', 'go');
+  await runCron(env);
+  await runCron(env);
+  const reminded = (id) => tg.sent(id).filter((c) => Object.values(TARIFF_REMINDER_MESSAGE).includes(c.body.text));
+  assert.equal(reminded(801).length, 1);
+  assert.equal(reminded(802)[0].body.text, TARIFF_REMINDER_MESSAGE.ru);
+  for (const id of [803, 804, 805, 806, 807]) assert.equal(reminded(id).length, 0, String(id));
+  assert.equal(await setting('tariff_reminder_notice'), 'done');
 });
 
 test('“e’lonlar yopildi” xabari faqat e’loni yopilgan biznesga va bir marta boradi', async () => {

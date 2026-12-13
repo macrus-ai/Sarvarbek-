@@ -269,6 +269,28 @@ export const TARIFF_MESSAGE = {
   ].join('\n')
 };
 
+// Sinov tugashidan oldingi eslatma (tarif xabaridan keyin). Yuborish: settings.tariff_reminder_notice = 'go'.
+export const TARIFF_REMINDER_NOTICE = 'tariff_reminder_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+
+export const TARIFF_REMINDER_MESSAGE = {
+  uz: [
+    'Assalomu alaykum! Eslatib qo‘yamiz: <b>bepul sinovingiz 16-dekabrda tugaydi.</b> E’lonlaringiz to‘xtab qolmasligi uchun ta’rifni 15-dekabrgacha ulab oling. Aksiya narxi (oyiga 99 000 so‘m) faqat 15-dekabrgacha.',
+    '',
+    '🛡 Kafolat ham bor: e’loningizga 7 kun ichida kamida 5 ta bloger so‘rov yubormasa, ta’rifni 1 oyga bepul uzaytiramiz (e’lon Toshkent shahri yoki butun O‘zbekiston uchun, obunachi talabi 5 000 gacha, ko‘rish talabisiz, bir marta).',
+    '',
+    'Ulash uchun “Tarif” deb yozing: @Miqyos_menejer',
+    'Telefon: +998 93 000 84 99'
+  ].join('\n'),
+  ru: [
+    'Здравствуйте! Напоминаем: <b>ваш бесплатный пробный период заканчивается 16 декабря.</b> Чтобы объявления не остановились, подключите тариф до 15 декабря. Акционная цена (99 000 сум в месяц) действует только до 15 декабря.',
+    '',
+    '🛡 Есть и гарантия: если за 7 дней на ваше объявление откликнется меньше 5 блогеров, мы бесплатно продлим тариф на 1 месяц (объявление для города Ташкент или всего Узбекистана, требование по подписчикам до 5 000, без требования по просмотрам, один раз).',
+    '',
+    'Чтобы подключить, напишите «Тариф»: @Miqyos_menejer',
+    'Телефон: +998 93 000 84 99'
+  ].join('\n')
+};
+
 // E'lonlari 2026-12-08 da yopilgan bizneslarga bir martalik xabar. Yuborish: settings.closed_ads_notice = 'go'.
 // Miqyos'ning o'z hisobi (9161445380) kirmaydi.
 export const CLOSED_ADS_NOTICE = 'closed_ads_notice'; // qiymatlari RULES_NOTICE bilan bir xil
@@ -329,6 +351,14 @@ export const BLOGGER_WAIT_MESSAGE = {
 };
 
 const AUDIENCES = {
+  tariffReminder: {
+    key: TARIFF_REMINDER_NOTICE,
+    role: 'business',
+    texts: TARIFF_REMINDER_MESSAGE,
+    where: () => `AND tg_id <> ${OWN_BUSINESS_ID}
+      AND moderation = 'approved' AND access_plan = 'trial' AND access_until > ${now()}
+      AND access_until < ${dayStart(TARIFF_LAST_DAY) + 86400}`
+  },
   bloggerWait: {
     key: BLOGGER_WAIT_NOTICE,
     role: 'blogger',
