@@ -623,7 +623,8 @@
         </tr>`
       )
       .join('');
-    return `<div class="head"><div><h1>So‘rovlar</h1><p>Blogerlarning e’lonlarga yuborgan so‘rovlari</p></div></div>
+    return `<div class="head"><div><h1>So‘rovlar</h1><p>Blogerlarning e’lonlarga yuborgan so‘rovlari</p></div>
+      <button type="button" class="btn btn-danger" data-act="close-unanswered">Javobsizlarni yopish</button></div>
       <form class="filters" data-form="requests">
         <select class="control" name="status" aria-label="Holat">${options([['', 'Barcha so‘rovlar'], ['team', 'Jamoa javobini kutmoqda'], ['pending', 'Kutilmoqda'], ['accepted', 'Qabul qilingan'], ['rejected', 'Rad etilgan'], ['complaint', 'Shikoyatlar']], f.status)}</select>
         <button class="btn btn-primary" type="submit">Ko‘rsatish</button>
@@ -1326,6 +1327,48 @@
     }
   }
 
+  // Hamma javobsiz so'rovni yopadi: ro'yxat avval to'liq yig'iladi, keyin bloger boshiga bitta so'rov yuboriladi
+  async function closeUnanswered(button) {
+    if (state.busy) return;
+    state.busy = true;
+    button.disabled = true;
+    try {
+      const byBlogger = new Map();
+      let total = 0;
+      for (let page = 1; ; page++) {
+        const data = await api(`/api/admin/applications?status=pending&page=${page}`);
+        for (const a of data.applications) {
+          if (a.managed) continue;
+          if (!byBlogger.has(a.blogger.id)) byBlogger.set(a.blogger.id, new Set());
+          byBlogger.get(a.blogger.id).add(a.id);
+        }
+        if (data.applications.length < data.pageSize) break;
+      }
+      for (const ids of byBlogger.values()) total += ids.size;
+      if (!total) return toast('Javobsiz so‘rov yo‘q');
+      if (!window.confirm(`${total} ta javobsiz so‘rov yopilsinmi? ${byBlogger.size} ta blogerga bittadan xabar boradi. Buni qaytarib bo‘lmaydi.`)) return;
+      let closed = 0;
+      let unsent = 0;
+      let done = 0;
+      for (const [bloggerId, set] of byBlogger) {
+        const ids = [...set];
+        for (let i = 0; i < ids.length; i += 50) {
+          const res = await api('/api/admin/applications/close-unanswered', { method: 'POST', body: { bloggerId, ids: ids.slice(i, i + 50) } });
+          closed += res.closed;
+          if (res.closed && !res.notified) unsent++;
+        }
+        toast(`Yopilmoqda: ${++done} / ${byBlogger.size}`);
+      }
+      await render();
+      toast(`${closed} ta so‘rov yopildi${unsent ? `, ${unsent} ta blogerga xabar bormadi` : ''}`);
+    } catch (e) {
+      if (!e.silent) toast(errorText(e));
+    } finally {
+      state.busy = false;
+      button.disabled = false;
+    }
+  }
+
   const MOD_TEXT = {
     approve: ['', 'Tasdiqlandi. Foydalanuvchiga botda xabar bordi.'],
     reject: ['Profil rad etilsinmi? Foydalanuvchiga xabar boradi.', 'Rad etildi'],
@@ -1409,6 +1452,9 @@
         act(el, () => api(`/api/admin/applications/${id}/decision`, { method: 'POST', body: { decision: el.dataset.decision } }), accept ? 'Qabul qilindi. Biznesga bloger kontaktini bering.' : 'Rad etildi');
         break;
       }
+      case 'close-unanswered':
+        closeUnanswered(el);
+        break;
       case 'app-result':
         openResult(id);
         break;
