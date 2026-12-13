@@ -9,7 +9,7 @@ import { followersLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.
 import { ensureAccess } from './access.js';
 import { approvalRules } from './rules.js';
 import { TelegramError } from './telegram.js';
-import { adminIds, botIdOf, isAdmin, isApproved, isManagedId, isRegistered, profileUrl } from './util.js';
+import { adminIds, botIdOf, isAdmin, isApproved, isManagedId, isRegistered, profileUrl, MANAGED_BASE, now } from './util.js';
 
 export class AppError extends Error {
   constructor(code, status = 400, extra = {}) {
@@ -581,4 +581,62 @@ export async function moderateCampaign(ctx, moderatorId, campaignId, action) {
     console.warn('notify business about ad failed:', e.message);
   }
   return { campaign: { ...c, moderation: status } };
+}
+
+// Faqat shu blogerning hali javobsiz so'rovlari yopiladi: takror chaqirilsa, xabar ikkinchi marta bormaydi.
+// Jamoa boshqaradigan bizneslarning so'rovlariga jamoa o'zi javob beradi, ular bu yerda yopilmaydi.
+export async function closeUnanswered(ctx, bloggerId, ids) {
+  const marks = ids.map((_, i) => `?${i + 4}`).join(', ');
+  const { results } = await ctx.db
+    .prepare(
+      `UPDATE applications SET status = 'rejected', updated_at = ?1
+       WHERE blogger_id = ?2 AND status = 'pending'
+         AND campaign_id IN (SELECT id FROM campaigns WHERE business_id < ?3)
+         AND id IN (${marks})
+       RETURNING campaign_id`
+    )
+    .bind(now(), bloggerId, MANAGED_BASE, ...ids)
+    .all();
+  if (!results.length) return { closed: 0, notified: false };
+  const blogger = await getUser(ctx.db, bloggerId);
+  const campaignIds = results.map((r) => r.campaign_id);
+  const { results: campaigns } = await ctx.db
+    .prepare(`SELECT title FROM campaigns WHERE id IN (${campaignIds.map((_, i) => `?${i + 1}`).join(', ')}) ORDER BY id`)
+    .bind(...campaignIds)
+    .all();
+  const T = tr(blogger?.lang);
+  try {
+    await ctx.tg.send(bloggerId, T.unansweredClosed(blogger?.name, campaigns.map((c) => c.title)), {
+      reply_markup: { inline_keyboard: [[{ text: T.openApp, web_app: { url: appUrl(ctx) } }]] }
+    });
+  } catch (e) {
+    console.warn('notify blogger failed:', e.message);
+    return { closed: results.length, notified: false };
+  }
+  return { closed: results.length, notified: true };
+}
+
+// Cron: yopilgan e'londa javobsiz qolgan so'rovlar. O'rni to'lgan e'londa darrov, boshqa sababda yopilganida
+// UNANSWERED_GRACE dan keyin yopiladi (biznes shu orada yuborilgan so'rovlardan tanlab ulgurishi uchun).
+// Bitta ishga tushishda bitta bloger: Cloudflare'ning 50 ta so'rov chegarasi.
+export const UNANSWERED_GRACE = 3 * 24 * 3600;
+const CAMPAIGN_FULL = "(SELECT COUNT(*) FROM applications x WHERE x.campaign_id = c.id AND x.status = 'accepted') >= c.slots";
+
+export async function runAutoClose(ctx, { ts = now() } = {}) {
+  // O'rni to'lgan, lekin ochiq qolib ketgan e'lon yopiladi
+  await ctx.db
+    .prepare(`UPDATE campaigns AS c SET status = 'closed', updated_at = ?1 WHERE c.status = 'active' AND ${CAMPAIGN_FULL}`)
+    .bind(ts)
+    .run();
+  const { results } = await ctx.db
+    .prepare(
+      `SELECT a.id, a.blogger_id FROM applications a JOIN campaigns c ON c.id = a.campaign_id
+       WHERE a.status = 'pending' AND c.status = 'closed' AND c.business_id < ?1 AND (c.updated_at <= ?2 OR ${CAMPAIGN_FULL})
+       ORDER BY a.blogger_id, a.id LIMIT 50`
+    )
+    .bind(MANAGED_BASE, ts - UNANSWERED_GRACE)
+    .all();
+  if (!results.length) return null;
+  const bloggerId = results[0].blogger_id;
+  return closeUnanswered(ctx, bloggerId, results.filter((r) => r.blogger_id === bloggerId).map((r) => r.id));
 }
