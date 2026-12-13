@@ -327,3 +327,26 @@ test('panel: UGC e’lonni tahrirlash video talablarini o‘chirib yubormaydi', 
   assert.equal(res.data.campaign.videoSpec.face, 'no');
   assert.equal(res.data.campaign.videoSpec.revisions, 2);
 });
+
+test('javobsiz so‘rovlarni yopish: blogerga bitta xabar, takrorida xabar bormaydi', async () => {
+  const business = tgUser(1900);
+  await registerBusiness(env, business);
+  const blogger = tgUser(1901);
+  await registerBlogger(env, blogger);
+  const first = (await createCampaign(env, business, { title: 'Birinchi e’lon', minFollowers: 0 })).data.campaign.id;
+  const second = (await createCampaign(env, business, { title: 'Ikkinchi e’lon', minFollowers: 0 })).data.campaign.id;
+  for (const id of [first, second]) await api(env, blogger, `/api/campaigns/${id}/apply`, { method: 'POST', body: {} });
+  const cookie = await login();
+  const { applications } = (await panel(cookie, '/api/admin/applications?status=pending')).data;
+  assert.equal(applications.length, 2);
+  const body = { bloggerId: blogger.id, ids: applications.map((a) => a.id) };
+  const before = tg.sent(blogger.id).length;
+  const res = await panel(cookie, '/api/admin/applications/close-unanswered', { method: 'POST', body });
+  assert.deepEqual(res.data, { closed: 2, notified: true });
+  assert.equal(tg.sent(blogger.id).length, before + 1);
+  assert.match(lastText(blogger.id), /Birinchi e’lon[\s\S]*Ikkinchi e’lon/);
+  const again = await panel(cookie, '/api/admin/applications/close-unanswered', { method: 'POST', body });
+  assert.deepEqual(again.data, { closed: 0, notified: false });
+  assert.equal(tg.sent(blogger.id).length, before + 1);
+  assert.equal((await panel(cookie, '/api/admin/applications?status=rejected')).data.total, 2);
+});

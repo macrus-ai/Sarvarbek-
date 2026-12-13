@@ -506,6 +506,18 @@ const uz = {
       '',
       '⚠️ Biznes mahsulot bermasa yoki javob bermasa, «So‘rovlarim» bo‘limida «Biznes bilan muammo» tugmasini bosing.'
     ].join('\n'),
+  unansweredClosed: (name, titles) =>
+    [
+      `👋 Assalomu alaykum${name ? `, ${esc(name)}` : ''}!`,
+      '',
+      'Quyidagi reklama e’lonlariga yuborgan so‘rovlaringizga e’lon beruvchilardan javob bo‘lmadi. Javobsiz kutib qolmasligingiz uchun ularni yopdik:',
+      ...titles.map((t) => `• «${esc(t)}»`),
+      '',
+      'Bu sizga yoki sahifangizga berilgan baho emas. Yangi e’lonlarni ilovada ko‘rishingiz va so‘rov yuborishingiz mumkin.',
+      '',
+      'Sabringiz uchun rahmat! 💙',
+      'Miqyos jamoasi'
+    ].join('\n'),
   toBloggerRejected: (a) => `So‘rovingiz rad etildi.\nReklama e’loni: «${esc(a.title)}»\n\nIlovada boshqa reklama e’lonlari ham bor.`,
   // Xavfsiz hamkorlik: natija (src/results.js)
   resultSubmitted: (a, again = false) =>
@@ -981,6 +993,18 @@ const ru = {
         : '🛡 <b>Безопасная сделка:</b> после публикации рекламы отправьте ссылку на пост в разделе «Мои отклики» в приложении. Бизнес подтвердит «Выполнено», и сотрудничество появится в кейсах на сайте Miqyos.',
       '',
       '⚠️ Если бизнес не передаёт товар или не отвечает, нажмите «Проблема с бизнесом» в разделе «Мои отклики».'
+    ].join('\n'),
+  unansweredClosed: (name, titles) =>
+    [
+      `👋 Здравствуйте${name ? `, ${esc(name)}` : ''}!`,
+      '',
+      'Рекламодатели не ответили на ваши отклики по этим объявлениям. Чтобы вы не ждали напрасно, мы их закрыли:',
+      ...titles.map((t) => `• «${esc(t)}»`),
+      '',
+      'Это не оценка вас или вашей страницы. Новые объявления можно посмотреть в приложении и откликнуться на них.',
+      '',
+      'Спасибо за терпение! 💙',
+      'Команда Miqyos'
     ].join('\n'),
   toBloggerRejected: (a) => `Ваш отклик отклонён.\nОбъявление: «${esc(a.title)}»\n\nВ приложении есть и другие объявления.`,
   // Безопасная сделка: результат (src/results.js)

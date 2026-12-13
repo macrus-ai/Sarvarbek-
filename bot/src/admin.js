@@ -16,7 +16,7 @@ import {
   createClaim, createManagedBusiness, decideForManaged, decideResultForManaged, getManaged, updateManagedBusiness
 } from './managed.js';
 import { complaintOut, resultOut, validateReview } from './results.js';
-import { AppError, MOD_CHAT_KEYS, moderate, moderateCampaign, sendAdCard } from './services.js';
+import { AppError, MOD_CHAT_KEYS, appUrl, moderate, moderateCampaign, sendAdCard } from './services.js';
 import { sha256Hex } from './telegram.js';
 import { MANAGED_BASE, formatPhone, isAdmin, isApproved, isManagedId, json, now, profileUrl } from './util.js';
 
@@ -582,6 +582,42 @@ async function settings(ctx) {
   return { groups, bot: await getBotUsername(ctx) };
 }
 
+// Faqat shu blogerning hali javobsiz so'rovlari yopiladi: takror bosilsa, xabar ikkinchi marta bormaydi.
+// Jamoa boshqaradigan bizneslarning so'rovlariga jamoa o'zi javob beradi, ular bu yerda yopilmaydi.
+async function closeUnanswered(ctx, body) {
+  const bloggerId = Number(body.bloggerId);
+  const ids = Array.isArray(body.ids) ? body.ids.map(Number) : [];
+  if (!Number.isSafeInteger(bloggerId) || !ids.length || ids.length > 50 || !ids.every(Number.isSafeInteger)) throw new AppError('invalid', 400);
+  const marks = ids.map((_, i) => `?${i + 4}`).join(', ');
+  const { results } = await ctx.db
+    .prepare(
+      `UPDATE applications SET status = 'rejected', updated_at = ?1
+       WHERE blogger_id = ?2 AND status = 'pending'
+         AND campaign_id IN (SELECT id FROM campaigns WHERE business_id < ?3)
+         AND id IN (${marks})
+       RETURNING campaign_id`
+    )
+    .bind(now(), bloggerId, MANAGED_BASE, ...ids)
+    .all();
+  if (!results.length) return { closed: 0, notified: false };
+  const blogger = await getUser(ctx.db, bloggerId);
+  const campaignIds = results.map((r) => r.campaign_id);
+  const { results: campaigns } = await ctx.db
+    .prepare(`SELECT title FROM campaigns WHERE id IN (${campaignIds.map((_, i) => `?${i + 1}`).join(', ')}) ORDER BY id`)
+    .bind(...campaignIds)
+    .all();
+  const T = tr(blogger?.lang);
+  try {
+    await ctx.tg.send(bloggerId, T.unansweredClosed(blogger?.name, campaigns.map((c) => c.title)), {
+      reply_markup: { inline_keyboard: [[{ text: T.openApp, web_app: { url: appUrl(ctx) } }]] }
+    });
+  } catch (e) {
+    console.warn('notify blogger failed:', e.message);
+    return { closed: results.length, notified: false };
+  }
+  return { closed: results.length, notified: true };
+}
+
 /* ---------- Marshrutlar ---------- */
 
 async function readJson(request) {
@@ -692,6 +728,10 @@ async function route(ctx, admin, method, path, url, request) {
     await setCampaignImage(db, id, current.business_id, image);
     await forgetImage(ctx.origin, id, current.image_key);
     return json({ ok: true });
+  }
+  // Javobsiz qolgan so'rovlarni yopish: bitta blogerning so'rovlari birga yopiladi va unga bitta tushuntirish xabari boradi
+  if (method === 'POST' && path === '/api/admin/applications/close-unanswered') {
+    return json(await closeUnanswered(ctx, await readJson(request)));
   }
   // Jamoa biznes nomidan javob beradi: so'rov va natija
   if (method === 'POST' && (m = path.match(/^\/api\/admin\/applications\/(\d+)\/(decision|result)$/))) {
