@@ -113,6 +113,7 @@ test('eski Instagram blogeri: yangi maydonlar "kiritilmagan", eski "Reels va pos
   await press(env, old, 'rch:500-1000');
   await press(env, old, 'acc:0-5000');
   await press(env, old, 'stats:skip');
+  await press(env, old, 'stats:skip'); // hududlar skrinshoti
   assert.match(lastText(ADMIN), /#Profil_yangilandi/);
   assert.match(lastText(ADMIN), /Qamrov \(30 kun\): 5\s000 gacha/);
   assert.doesNotMatch(lastText(ADMIN), /eski|kiritilmagan/);
@@ -160,6 +161,7 @@ test('ruscha: Instagram savollari va ko‘rsatkichlar nomi', async () => {
   assert.equal(buttons[0].text, 'до 5 000');
   await press(env, user, 'acc:1000000+');
   await press(env, user, 'stats:skip');
+  await press(env, user, 'stats:skip'); // hududlar skrinshoti
   await press(env, user, 'niche:beauty');
   await press(env, user, 'rgn:samarkand');
   await shareContact(env, user, '+998935556677');

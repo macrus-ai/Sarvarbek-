@@ -102,9 +102,15 @@ export function serveImage(request, ctx, match, exec) {
 export function serveStatsImage(request, ctx, match, exec) {
   const [, id, key] = match;
   return serveFile(request, ctx, exec, async () => {
-    const row = await ctx.db.prepare('SELECT stats_file_id, stats_key FROM users WHERE tg_id = ?1').bind(Number(id)).first();
-    if (!row || !row.stats_file_id || row.stats_key !== key) return null;
-    return row.stats_file_id;
+    const row = await ctx.db
+      .prepare('SELECT stats_file_id, stats_key, stats2_file_id, stats2_key FROM users WHERE tg_id = ?1')
+      .bind(Number(id))
+      .first();
+    if (!row) return null;
+    if (row.stats_file_id && row.stats_key === key) return row.stats_file_id;
+    // Ikkinchi skrinshot (Instagram: hududlar bo'yicha obunachilar)
+    if (row.stats2_file_id && row.stats2_key === key) return row.stats2_file_id;
+    return null;
   });
 }
 

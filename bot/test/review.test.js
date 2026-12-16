@@ -41,6 +41,8 @@ beforeEach(() => {
     const url = String(input);
     if (url.startsWith('https://graph.facebook.com/')) return instagram();
     if (!url.startsWith('https://api.anthropic.com/')) return original(input, init);
+    // Skrinshot turini tekshirish (statscheck.js) — bu testlarda ishlamaydi, rasm qabul qilinadi
+    if (String(init.body).includes('skrinshot turini aniqlaysiz')) return new Response('{}', { status: 500 });
     claude.push(JSON.parse(init.body));
     if (typeof answer === 'function') return answer();
     return Response.json({

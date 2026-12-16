@@ -42,10 +42,12 @@ test('statistika: faqat statistika savollari, keyin rasm; holat o‘zgarmaydi', 
   }
   assert.equal((await row(802)).edit_step, 'stats:stats');
   await sendPhoto(env, user, 'new-stats');
+  assert.equal((await row(802)).edit_step, 'stats:stats_geo');
+  await sendPhoto(env, user, 'new-geo');
   const after = await row(802);
   assert.deepEqual(
-    [after.followers, after.stats_file_id, after.edit_step, after.reg_step, after.moderation],
-    ['50000-100000', 'new-stats', null, 'done', 'approved']
+    [after.followers, after.stats_file_id, after.stats2_file_id, after.edit_step, after.reg_step, after.moderation],
+    ['50000-100000', 'new-stats', 'new-geo', null, 'done', 'approved']
   );
 });
 

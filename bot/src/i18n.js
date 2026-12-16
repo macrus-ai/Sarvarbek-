@@ -156,6 +156,9 @@ function profileLines(u, lang) {
   const stats = u.stats_file_id
     ? (ru ? '📊 Скриншот статистики — на фото' : '📊 Statistika skrinshoti — rasmda')
     : (ru ? '📊 Скриншот статистики не отправлен' : '📊 Statistika skrinshoti yuborilmagan');
+  const geo = u.platform !== 'Instagram' ? null : u.stats2_file_id
+    ? (ru ? '📍 Скриншот городов — кнопка ниже' : '📍 Hududlar skrinshoti — pastdagi tugmada')
+    : (ru ? '📍 Скриншот городов не отправлен' : '📍 Hududlar skrinshoti yuborilmagan');
   return [
     person,
     phone,
@@ -165,6 +168,7 @@ function profileLines(u, lang) {
     `🏷 ${esc(nicheLabel(u.niche, lang))}`,
     audienceLine(u.region, lang),
     stats,
+    geo,
     language
   ].filter(Boolean);
 }
@@ -200,7 +204,7 @@ const uz = {
       '📊 Auditoriya statistikasi skrinshotini yuboring (ixtiyoriy, lekin tavsiya etamiz). Rasm yuborganlar ✅ “Tasdiqlangan” belgisi oladi, e’lonlarda birinchi ko‘rinadi va bizneslar ularni ko‘proq tanlaydi.',
       '',
       {
-        Instagram: 'Instagram → Professional panel → Statistika → Umumiy obunachilar. Rasmda shaharlar, yosh, jins va davr (oxirgi 30 kun) ko‘rinsin.',
+        Instagram: '1-rasm: Instagram → Professional panel («Ваша панель») → «Главная», davr — 30 kun. Rasmda ko‘rishlar, obunachilar va o‘sish ko‘rinsin. Keyingi qadamda hududlar rasmini so‘raymiz.',
         TikTok: 'TikTok → Analitika → Obunachilar. Rasmda jins, yosh va hududlar (shaharlar) ko‘rinsin.',
         YouTube: 'YouTube Studio → Analitika → Auditoriya. Rasmda yosh, jins va geografiya ko‘rinsin.',
         Telegram: 'Telegram → kanal → Statistika. Rasmda obunachilar o‘sishi va postlarning o‘rtacha ko‘rishi ko‘rinsin.'
@@ -213,7 +217,32 @@ const uz = {
   askAccounts:
     '📈 Qamrov: oxirgi 30 kunda kontentingizni nechta akkaunt ko‘rgan?\n\nInstagram: Professional panel → Statistika → “Qamrab olingan akkauntlar” (Accounts reached), oxirgi 30 kun.',
   statsSkip: 'Keyinroq yuboraman',
-  statsSample: '👆 Namuna: statistikangiz shunday ko‘rinsin',
+  statsSample: (expect) =>
+    ({
+      overview: '👆 1-namuna: umumiy panel shunday ko‘rinsin (raqamlar o‘ylab topilgan)',
+      geo: '👆 2-namuna: hududlar bo‘yicha obunachilar shunday ko‘rinsin'
+    })[expect] || '👆 Namuna: statistikangiz shunday ko‘rinsin',
+  askStatsGeo:
+    '📍 Endi 2-rasm: obunachilaringiz qaysi shahardan.\n\nInstagram → Professional panel → «Аудитория» → «Самые популярные места» (Top locations) → «Города». Rasmda shaharlar foizi ko‘rinsin.\n\nYuqoridagi namunaga qarang. Hozir vaqt bo‘lmasa, “Keyinroq yuboraman” ni bosing.',
+  statsWrong: (expect, kind) =>
+    [
+      '❌ Bu rasm qabul qilinmadi.',
+      kind === 'sample'
+        ? 'Bu bizning namuna rasmimiz. O‘zingizning statistikangizdan skrinshot oling.'
+        : {
+            overview: 'Kerakli ekran: Instagram → Professional panel → «Главная» (ko‘rishlar, obunachilar, 30 kun). Yuqoridagi 1-namunaga qarang.',
+            geo: 'Kerakli ekran: Instagram → Professional panel → «Аудитория» → shaharlar bo‘yicha foizlar. Yuqoridagi 2-namunaga qarang.',
+            any: 'Kerakli ekran: platformangizdagi auditoriya statistikasi. Yuqoridagi namunaga qarang.'
+          }[expect],
+      '',
+      'To‘g‘ri skrinshotni yuboring yoki “Keyinroq yuboraman” ni bosing.'
+    ].join('\n'),
+  statsWrongLate: (ig, kind) =>
+    kind === 'sample'
+      ? '❌ Bu bizning namuna rasmimiz. O‘zingizning statistikangizdan skrinshot yuboring.'
+      : ig
+        ? '❌ Bu rasm statistika sifatida qabul qilinmadi. Kerak: Instagram → Professional panel → «Главная» (umumiy panel) yoki «Аудитория» → shaharlar foizi.'
+        : '❌ Bu rasm statistika sifatida qabul qilinmadi. Platformangizdagi auditoriya statistikasining skrinshotini yuboring.',
   statsLate: '✅ Rahmat! Rasm anketangizga qo‘shildi, profilingizda “Tasdiqlangan” belgisi paydo bo‘ldi.',
   sendStatsLater:
     '📊 Tez kunda auditoriya statistikangiz skrinshotini shu yerga yuboring. Hech qanday tugma bosish shart emas, rasmning o‘zini yuborsangiz kifoya: u anketangizga qo‘shib qo‘yiladi.',
@@ -322,6 +351,7 @@ const uz = {
   modReject: '❌ Rad etish',
   modBlock: '🚫 Bloklash',
   modProfile: '🔗 Profilni ochish',
+  geoButton: '📍 Hududlar skrinshoti',
   modApproved: (name) => `✅ <b>Tasdiqlandi</b> · ${esc(name)}`,
   modRejected: (name) => `❌ <b>Rad etildi</b> · ${esc(name)}`,
   modBlocked: (name) => `🚫 <b>Bloklandi</b> · ${esc(name)}`,
@@ -486,6 +516,7 @@ const uz = {
         name: 'Ismingizni yozing, keyin bir necha oddiy savol. Hammasi 2–3 daqiqa oladi.',
         profile: `${esc(platform || 'Profil')} havolangizni yuboring. To‘liq havola ham, @username ham bo‘ladi.`,
         stats: 'Statistika skrinshoti majburiy emas. Hozir vaqt bo‘lmasa, «Keyinroq yuboraman» tugmasini bosing va davom eting.',
+        stats_geo: 'Hududlar skrinshoti majburiy emas. Hozir vaqt bo‘lmasa, «Keyinroq yuboraman» tugmasini bosing va davom eting.',
         phone: 'Oxirgi qadam qoldi: «📱 Raqamni yuborish» tugmasini bosing yoki raqamingizni yozing (masalan, 90 123 45 67).'
       }[step] || 'Bir necha savol qoldi, hammasi 2–3 daqiqa oladi.',
       '',
@@ -664,6 +695,7 @@ const uz = {
       `🏷 ${esc(nicheLabel(u.niche, 'uz'))}`,
       audienceLine(u.region, 'uz'),
       `📊 Statistika: ${u.stats_file_id ? 'yuborildi ✅' : 'yuborilmadi'}`,
+      u.platform === 'Instagram' ? `📍 Hududlar rasmi: ${u.stats2_file_id ? 'yuborildi ✅' : 'yuborilmadi'}` : '',
       `📞 ${esc(formatPhone(u.phone))}`
     ].filter(Boolean).join('\n'),
   commands: [
@@ -721,7 +753,7 @@ const ru = {
       '📊 Отправьте скриншот статистики аудитории (по желанию, но рекомендуем). Кто отправит, получает отметку ✅ «Подтверждён», показывается в откликах первым, и бизнесы выбирают таких чаще.',
       '',
       {
-        Instagram: 'Instagram → Профессиональная панель → Статистика → Все подписчики. На скриншоте должны быть города, возраст, пол и период (последние 30 дней).',
+        Instagram: 'Фото 1: Instagram → Профессиональная панель («Ваша панель») → «Главная», период — 30 дней. На скриншоте должны быть просмотры, подписчики и прирост. Следующим шагом попросим скриншот городов.',
         TikTok: 'TikTok → Аналитика → Подписчики. На скриншоте должны быть пол, возраст и регионы (города).',
         YouTube: 'YouTube Studio → Аналитика → Аудитория. На скриншоте должны быть возраст, пол и география.',
         Telegram: 'Telegram → канал → Статистика. На скриншоте должны быть рост подписчиков и средние просмотры постов.'
@@ -734,7 +766,32 @@ const ru = {
   askAccounts:
     '📈 Охват: сколько аккаунтов увидели ваш контент за последние 30 дней?\n\nInstagram: Профессиональная панель → Статистика → «Охваченные аккаунты» (Accounts reached), последние 30 дней.',
   statsSkip: 'Отправлю позже',
-  statsSample: '👆 Образец: так должна выглядеть ваша статистика',
+  statsSample: (expect) =>
+    ({
+      overview: '👆 Образец 1: так должна выглядеть главная панель (цифры условные)',
+      geo: '👆 Образец 2: так должны выглядеть подписчики по городам'
+    })[expect] || '👆 Образец: так должна выглядеть ваша статистика',
+  askStatsGeo:
+    '📍 Теперь фото 2: из каких городов ваши подписчики.\n\nInstagram → Профессиональная панель → «Аудитория» → «Самые популярные места» → «Города». На скриншоте должны быть проценты по городам.\n\nСмотрите образец выше. Если сейчас нет времени, нажмите «Отправлю позже».',
+  statsWrong: (expect, kind) =>
+    [
+      '❌ Этот скриншот не принят.',
+      kind === 'sample'
+        ? 'Это наш образец. Сделайте скриншот своей статистики.'
+        : {
+            overview: 'Нужен экран: Instagram → Профессиональная панель → «Главная» (просмотры, подписчики, 30 дней). Смотрите образец 1 выше.',
+            geo: 'Нужен экран: Instagram → Профессиональная панель → «Аудитория» → проценты по городам. Смотрите образец 2 выше.',
+            any: 'Нужен экран статистики аудитории на вашей платформе. Смотрите образец выше.'
+          }[expect],
+      '',
+      'Отправьте правильный скриншот или нажмите «Отправлю позже».'
+    ].join('\n'),
+  statsWrongLate: (ig, kind) =>
+    kind === 'sample'
+      ? '❌ Это наш образец. Отправьте скриншот своей статистики.'
+      : ig
+        ? '❌ Этот скриншот не принят как статистика. Нужен: Instagram → Профессиональная панель → «Главная» или «Аудитория» → проценты по городам.'
+        : '❌ Этот скриншот не принят как статистика. Отправьте скриншот статистики аудитории на вашей платформе.',
   statsLate: '✅ Спасибо! Фото добавлено в вашу анкету, в профиле появилась отметка «Подтверждён».',
   sendStatsLater:
     '📊 В ближайшее время пришлите сюда скриншот статистики аудитории. Никакие кнопки нажимать не нужно, достаточно отправить само фото: оно добавится в вашу анкету.',
@@ -840,6 +897,7 @@ const ru = {
   modReject: '❌ Отклонить',
   modBlock: '🚫 Заблокировать',
   modProfile: '🔗 Открыть профиль',
+  geoButton: '📍 Скриншот городов',
   modApproved: (name) => `✅ <b>Одобрено</b> · ${esc(name)}`,
   modRejected: (name) => `❌ <b>Отклонено</b> · ${esc(name)}`,
   modBlocked: (name) => `🚫 <b>Заблокировано</b> · ${esc(name)}`,
@@ -1000,6 +1058,7 @@ const ru = {
         name: 'Напишите имя, дальше несколько простых вопросов. Всё займёт 2–3 минуты.',
         profile: `Отправьте ссылку на ${esc(platform || 'профиль')}. Подойдёт и полная ссылка, и @username.`,
         stats: 'Скриншот статистики не обязателен. Если сейчас нет времени, нажмите «Отправлю позже» и продолжайте.',
+        stats_geo: 'Скриншот городов не обязателен. Если сейчас нет времени, нажмите «Отправлю позже» и продолжайте.',
         phone: 'Остался последний шаг: нажмите «📱 Отправить номер» или напишите номер (например, 90 123 45 67).'
       }[step] || 'Осталось несколько вопросов, всё займёт 2–3 минуты.',
       '',
@@ -1176,6 +1235,7 @@ const ru = {
       `🏷 ${esc(nicheLabel(u.niche, 'ru'))}`,
       audienceLine(u.region, 'ru'),
       `📊 Статистика: ${u.stats_file_id ? 'отправлена ✅' : 'не отправлена'}`,
+      u.platform === 'Instagram' ? `📍 Скриншот городов: ${u.stats2_file_id ? 'отправлен ✅' : 'не отправлен'}` : '',
       `📞 ${esc(formatPhone(u.phone))}`
     ].filter(Boolean).join('\n'),
   commands: [

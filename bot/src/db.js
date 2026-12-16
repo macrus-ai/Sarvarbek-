@@ -7,7 +7,7 @@ const USER_FIELDS = [
   'first_name', 'username', 'lang', 'role', 'reg_step', 'name', 'phone', 'company',
   'category', 'platform', 'profile', 'followers', 'niche', 'region', 'registered_at',
   'moderation', 'moderated_by', 'moderated_at', 'reach', 'reels_reach', 'reels_views', 'posts_views',
-  'accounts_reached', 'stats_file_id', 'stats_key', 'notify_ads', 'ref', 'ugc_wait_app', 'ugc_wait_at', 'ugc_only', 'edit_step'
+  'accounts_reached', 'stats_file_id', 'stats_key', 'stats2_file_id', 'stats2_key', 'notify_ads', 'ref', 'ugc_wait_app', 'ugc_wait_at', 'ugc_only', 'edit_step'
 ];
 
 /* ---------- Foydalanuvchilar ---------- */
@@ -306,7 +306,7 @@ export function getApplicationFull(db, id) {
          b.name AS business_contact, b.company, b.phone AS business_phone, b.username AS business_username, b.lang AS business_lang,
          g.name AS blogger_name, g.phone AS blogger_phone, g.username AS blogger_username, g.lang AS blogger_lang,
          g.platform, g.profile, g.followers, g.niche, g.region, g.reach, g.reels_reach, g.reels_views, g.posts_views,
-         g.accounts_reached, g.stats_file_id
+         g.accounts_reached, g.stats_file_id, g.stats2_file_id, g.stats2_key
        FROM applications a
        JOIN campaigns c ON c.id = a.campaign_id
        JOIN users b ON b.tg_id = c.business_id
@@ -601,6 +601,7 @@ export async function listBusinessRequests(db, businessId) {
          g.tg_id AS blogger_id, g.name, g.platform, g.profile, g.followers, g.niche, g.region,
          g.reach, g.reels_reach, g.reels_views, g.posts_views, g.accounts_reached,
          CASE WHEN g.stats_file_id IS NOT NULL THEN g.stats_key END AS stats_key,
+         CASE WHEN g.stats2_file_id IS NOT NULL THEN g.stats2_key END AS stats2_key,
          CASE WHEN a.status = 'accepted' THEN g.username END AS username,
          CASE WHEN a.status = 'accepted' THEN g.phone END AS phone
        FROM applications a

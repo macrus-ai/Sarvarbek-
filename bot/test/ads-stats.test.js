@@ -69,9 +69,13 @@ test('bloger: Instagram havolasi, to‘rtta ko‘rsatkich va statistika skrinsho
   await press(env, blogger, 'acc:100000-500000');
   assert.match(lastText(800), /Auditoriya statistikasi skrinshotini/);
   // Savoldan oldin namuna rasm yuboriladi
-  assert.equal(photosTo(800).at(-1).body.photo, 'https://ovoza.test/namuna-statistika.png');
+  assert.equal(photosTo(800).at(-1).body.photo, 'https://ovoza.test/namuna-1-umumiy-panel.png');
   assert.match(lastText(800), /Professional panel/);
   await sendPhoto(env, blogger, 'stats-800');
+  // 2-rasm: hududlar bo'yicha obunachilar, o'z namunasi bilan
+  assert.equal(photosTo(800).at(-1).body.photo, 'https://ovoza.test/namuna-2-hududlar.png');
+  assert.match(lastText(800), /qaysi shahardan/);
+  await sendPhoto(env, blogger, 'geo-800');
   await press(env, blogger, 'niche:lifestyle');
   await press(env, blogger, 'rgn:samarkand');
   await say(env, blogger, '+998935556677');

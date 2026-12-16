@@ -143,6 +143,7 @@ function requestOut(r) {
       accountsReached: r.accounts_reached || null,
       reelsReach: r.reels_reach || null,
       statsImage: statsImageUrl(r.blogger_id, r.stats_key),
+      statsImage2: statsImageUrl(r.blogger_id, r.stats2_key),
       verified: Boolean(r.stats_key),
       // Miqyosda tasdiqlangan ishlar soni va o'rtacha baho (baho bo'lmasa null)
       done: r.done_count || 0,

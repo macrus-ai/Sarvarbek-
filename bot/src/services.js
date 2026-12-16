@@ -9,6 +9,7 @@ import { followersLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.
 import { ensureAccess } from './access.js';
 import { approvalRules } from './rules.js';
 import { TelegramError } from './telegram.js';
+import { statsImageUrl } from './images.js';
 import { adminIds, botIdOf, isAdmin, isApproved, isManagedId, isRegistered, profileUrl, MANAGED_BASE, now } from './util.js';
 
 export class AppError extends Error {
@@ -64,13 +65,14 @@ export async function sendMenuKeyboard(ctx, tgId, T, role) {
 export const pendingKeyboard = (T, user = null) => ({ inline_keyboard: [...photoRow(T, user), [{ text: T.editProfile, callback_data: 'reg:restart' }]] });
 export const resubmitKeyboard = (T) => ({ inline_keyboard: [[{ text: T.resubmit, callback_data: 'reg:restart' }]] });
 
-export function decisionKeyboard(T, appId, ctx) {
+export function decisionKeyboard(T, appId, ctx, geo = null) {
   return {
     inline_keyboard: [
       [
         { text: T.accept, callback_data: `ap:a:${appId}` },
         { text: T.reject, callback_data: `ap:r:${appId}` }
       ],
+      ...(geo ? [[geo]] : []),
       [{ text: T.openRequests, web_app: { url: appUrl(ctx, 'requests') } }]
     ]
   };
@@ -193,7 +195,7 @@ async function notifyBusiness(ctx, appId) {
     const msg = await deliver(ctx, a.business_id, {
       text: T.newApplication(a),
       photo: a.stats_file_id || null,
-      extra: { reply_markup: decisionKeyboard(T, a.id, ctx) }
+      extra: { reply_markup: decisionKeyboard(T, a.id, ctx, geoButton(T, a.blogger_id, a, ctx.origin)) }
     });
     await setApplicationNotify(ctx.db, a.id, a.business_id, msg.message_id);
   } catch (e) {
@@ -370,7 +372,7 @@ export async function notifyAdmins(ctx, build, kind = 'business', onSent = () =>
 }
 
 // mode: 'new' | 'resubmitted' (tasdiqlash/rad etish) yoki 'updated' (tasdiqlangan profil o'zgardi — bloklash)
-export function moderationKeyboard(T, u, mode) {
+export function moderationKeyboard(T, u, mode, origin = '') {
   const rows =
     mode === 'updated'
       ? [[{ text: T.modBlock, callback_data: `mod:b:${u.tg_id}` }]]
@@ -381,14 +383,23 @@ export function moderationKeyboard(T, u, mode) {
   if (mode === 'updated' && u.ugc_only) rows.unshift([{ text: T.modFullAccess, callback_data: `mod:f:${u.tg_id}` }]);
   const url = u.role === 'blogger' ? profileUrl(u.platform, u.profile) : null;
   if (url) rows.push([{ text: T.modProfile, url }]);
+  // Ikkinchi skrinshot (hududlar): kartada bitta rasm sig'adi, shuning uchun havola tugmasi
+  const geo = geoButton(T, u.tg_id, u, origin);
+  if (geo) rows.push([geo]);
   return { inline_keyboard: rows };
 }
 
 // Bloger kartasi statistika skrinshoti bilan keladi (bo'lsa)
-const moderationMessage = (T, u, mode) => ({
+// Blogerning hududlar skrinshotini ochadigan tugma (bo'lsa)
+export function geoButton(T, bloggerId, u, origin) {
+  const path = u.role !== 'business' && u.stats2_file_id && origin ? statsImageUrl(bloggerId, u.stats2_key) : null;
+  return path ? { text: T.geoButton, url: `${origin}${path}` } : null;
+}
+
+const moderationMessage = (T, u, mode, origin) => ({
   text: mode === 'updated' ? T.modUpdated(u) : T.modNew(u, mode === 'resubmitted'),
   photo: u.role === 'blogger' ? u.stats_file_id || null : null,
-  extra: { reply_markup: moderationKeyboard(T, u, mode) }
+  extra: { reply_markup: moderationKeyboard(T, u, mode, origin) }
 });
 
 const cardRow = (msg, userId, mode, lang) => ({ chat_id: msg.chat.id, message_id: msg.message_id, user_id: userId, mode, lang });
@@ -403,7 +414,7 @@ export async function sendModerationCard(ctx, u, mode = 'new') {
     console.warn('list moderation cards failed:', e.message);
   }
   const sent = [];
-  const last = await notifyAdmins(ctx, (T) => moderationMessage(T, u, mode), u.role, (msg, lang) =>
+  const last = await notifyAdmins(ctx, (T) => moderationMessage(T, u, mode, ctx.origin), u.role, (msg, lang) =>
     sent.push(cardRow(msg, u.tg_id, mode, lang))
   );
   if (!sent.length) return last;
@@ -419,7 +430,7 @@ export async function sendModerationCard(ctx, u, mode = 'new') {
 // /moderatsiya ro'yxati: kartani aynan shu chatga yuboradi. Qatorni qaytaradi: chaqiruvchi hammasini
 // bitta addModCards bilan yozadi (Cloudflare'ning 50 ta so'rov limiti).
 export async function sendModerationCardTo(ctx, u, chatId, lang = 'uz') {
-  return cardRow(await deliver(ctx, chatId, moderationMessage(tr(lang), u, 'new')), u.tg_id, 'new', lang);
+  return cardRow(await deliver(ctx, chatId, moderationMessage(tr(lang), u, 'new', ctx.origin)), u.tg_id, 'new', lang);
 }
 
 // Kartalarni Telegramdan o'chiradi. Bot 48 soatdan eski xabarni (guruhda admin bo'lmasa) o'chira olmaydi:
@@ -460,7 +471,7 @@ async function closeCards(ctx, target, action, moderatorId, pressed, label) {
     const who = label || moderator?.name || moderator?.first_name || '';
     for (const c of cards) {
       const T = tr(c.lang);
-      const { text, extra } = moderationMessage(T, target, c.mode);
+      const { text, extra } = moderationMessage(T, target, c.mode, ctx.origin);
       const keyboard = extra.reply_markup.inline_keyboard.map((row) => row.filter((b) => b.url)).filter((row) => row.length);
       try {
         await editMessage(ctx, c.chat_id, c.message_id, `${text}\n\n${decisionLine(T, action, who)}${target.ugc_only && action === 'a' ? ` · ${T.ugcOnlyTag}` : ''}`, {
