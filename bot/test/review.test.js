@@ -69,12 +69,16 @@ async function check(env, id, options = {}) {
   return reviews().at(-1)?.body.text ?? '';
 }
 
-test('mos bloger: xulosa kartaga javob bo‘lib boradi, o‘zi tasdiqlanmaydi', async () => {
+test('mos bloger: o‘zi tasdiqlanadi, xulosa kartaga javob bo‘lib boradi', async () => {
   const env = full();
   const text = await check(env, 701);
   assert.match(text, /Tekshiruvchi: ✅ Mos<\/b>/);
   assert.ok(reviews()[0].body.reply_parameters.message_id);
-  assert.equal(await moderation(env, 701), 'pending');
+  assert.equal(await moderation(env, 701), 'approved');
+  assert.match(text, /bot blogerni o‘zi tasdiqladi/);
+  // Blogerga tasdiq xabari boradi, kartada kim tasdiqlagani yoziladi
+  assert.ok(tg.sent(701).length > 1);
+  assert.ok(tg.calls.some((c) => /Tasdiqlandi<\/b> · 🤖 Tekshiruvchi/.test(c.body?.text || '')));
   // Claude'ga skrinshot boradi, telefon va ism bormaydi
   const sent = JSON.stringify(claude[0]);
   assert.match(sent, /\/img\/s\/701-/);
@@ -107,6 +111,8 @@ test('shubhali holatlar sababi bilan yoziladi', async () => {
   answer = { ...GOOD, screenshot: 'mismatch', screenshot_note: 'Qamrov ancha kam.' };
   const text = await check(env, 704);
   assert.match(text, /⚠️ Shubhali/);
+  assert.match(text, /Bu faqat tavsiya/);
+  assert.equal(await moderation(env, 704), 'pending');
   for (const re of [/aslida 90\s000/, /atigi 5 ta/, /45 kun oldin/, /Qiziqish juda past/, /Qamrov ancha kam/]) assert.match(text, re);
 });
 
@@ -136,6 +142,7 @@ test('AI xato bersa qayta urinadi, uchinchisida AI’siz xulosa yozadi', async (
   await runCron(env);
   assert.match(reviews().at(-1).body.text, /AI tekshiruvi ishlamadi/);
   assert.equal(claude.length, 3);
+  assert.equal(await moderation(env, 707), 'pending');
 });
 
 test('qaror qilib bo‘lingan, kalitsiz va Instagram bo‘lmagan holatlarda tekshirilmaydi', async () => {

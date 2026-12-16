@@ -442,14 +442,14 @@ export const decisionLine = (T, action, who) =>
 
 // Qaror boshqa kartada yoki admin panelda qabul qilindi: qolgan kartalarda ham natija yoziladi, tugmalar olinadi.
 // pressed — tugmasi bosilgan karta ({ chatId, messageId }), uni bot.js o'zi tahrirlaydi.
-async function closeCards(ctx, target, action, moderatorId, pressed) {
+async function closeCards(ctx, target, action, moderatorId, pressed, label) {
   try {
     const cards = (await listModCards(ctx.db, target.tg_id)).filter(
       (c) => !(pressed && c.chat_id === pressed.chatId && c.message_id === pressed.messageId)
     );
     if (!cards.length) return;
     const moderator = await getUser(ctx.db, moderatorId);
-    const who = moderator?.name || moderator?.first_name || '';
+    const who = label || moderator?.name || moderator?.first_name || '';
     for (const c of cards) {
       const T = tr(c.lang);
       const { text, extra } = moderationMessage(T, target, c.mode);
@@ -468,7 +468,8 @@ async function closeCards(ctx, target, action, moderatorId, pressed) {
 }
 
 // Moderator qarori. action: 'a' — tasdiqlash, 'r' — rad etish, 'b' — bloklash (tasdiqlangan profilni)
-export async function moderate(ctx, moderatorId, targetId, action, pressed = null) {
+// label — qarorni odam emas, tekshiruvchi agent qabul qilganda kartada yoziladigan nom
+export async function moderate(ctx, moderatorId, targetId, action, pressed = null, label = null) {
   const status = action === 'a' ? 'approved' : 'rejected';
   const target = await getUser(ctx.db, targetId);
   if (!target || !isRegistered(target)) throw new AppError('gone', 404);
@@ -477,7 +478,7 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
   if (status === 'rejected' && target.role === 'business') await closeBusinessCampaigns(ctx.db, targetId);
   // Tasdiqlangan biznesda bepul sinov shu paytdan boshlanadi (10 kun, 2 e'lon)
   if (status === 'approved') await ensureAccess(ctx.db, { ...target, moderation: 'approved' });
-  await closeCards(ctx, target, action, moderatorId, pressed);
+  await closeCards(ctx, target, action, moderatorId, pressed, label);
 
   // Jamoa kiritgan biznesning Telegrami yo'q
   if (isManagedId(targetId)) return { target, status };

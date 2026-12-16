@@ -69,7 +69,7 @@ Yangi bloger va biznes ro‘yxatdan o‘tgach **moderatsiyada** turadi: ilova oc
 
 #### Tekshiruvchi agent (`src/review.js`)
 
-Yangi (yoki qayta yuborgan) Instagram blogeri moderatsiyaga tushganda agent bir-ikki daqiqada uning kartasiga javob qilib xulosa yozadi: **Mos**, **Shubhali** yoki **Mos emas**, sabablari bilan. Qarorni odam qabul qiladi: agent o‘zi tasdiqlamaydi va rad etmaydi.
+Yangi (yoki qayta yuborgan) Instagram blogeri moderatsiyaga tushganda agent bir-ikki daqiqada uning kartasiga javob qilib xulosa yozadi: **Mos**, **Shubhali** yoki **Mos emas**, sabablari bilan. **Mos** blogerni agent o‘zi tasdiqlaydi (bloger odatdagi tasdiq xabarini oladi, kartada “Tasdiqlandi · 🤖 Tekshiruvchi” yoziladi); AI tekshiruvi ishlamagan bo‘lsa, tasdiqlamaydi. **Shubhali** va **Mos emas** holatida qarorni odam qabul qiladi, agent hech kimni rad etmaydi.
 
 - **Mos:** kamida 500 obunachi; tanlagan obunachi oralig‘i haqiqiysiga to‘g‘ri (10% farqgacha); kamida 9 ta post, oxirgisi 30 kun ichida; o‘rtacha layk va izoh obunachining kamida 1%i; skrinshot bor va tanlagan raqamlariga mos.
 - **Mos emas:** 500 dan kam obunachi yoki taqiqlangan reklama (qimor va bukmekerlik, 18+, moliyaviy piramida, alkogol va tamaki).
