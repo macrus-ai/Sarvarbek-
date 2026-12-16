@@ -504,7 +504,7 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
   if (!(await setModeration(ctx.db, targetId, status, moderatorId, ugcOnly))) throw new AppError('already', 409);
   // Rad etilgan biznesning e'lonlari blogerlarga ko'rinmasin
   if (status === 'rejected' && target.role === 'business') await closeBusinessCampaigns(ctx.db, targetId);
-  // Tasdiqlangan biznesda bepul sinov shu paytdan boshlanadi (10 kun, 2 e'lon)
+  // Tasdiqlangan biznesda bepul sinov shu paytdan boshlanadi (30 kun, 3 e'lon)
   if (status === 'approved') await ensureAccess(ctx.db, { ...target, moderation: 'approved' });
   target.ugc_only = ugcOnly ? 1 : 0;
   await closeCards(ctx, target, action, moderatorId, pressed, label);
