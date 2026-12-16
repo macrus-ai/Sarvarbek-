@@ -248,6 +248,8 @@ async function saveEdit(ctx, view, fields) {
     changes = { ...fields, platform: view.platform, ...(view.platform === 'Instagram' ? {} : NOT_INSTAGRAM) };
   }
   const newAccount = step === 'profile' && (changes.profile !== user.profile || changes.platform !== user.platform);
+  // Eski akkauntning skrinshoti (va "Tasdiqlangan" belgisi) yangisiga o'tmaydi
+  if (newAccount) changes = { ...changes, stats_file_id: null, stats_key: null };
   const merged = { ...user, ...changes };
   const next = steps.slice(steps.indexOf(step) + 1).find((s) => stepApplies(s, merged)) || null;
 
@@ -827,10 +829,12 @@ async function onCallback(cq, ctx) {
       await markChosen(value === 'business' ? T.roleBusiness : T.roleBlogger);
       // Biznesdan blogerga o'tganda eski e'lonlar yopiladi
       if (user.role === 'business' && value === 'blogger') await closeBusinessCampaigns(ctx.db, user.tg_id);
-      await updateUser(ctx.db, user.tg_id, { role: value, reg_step: 'name' });
+      // Boshqa rol — boshqa ariza: eski tasdiq yangi rolga o'tmaydi
+      const switched = user.role && user.role !== value ? { moderation: null, ugc_only: 0 } : {};
+      await updateUser(ctx.db, user.tg_id, { ...switched, role: value, reg_step: 'name' });
       // Biznes egalari platformani do'kon deb o'ylamasin
       if (value === 'business') await ctx.tg.send(chatId, T.notShop);
-      return ask(ctx, { ...user, role: value, reg_step: 'name' }, 'name');
+      return ask(ctx, { ...user, ...switched, role: value, reg_step: 'name' }, 'name');
     }
     // Biznes sohasi: katta soha tanlanganda xabar o'sha sohaning turlariga almashadi ("list" — sohalarga qaytish)
     case 'sec': {

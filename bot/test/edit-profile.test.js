@@ -73,3 +73,19 @@ test('havola o‘zgarsa qayta ko‘rikka tushadi; buyruq tahrirni bekor qiladi; 
   await say(env, plain, '/app');
   assert.ok(!buttons(804).includes('edit:photo'));
 });
+
+test('rol almashsa tasdiq o‘tmaydi; akkaunt almashsa eski skrinshot o‘chadi', async () => {
+  const user = tgUser(805);
+  await registerBlogger(env, user, { stats: true });
+  await press(env, user, 'edit:link');
+  await press(env, user, 'plat:Instagram');
+  await say(env, user, '@yana_boshqa');
+  assert.equal((await row(805)).stats_file_id, null);
+
+  const other = tgUser(806);
+  await registerBlogger(env, other);
+  await env.DB.prepare("UPDATE users SET reg_step = 'role' WHERE tg_id = 806").run();
+  await press(env, other, 'role:business');
+  const switched = await row(806);
+  assert.deepEqual([switched.role, switched.moderation], ['business', null]);
+});
