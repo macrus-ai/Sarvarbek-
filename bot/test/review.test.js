@@ -286,7 +286,8 @@ test('tanlangan oraliqqa zid skrinshot: qarorni jamoa qiladi, rasm yashiriladi',
   assert.match(await check(env, 732), /⚠️ Shubhali/);
   assert.equal(await moderation(env, 732), 'pending');
   assert.equal(await shown(env, 732), 1);
-  assert.equal(asked(732).length, 0);
+  assert.equal(asked(732).length, 1);
+  assert.equal(asked(732)[0].body.reply_markup.inline_keyboard[0][0].callback_data, 'edit:photo');
 });
 
 test('tekshiruvdan oldin jamoa tasdiqlasa ham skrinshot tekshiriladi', async () => {
@@ -314,4 +315,13 @@ test('eski rasmlarni ommaviy qayta tekshirish: guruhga faqat muammoli rasm borad
   await runCron(env);
   assert.equal(reviews().length, 1);
   assert.equal(await shown(env, 734), 1);
+});
+
+test('UGC blogeridan ham yaroqsiz skrinshotni almashtirish so‘raladi', async () => {
+  const env = full();
+  instagram = () => Response.json(profile({ followers_count: 200 }));
+  answer = { ...GOOD, screenshot: 'mismatch', screenshot_note: 'Qamrov kam.' };
+  await check(env, 735, { followers: '0-1000' });
+  assert.equal(await moderation(env, 735), 'approved');
+  assert.equal(asked(735).length, 1);
 });

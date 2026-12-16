@@ -249,7 +249,7 @@ async function askRetake(ctx, user) {
   const T = tr(user.lang);
   try {
     await ctx.tg.send(user.tg_id, T.statsRetake, {
-      reply_markup: { inline_keyboard: [[{ text: T.sendPhotoButton, callback_data: 'edit:photo' }]] }
+      reply_markup: { inline_keyboard: [[{ text: T.editPhotoReplace, callback_data: 'edit:photo' }]] }
     });
   } catch (e) {
     console.warn('ask new screenshot failed:', e.message);
@@ -388,14 +388,17 @@ export async function runReviews(ctx) {
   // AI ishlamagan bo'lsa, hech kim avtomatik tasdiqlanmaydi
   const banned = Boolean(answer && BANNED[answer.banned]);
   let outcome = 'none';
-  // UGC blogeridan rasm so'ralmaydi
-  const retake = shot === 'retake' && !banned && !small && !fresh.ugc_only && fresh.moderation !== 'rejected';
+  // Rasmi tekshiruvdan o'tmagan har bir blogerga (UGC ham) almashtirish tugmasi bilan xabar boradi
+  const retake = (shot === 'retake' || shot === 'bad') && !banned && fresh.moderation !== 'rejected';
   try {
     if (fresh.moderation === 'approved' && !fresh.ugc_only) {
       outcome = 'late';
     } else if (fresh.moderation === 'approved') {
       // Hali ham 500 dan kam va shubha yo'q: jamoaga yangilanish kartasi yetarli
-      if (small && !banned) return { reviewed: 1, verdict };
+      if (small && !banned) {
+        if (retake) await askRetake(ctx, fresh);
+        return { reviewed: 1, verdict };
+      }
       outcome = verdict === 'ok' && answer && (await openFullAccess(ctx, row.user_id)) ? 'opened' : 'limited';
     } else if (answer && !banned && (verdict === 'ok' || small)) {
       await moderate(ctx, null, row.user_id, 'a', null, { label: '🤖 Tekshiruvchi', ugcOnly: small });

@@ -252,8 +252,8 @@ const uz = {
         ? '❌ Bu rasm statistika sifatida qabul qilinmadi. Kerak: Instagram → Professional panel → «Главная» (umumiy panel) yoki «Аудитория» → shaharlar foizi.'
         : '❌ Bu rasm statistika sifatida qabul qilinmadi. Platformangizdagi auditoriya statistikasining skrinshotini yuboring.',
   statsRetake:
-    '📸 Yuborgan statistika rasmingizda obunachi va qamrov raqamlari ko‘rinmayapti, shuning uchun u bizneslarga ko‘rsatilmaydi.\n\n'
-    + 'Professional panelning bosh sahifasini (obunachilar, ko‘rishlar, 30 kun) skrinshot qilib yuboring.',
+    '📸 Statistika rasmingiz yaroqsiz: unda kerakli raqamlar ko‘rinmayapti yoki ular anketangizdagi ma’lumotga mos kelmayapti. Shuning uchun rasm bizneslarga ko‘rsatilmaydi.\n\n'
+    + 'Quyidagi tugmani bosib, rasmni qayta joylang: Instagram professional panelining bosh sahifasi (obunachilar, ko‘rishlar, 30 kun).',
   statsLate: '✅ Rahmat! Rasm anketangizga qo‘shildi. Tekshiruvdan o‘tgan rasm bizneslarga “Tasdiqlangan” belgisi bilan ko‘rinadi.',
   sendStatsLater:
     '📊 Tez kunda auditoriya statistikangiz skrinshotini shu yerga yuboring. Hech qanday tugma bosish shart emas, rasmning o‘zini yuborsangiz kifoya: u anketangizga qo‘shib qo‘yiladi.',
@@ -812,8 +812,8 @@ const ru = {
         ? '❌ Этот скриншот не принят как статистика. Нужен: Instagram → Профессиональная панель → «Главная» или «Аудитория» → проценты по городам.'
         : '❌ Этот скриншот не принят как статистика. Отправьте скриншот статистики аудитории на вашей платформе.',
   statsRetake:
-    '📸 На присланном фото статистики не видно числа подписчиков и охвата, поэтому бизнесы его не увидят.\n\n'
-    + 'Пришлите скриншот главной страницы профессиональной панели (подписчики, просмотры, 30 дней).',
+    '📸 Ваше фото статистики не подходит: на нём не видно нужных цифр или они не совпадают с данными анкеты. Поэтому бизнесы его не увидят.\n\n'
+    + 'Нажмите кнопку ниже и загрузите фото заново: главная страница профессиональной панели Instagram (подписчики, просмотры, 30 дней).',
   statsLate: '✅ Спасибо! Фото добавлено в вашу анкету. Прошедшее проверку фото бизнесы увидят с отметкой «Подтверждён».',
   sendStatsLater:
     '📊 В ближайшее время пришлите сюда скриншот статистики аудитории. Никакие кнопки нажимать не нужно, достаточно отправить само фото: оно добавится в вашу анкету.',
