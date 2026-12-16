@@ -764,7 +764,7 @@ async function goBack(ctx, user, { remove = false } = {}) {
 /* ---------- Tugmalar ---------- */
 
 // Qarordan keyin xabarda qoladigan tugmalar: post havolasi va "Videoni qayta yuborish" (UGC video fayli)
-const keepButton = (b) => Boolean(b.url) || String(b.callback_data || '').startsWith('uv:g:');
+const keepButton = (b) => Boolean(b.url) || /^(uv:g|geo):/.test(String(b.callback_data || ''));
 
 const ANSWER_KINDS = new Set(['cat', 'niche', 'rgn', 'rls', 'pst', 'acc', 'rch', 'stats', 'plat', 'fol', 'back']);
 
@@ -1145,6 +1145,26 @@ ${line}`, {
         await ctx.tg.editMarkup(chatId, messageId, caseKeyboard(TM, a, value === 'h'));
       } catch {
         /* e'tiborsiz */
+      }
+      return undefined;
+    }
+    // Hududlar skrinshoti: rasm shu chatga, kartaga javob qilib yuboriladi
+    case 'geo': {
+      const bloggerId = Number(extra);
+      if (!/^[0-9a-f]{16}$/.test(value || '') || !Number.isSafeInteger(bloggerId)) return stale();
+      const TM = cq.message.chat.type === 'private' ? T : tr('uz');
+      const shot = await ctx.db
+        .prepare('SELECT stats2_file_id FROM users WHERE tg_id = ?1 AND stats2_key = ?2 AND stats2_file_id IS NOT NULL')
+        .bind(bloggerId, value)
+        .first();
+      if (!shot) return ack(TM.geoGone, true);
+      await ack();
+      try {
+        await ctx.tg.photo(chatId, shot.stats2_file_id, TM.geoButton, {
+          reply_parameters: { message_id: messageId, allow_sending_without_reply: true }
+        });
+      } catch (e) {
+        console.warn('send geo screenshot failed:', e.message);
       }
       return undefined;
     }

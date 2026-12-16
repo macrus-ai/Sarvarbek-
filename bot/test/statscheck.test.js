@@ -160,8 +160,8 @@ test('keyin yuborilgan rasm: turi bo‘yicha o‘z joyiga tushadi, boshqa rasm s
   r = await row(env, 904);
   assert.deepEqual([r.stats_file_id, r.stats2_file_id], ['ov-9', 'geo-9']);
 
-  // Moderatsiya kartasida hududlar rasmi tugma bo'lib keladi va o'sha rasmni ochadi
+  // Moderatsiya kartasida hududlar rasmi tugma bo'lib keladi: bosilganda bot o'sha rasmni yuboradi
   const card = tg.calls.filter((c) => c.method === 'sendPhoto' && String(c.body.chat_id) === '999').at(-1);
   const geo = card.body.reply_markup.inline_keyboard.flat().find((b) => /Hududlar/.test(b.text));
-  assert.match(geo.url, new RegExp(`/img/s/904-${r.stats2_key}\\.jpg$`));
+  assert.equal(geo.callback_data, `geo:${r.stats2_key}:904`);
 });
