@@ -193,6 +193,12 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Mini ilovada “E’lonlarim” tepasida holat ko‘rinadi: qolgan kunlar va e’lonlar soni yoki ta’rif muddati.
 - Kod: `src/access.js` (cron `index.js` dagi `scheduled` da), migratsiya `0016_business_access.sql`, testlar `test/access.test.js`.
 
+### Video qo‘llanma (biznes)
+
+- Tasdiqlangan biznesning bosh xabarida (tasdiq xabari ham) "🎬 E’lon qanday joylanadi?" tugmasi (`guide:elon`), pastki menyuda shu nomli tugma va `/video` buyrug‘i. Bot 2 daqiqalik vertikal videoni yuboradi: e’lon joylash, formani to‘ldirish va blogerni qabul qilish (o‘zbekcha, diktor ovozi bilan). Blogerda bu tugma yo‘q.
+- Fayl: `public/elon-joylash-qollanma.mp4` (1080×1920, 115 s, 9,7 MB). Telegram havoladan 20 MB gacha videoni oladi. Birinchi yuborishda Telegram bergan `file_id` `settings.guide_video_file_id_v1` ga yoziladi, keyin video shu bilan yuboriladi. Video almashsa: faylni yangilang va `bot.js` dagi `GUIDE_VIDEO_KEY` versiyasini oshiring.
+- Videoning manbasi va qayta yasash: `Loyiha/Muloqot shablonlari/Bizneslar/elon-joylash-video/`.
+
 ### Qoidalar (biznes va blogerlar)
 
 - `src/rules.js`: biznes egalariga 18 ta qoida (uz/ru) bir martalik xabar bo‘lib boradi. Faqat egasi ruxsat berganda: `settings` jadvalida `business_rules_notice = 'go'`. Cron har daqiqada 10 tadan yuboradi, tugagach `done` bo‘ladi.

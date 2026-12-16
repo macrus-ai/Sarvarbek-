@@ -404,6 +404,27 @@ function notifySettings(ctx, user) {
   return ctx.tg.send(user.tg_id, T.notifyStatus(on), { reply_markup: notifyKeyboard(T, on) });
 }
 
+// Biznes uchun video qo'llanma: e'lon qanday joylanadi (public/elon-joylash-qollanma.mp4, 1080x1920, 115 s).
+// Birinchi marta Telegram videoni havola bo'yicha yuklab oladi (20 MB gacha), keyin file_id bilan tez yuboriladi.
+// Video almashsa: faylni yangilang va GUIDE_VIDEO_KEY dagi versiyani oshiring.
+const GUIDE_VIDEO_KEY = 'guide_video_file_id_v1';
+async function sendGuideVideo(ctx, chatId, T) {
+  const extra = { width: 1080, height: 1920, duration: 115, supports_streaming: true };
+  const cached = await getSetting(ctx.db, GUIDE_VIDEO_KEY);
+  if (cached) {
+    try {
+      return await ctx.tg.file(chatId, 'video', cached, T.guideCaption, extra);
+    } catch (e) {
+      console.warn('guide video file_id failed:', e.message);
+    }
+  }
+  const msg = await ctx.tg.call('sendVideo', {
+    chat_id: chatId, video: `${ctx.origin}/elon-joylash-qollanma.mp4`, caption: T.guideCaption, parse_mode: 'HTML', ...extra
+  });
+  if (msg?.video?.file_id) await setSetting(ctx.db, GUIDE_VIDEO_KEY, msg.video.file_id);
+  return msg;
+}
+
 // /qoidalar yoki bosh menyudagi "📋 Qoidalar" tugmasi: rolga mos qoidalar (rules.js)
 function sendRules(ctx, user) {
   const T = tr(user.lang);
@@ -585,6 +606,7 @@ async function onMessage(msg, ctx) {
     if (cmd === 'help') return ctx.tg.send(id, T.help);
     if (cmd === 'app') return isRegistered(user) ? sendHome(ctx, user) : ctx.tg.send(id, T.notRegistered);
     if (cmd === 'xabarlar' || cmd === 'notify') return notifySettings(ctx, user);
+    if (cmd === 'video') return sendGuideVideo(ctx, id, T);
     if (cmd === 'taklif') return ctx.tg.document(id, `${ctx.origin}/Miqyos-tijorat-taklifi.pdf`, T.taklifCaption);
     if (cmd === 'qoidalar' || cmd === 'rules') return sendRules(ctx, user);
     // AI savol-javob sinovi (ai.js): hozircha faqat adminlar
@@ -808,6 +830,11 @@ async function onCallback(cq, ctx) {
     case 'rules': {
       await ack();
       return sendRules(ctx, user);
+    }
+    // "🎬 E'lon qanday joylanadi?": biznes uchun video qo'llanma
+    case 'guide': {
+      await ack();
+      return sendGuideVideo(ctx, user.tg_id, T);
     }
     // "Orqaga": faqat hozirgi savolning o'zidagi tugma ishlaydi
     case 'back': {
