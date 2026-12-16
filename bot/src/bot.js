@@ -14,7 +14,7 @@ import { newImageKey } from './images.js';
 import {
   AppError, MOD_CHAT_KEYS, adKeyboard, canModerate, decide, decisionLine, editMessage, homeKeyboard, sendMenuKeyboard, isModerationChat, moderate,
   moderateCampaign, moderationEnabled, pendingKeyboard, resubmitKeyboard, sendAdCard, sendModerationCard,
-  sendModerationCardTo, sendOpenAds
+  sendModerationCardTo, sendOpenAds, openFullAccess
 } from './services.js';
 import { queueReview } from './review.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
@@ -225,6 +225,8 @@ async function finish(ctx, user) {
       await ctx.tg.send(user.tg_id, doneText, { reply_markup: homeKeyboard(T, ctx, user.role) });
     } finally {
       await sendModerationCard(ctx, user, 'updated');
+      // Faqat UGC'dagi bloger ma'lumotini yangiladi: agent obunachi sonini Instagramdan qayta tekshiradi
+      if (user.ugc_only) await queueReview(ctx, user);
     }
     return;
   }
@@ -954,18 +956,23 @@ ${line}`, {
     case 'mod': {
       // Profilni tasdiqlash, rad etish yoki bloklash: adminlar va moderatsiya guruhi a'zolari
       const targetId = Number(extra);
-      if (!['a', 'r', 'b'].includes(value) || !Number.isSafeInteger(targetId)) return stale();
+      if (!['a', 'r', 'b', 'f'].includes(value) || !Number.isSafeInteger(targetId)) return stale();
       if (!(await canModerate(ctx, user.tg_id, chatId))) return ack(T.modNoRights, true);
       const TM = cq.message.chat.type === 'private' ? T : tr('uz');
       let line;
       try {
-        await moderate(ctx, user.tg_id, targetId, value, { chatId, messageId });
+        if (value === 'f') {
+          if (!(await openFullAccess(ctx, targetId))) throw new AppError('already', 409);
+          line = TM.modFullOpened(user.name || user.first_name || '');
+        } else {
+          await moderate(ctx, user.tg_id, targetId, value, { chatId, messageId });
+          line = decisionLine(TM, value, user.name || user.first_name || '');
+        }
         await ack();
-        line = decisionLine(TM, value, user.name || user.first_name || '');
       } catch (e) {
         if (!(e instanceof AppError)) throw e;
         await ack(e.code === 'already' ? TM.modAlready : TM.modGone, true);
-        if (e.code !== 'already') return undefined;
+        if (e.code !== 'already' || value === 'f') return undefined;
         // Eski kartada tugmalar qolib ketgan: kim qaror qilgani yoziladi va tugmalar olinadi
         const target = await getUser(ctx.db, targetId);
         const by = target?.moderated_by ? await getUser(ctx.db, target.moderated_by) : null;

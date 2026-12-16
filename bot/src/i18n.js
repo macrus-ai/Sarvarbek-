@@ -247,6 +247,13 @@ const uz = {
     '🎉 <b>Profilingiz tasdiqlandi!</b>\n\nEndi ilovada blogerlarga taklif (e’lon) joylang:\n1. Barter yoki pullik turini tanlang va blogerga nima berishingizni yoki qancha to‘lashingizni yozing.\n2. Blogerlar so‘rov yuboradi (shu botga keladi), siz tanlaysiz.\n3. Bloger Reels, Stories yoki post chiqarib, sizni reklama qiladi.\n\n<b>Misol:</b> kafe blogerga 150 000 so‘mlik tushlik beradi (yoki reklama uchun pul to‘laydi), bloger video chiqaradi, uni ko‘rganlar kafega keladi.\n\n⚠️ Bu yerda mahsulot sotilmaydi: e’lon xaridorlar uchun emas, blogerlar uchun.',
   approvedBlogger:
     '🎉 <b>Profilingiz tasdiqlandi!</b>\n\nIlovada reklama e’lonlarini ko‘ring va yoqqaniga so‘rov yuboring. Javoblar shu botga keladi. Sizga mos yangi e’lon chiqsa, shu yerga xabar beramiz.',
+  approvedUgcBlogger:
+    '🎉 <b>Profilingiz tasdiqlandi: UGC video uchun!</b>\n\nHozir ilovada UGC video e’lonlariga so‘rov yubora olasiz. Pullik va barter reklama Instagramda 500 obunachidan ochiladi. Obunachingiz 500 dan oshganda botda “Ma’lumotlarni yangilash” orqali ma’lumotlaringizni yangilang, biz kirishni ochamiz.',
+  fullAccessOpened:
+    '🎉 <b>Pullik va barter reklama ochildi!</b>\n\nEndi ilovadagi barcha e’lonlarga so‘rov yubora olasiz.',
+  modFullAccess: '🔓 To‘liq kirish ochish',
+  modFullOpened: (name) => `🔓 <b>To‘liq kirish ochildi</b> · ${esc(name)}`,
+  ugcOnlyTag: '🎬 faqat UGC',
   rejectedNotice:
     'Afsuski, profilingiz tasdiqlanmadi.\n\nMa’lumotlaringizni tekshirib (masalan, profil havolasi to‘g‘ri va ochiq ekanini), qayta yuborishingiz mumkin.',
   resubmit: '🔄 Qayta yuborish',
@@ -746,6 +753,13 @@ const ru = {
     '🎉 <b>Ваш профиль одобрен!</b>\n\nТеперь разместите в приложении предложение (объявление) для блогеров:\n1. Выберите тип, бартер или платно, и напишите, что дадите блогеру или сколько заплатите.\n2. Блогеры отправят отклики (придут в этот бот), вы выбираете.\n3. Блогер выпускает Reels, Stories или пост и рекламирует вас.\n\n<b>Пример:</b> кафе даёт блогеру обед на 150 000 сум (или платит за рекламу деньгами), блогер снимает видео, а зрители приходят в кафе.\n\n⚠️ Здесь товары не продаются: объявление адресовано блогерам, а не покупателям.',
   approvedBlogger:
     '🎉 <b>Ваш профиль одобрен!</b>\n\nСмотрите рекламные объявления в приложении и откликайтесь на понравившиеся. Ответы придут в этот бот. Когда появится подходящее вам объявление, мы напишем сюда.',
+  approvedUgcBlogger:
+    '🎉 <b>Ваш профиль одобрен: для UGC-видео!</b>\n\nСейчас вы можете откликаться в приложении на объявления UGC-видео. Платная и бартерная реклама открывается от 500 подписчиков в Instagram. Когда наберёте 500, обновите данные в боте через «Обновить данные», и мы откроем доступ.',
+  fullAccessOpened:
+    '🎉 <b>Открыта платная и бартерная реклама!</b>\n\nТеперь можно откликаться на все объявления в приложении.',
+  modFullAccess: '🔓 Открыть полный доступ',
+  modFullOpened: (name) => `🔓 <b>Полный доступ открыт</b> · ${esc(name)}`,
+  ugcOnlyTag: '🎬 только UGC',
   rejectedNotice:
     'К сожалению, ваш профиль не одобрен.\n\nПроверьте данные (например, что ссылка на профиль верная и профиль открыт) и отправьте их повторно.',
   resubmit: '🔄 Отправить повторно',

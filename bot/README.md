@@ -71,6 +71,8 @@ Yangi bloger va biznes ro‘yxatdan o‘tgach **moderatsiyada** turadi: ilova oc
 
 Yangi (yoki qayta yuborgan) Instagram blogeri moderatsiyaga tushganda agent bir-ikki daqiqada uning kartasiga javob qilib xulosa yozadi: **Mos**, **Shubhali** yoki **Mos emas**, sabablari bilan. **Mos** blogerni agent o‘zi tasdiqlaydi (bloger odatdagi tasdiq xabarini oladi, kartada “Tasdiqlandi · 🤖 Tekshiruvchi” yoziladi); AI tekshiruvi ishlamagan bo‘lsa, tasdiqlamaydi. **Shubhali** va **Mos emas** holatida qarorni odam qabul qiladi, agent hech kimni rad etmaydi.
 
+**Faqat UGC (`users.ugc_only`):** Instagramdagi obunachi 500 dan kam, taqiqlangan reklama yo‘q va AI ishlagan bo‘lsa, agent blogerni faqat UGC video uchun qabul qiladi: post (pullik va barter) e’lonlari haqida xabar bormaydi va so‘rov yuborolmaydi. Bloger ma’lumotini yangilaganda agent obunachi sonini Instagramdan qayta tekshiradi: 500+ va “Mos” bo‘lsa o‘zi ochadi, aks holda jamoa yangilanish kartasidagi “🔓 To‘liq kirish ochish” tugmasini bosadi. Botda tanlangan oraliq bo‘yicha hech narsa ochilmaydi. Oldin tasdiqlanganlarga ta’sir qilmaydi.
+
 - **Mos:** kamida 500 obunachi; tanlagan obunachi oralig‘i haqiqiysiga to‘g‘ri (10% farqgacha); kamida 9 ta post, oxirgisi 30 kun ichida; o‘rtacha layk va izoh obunachining kamida 1%i; skrinshot bor va tanlagan raqamlariga mos.
 - **Mos emas:** 500 dan kam obunachi yoki taqiqlangan reklama (qimor va bukmekerlik, 18+, moliyaviy piramida, alkogol va tamaki).
 - **Shubhali:** qolgan har qanday bajarilmagan yoki tekshirib bo‘lmagan talab (jumladan Meta topa olmagan akkaunt: havola xato yoki akkaunt shaxsiy).
@@ -170,7 +172,7 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - **Eski mini ilova:** u UGC’ni oddiy post deb ko‘rsatardi, shuning uchun UGC e’longa so‘rov faqat `ugcAck: true` bilan qabul qilinadi (`services.js`, `applyToCampaign`), aks holda `ugc_ack` xatosi. `index.html` da `app.js?v=ugc3` (keshni yangilash).
 - Bot matnlari (`i18n.js`: `ugcLine`, `ugcTag`, qabul xabari, natija xabari), qoidalar (`rules.js`: biznesga 19–22, blogerga 22–25 bandlar), `privacy.html`, admin panel (ro‘yxat, tahrirlash, Excel ustunlari) UGC’ni biladi. Testlar: `test/ugc.test.js`, `test/ugcvideo.test.js`, `admin-panel.test.js`.
 - **Huquq:** muddat va reklama ruxsati e’lon qilingan shart, shartnoma emas. Miqyos taraf emas; huquq va to‘lov biznes va bloger o‘rtasida kelishiladi, bepul tuzatishlar soni esa e’lonning video talablarida yoziladi. Portfolio, tuzatishlar hisobi, muddat tugashi eslatmasi, shartnoma saqlash keyingi bosqichga qoldirilgan.
-- **Ochiq masala:** yangi Instagram blogerini tekshiruvchi agent (`review.js`, `minFollowers: 500`) 500 dan kam obunachini “mos emas” deydi. UGC uchun kichik blogerlar kelsa, moderatorlar siyosatini hal qilish kerak.
+- Instagramda 500 dan kam obunachili blogerni tekshiruvchi agent faqat UGC uchun qabul qiladi (pastdagi “Tekshiruvchi agent”).
 
 ### “Miqyos do‘kon emas” tushuntirishi
 

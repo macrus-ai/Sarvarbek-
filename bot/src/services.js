@@ -108,6 +108,7 @@ export function regionOk(blogger, campaign) {
 export function unmetRequirements(blogger, campaign) {
   const lang = blogger.lang;
   const out = [];
+  if (blogger.ugc_only && !isUgc(campaign)) out.push({ type: 'ugc_only' });
   if (!followersOk(blogger, campaign)) {
     out.push({ type: 'followers', min: campaign.min_followers, have: followersLabel(blogger.followers, lang) });
   }
@@ -149,6 +150,7 @@ export async function applyToCampaign(ctx, blogger, campaignId, message, opts = 
   if (c.my_status) throw new AppError('already_applied', 409);
   if (c.accepted >= c.slots) throw new AppError('campaign_full', 409);
   if (isUgc(c) && !opts.ugcAck) throw new AppError('ugc_ack', 409);
+  if (blogger.ugc_only && !isUgc(c)) throw new AppError('ugc_only', 409);
 
   if (!followersOk(blogger, c)) throw new AppError('followers_low', 409, { min: c.min_followers });
   if (!viewsOk(blogger, c)) {
@@ -371,6 +373,7 @@ export function moderationKeyboard(T, u, mode) {
           { text: T.modApprove, callback_data: `mod:a:${u.tg_id}` },
           { text: T.modReject, callback_data: `mod:r:${u.tg_id}` }
         ]];
+  if (mode === 'updated' && u.ugc_only) rows.unshift([{ text: T.modFullAccess, callback_data: `mod:f:${u.tg_id}` }]);
   const url = u.role === 'blogger' ? profileUrl(u.platform, u.profile) : null;
   if (url) rows.push([{ text: T.modProfile, url }]);
   return { inline_keyboard: rows };
@@ -455,7 +458,7 @@ async function closeCards(ctx, target, action, moderatorId, pressed, label) {
       const { text, extra } = moderationMessage(T, target, c.mode);
       const keyboard = extra.reply_markup.inline_keyboard.map((row) => row.filter((b) => b.url)).filter((row) => row.length);
       try {
-        await editMessage(ctx, c.chat_id, c.message_id, `${text}\n\n${decisionLine(T, action, who)}`, {
+        await editMessage(ctx, c.chat_id, c.message_id, `${text}\n\n${decisionLine(T, action, who)}${target.ugc_only && action === 'a' ? ` · ${T.ugcOnlyTag}` : ''}`, {
           reply_markup: { inline_keyboard: keyboard }
         });
       } catch (e) {
@@ -468,16 +471,18 @@ async function closeCards(ctx, target, action, moderatorId, pressed, label) {
 }
 
 // Moderator qarori. action: 'a' — tasdiqlash, 'r' — rad etish, 'b' — bloklash (tasdiqlangan profilni)
-// label — qarorni odam emas, tekshiruvchi agent qabul qilganda kartada yoziladigan nom
-export async function moderate(ctx, moderatorId, targetId, action, pressed = null, label = null) {
+// label — qarorni odam emas, tekshiruvchi agent qabul qilganda kartada yoziladigan nom.
+// ugcOnly — faqat UGC video uchun qabul; har qanday boshqa qaror bu cheklovni olib tashlaydi (setModeration).
+export async function moderate(ctx, moderatorId, targetId, action, pressed = null, { label = null, ugcOnly = false } = {}) {
   const status = action === 'a' ? 'approved' : 'rejected';
   const target = await getUser(ctx.db, targetId);
   if (!target || !isRegistered(target)) throw new AppError('gone', 404);
-  if (!(await setModeration(ctx.db, targetId, status, moderatorId))) throw new AppError('already', 409);
+  if (!(await setModeration(ctx.db, targetId, status, moderatorId, ugcOnly))) throw new AppError('already', 409);
   // Rad etilgan biznesning e'lonlari blogerlarga ko'rinmasin
   if (status === 'rejected' && target.role === 'business') await closeBusinessCampaigns(ctx.db, targetId);
   // Tasdiqlangan biznesda bepul sinov shu paytdan boshlanadi (10 kun, 2 e'lon)
   if (status === 'approved') await ensureAccess(ctx.db, { ...target, moderation: 'approved' });
+  target.ugc_only = ugcOnly ? 1 : 0;
   await closeCards(ctx, target, action, moderatorId, pressed, label);
 
   // Jamoa kiritgan biznesning Telegrami yo'q
@@ -486,7 +491,7 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
   const T = tr(target.lang);
   try {
     if (status === 'approved') {
-      const text = target.role === 'business' ? T.approvedBusiness : T.approvedBlogger;
+      const text = target.role === 'business' ? T.approvedBusiness : ugcOnly ? T.approvedUgcBlogger : T.approvedBlogger;
       await ctx.tg.send(targetId, text, { reply_markup: homeKeyboard(T, ctx, target.role) });
       // Tasdiq xabaridan keyin darhol rolga mos qoidalar
       const rules = await approvalRules(ctx.db, target, botIdOf(ctx.env.BOT_TOKEN));
@@ -502,6 +507,25 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
   }
   if (status === 'approved') await sendOpenAds(ctx, target);
   return { target, status };
+}
+
+// "Faqat UGC" cheklovini olib tashlaydi (obunachi 500 dan oshganda agent yoki jamoa tugmasi).
+// Cheklov bo'lmasa false. Xabar yuborilmasa ham kirish ochiq qoladi.
+export async function openFullAccess(ctx, userId) {
+  const res = await ctx.db
+    .prepare("UPDATE users SET ugc_only = 0, updated_at = ?2 WHERE tg_id = ?1 AND ugc_only = 1 AND moderation = 'approved'")
+    .bind(userId, now())
+    .run();
+  if (!res.meta.changes) return false;
+  const user = await getUser(ctx.db, userId);
+  const T = tr(user.lang);
+  try {
+    await ctx.tg.send(userId, T.fullAccessOpened, { reply_markup: homeKeyboard(T, ctx, user.role) });
+  } catch (e) {
+    console.warn('notify full access failed:', e.message);
+  }
+  await sendOpenAds(ctx, user);
+  return true;
 }
 
 // Yangi tasdiqlangan blogerga hozir ochiq mos e'lonlar haqida bitta xabar (ro'yxat + har biriga tugma).

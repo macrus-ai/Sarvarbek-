@@ -3,6 +3,8 @@
 //
 // - "Mos" (hamma talab bajarilgan va AI tekshiruvi ishlagan) blogerni agent o'zi tasdiqlaydi.
 //   "Shubhali" va "Mos emas" holatida qarorni odam qabul qiladi; agent hech kimni rad etmaydi.
+// - Instagramdagi obunachi 500 dan kam, taqiqlangan reklama yo'q va AI ishlagan bo'lsa, bloger faqat UGC video
+//   uchun qabul qilinadi (users.ugc_only). Ma'lumot yangilanganda obunachi qayta tekshiriladi.
 // - Raqamli talablarni kod hisoblaydi (Instagram ma'lumoti Meta Graph API'dan, igcheck.js).
 //   Claude faqat statistika skrinshotini o'qiydi va profil matnida taqiqlangan reklamani qidiradi.
 // - Claude'ga ism, telefon va Telegram ma'lumotlari yuborilmaydi.
@@ -15,7 +17,7 @@ import { ACCOUNTS_REACHED, FOLLOWERS, REACH, REELS_REACH } from './constants.js'
 import { getUser, listModCards } from './db.js';
 import { fetchInstagram } from './igcheck.js';
 import { statsImageUrl } from './images.js';
-import { moderate, notifyAdmins } from './services.js';
+import { moderate, notifyAdmins, openFullAccess } from './services.js';
 import { esc, fmtNum, now, profileUrl } from './util.js';
 
 // Talablar (jamoa 2026-12-08 da tasdiqlagan). O'zgarsa, agentlar/Miqyos/ dagi tavsif ham yangilanadi.
@@ -213,7 +215,15 @@ export const verdictOf = (checks) =>
 const TITLES = { ok: '✅ Mos', doubt: '⚠️ Shubhali', no: '❌ Mos emas' };
 const MARKS = { pass: '✅', doubt: '⚠️', fail: '❌' };
 
-export function reviewText(user, checks, approved = false) {
+const FOOTERS = {
+  none: 'Bu faqat tavsiya. Qarorni kartadagi tugma bilan o‘zingiz qabul qilasiz.',
+  full: 'Barcha talablar bajarilgan: bot blogerni o‘zi tasdiqladi.',
+  ugc: `Obunachi ${RULES.minFollowers} dan kam: bot blogerni faqat UGC video uchun qabul qildi.`,
+  opened: 'Talablar bajarildi: bot pullik va barter reklamaga kirishni ochdi.',
+  limited: 'Bloger hozir faqat UGC’da. To‘liq kirishni kartadagi tugma bilan o‘zingiz ochasiz.'
+};
+
+export function reviewText(user, checks, outcome = 'none') {
   const url = profileUrl(user.platform, user.profile);
   return [
     `🤖 <b>Tekshiruvchi: ${TITLES[verdictOf(checks)]}</b>`,
@@ -221,15 +231,13 @@ export function reviewText(user, checks, approved = false) {
     '',
     ...checks.map((c) => `${MARKS[c.state]} ${esc(c.text.trim())}`),
     '',
-    approved
-      ? '<i>Barcha talablar bajarilgan: bot blogerni o‘zi tasdiqladi.</i>'
-      : '<i>Bu faqat tavsiya. Qarorni kartadagi tugma bilan o‘zingiz qabul qilasiz.</i>'
+    `<i>${FOOTERS[outcome]}</i>`
   ].join('\n');
 }
 
 // Xulosa blogerning kartasiga javob bo'lib boradi. Karta topilmasa, jamoaga alohida xabar.
 async function post(ctx, user, text) {
-  const cards = (await listModCards(ctx.db, user.tg_id, 3)).filter((c) => c.mode !== 'updated');
+  const cards = (await listModCards(ctx.db, user.tg_id, 3)).filter((c) => user.ugc_only || c.mode !== 'updated');
   const extra = { link_preview_options: { is_disabled: true } };
   let sent = 0;
   for (const c of cards) {
@@ -267,7 +275,9 @@ export async function runReviews(ctx) {
 
   const user = await getUser(ctx.db, row.user_id);
   // Jamoa allaqachon qaror qilgan yoki profil o'chirilgan: tekshirish shart emas
-  if (!user || user.moderation !== 'pending' || user.role !== 'blogger') {
+  // Kutayotgan ariza yoki ma'lumotini yangilagan "faqat UGC" blogeri
+  const waiting = (u) => u?.role === 'blogger' && (u.moderation === 'pending' || (u.moderation === 'approved' && Boolean(u.ugc_only)));
+  if (!waiting(user)) {
     await ctx.db.prepare('DELETE FROM blogger_reviews WHERE user_id = ?1').bind(row.user_id).run();
     return { skipped: 1 };
   }
@@ -294,18 +304,27 @@ export async function runReviews(ctx) {
     .bind(verdict, now(), row.user_id, row.queued_at)
     .run();
   const fresh = await getUser(ctx.db, row.user_id);
-  if (!done.meta.changes || fresh?.moderation !== 'pending') return { skipped: 1 };
+  if (!done.meta.changes || !waiting(fresh)) return { skipped: 1 };
+
+  // Obunachi soni faqat Instagramdan: botda tanlangan oraliq bo'yicha hech narsa ochilmaydi
+  const followers = ig.state === 'ok' ? ig.profile.followers : null;
+  const small = Number.isFinite(followers) && followers < RULES.minFollowers;
   // AI ishlamagan bo'lsa, hech kim avtomatik tasdiqlanmaydi
-  let approved = false;
-  if (verdict === 'ok' && answer) {
-    try {
-      await moderate(ctx, null, row.user_id, 'a', null, '🤖 Tekshiruvchi');
-      approved = true;
-    } catch (e) {
-      // Jamoa shu orada qaror qilgan yoki yozib bo'lmadi: xulosa tavsiya sifatida boradi
-      console.warn('auto approve failed:', e.message);
+  const banned = Boolean(answer && BANNED[answer.banned]);
+  let outcome = 'none';
+  try {
+    if (fresh.moderation === 'approved') {
+      // Hali ham 500 dan kam va shubha yo'q: jamoaga yangilanish kartasi yetarli
+      if (small && !banned) return { reviewed: 1, verdict };
+      outcome = verdict === 'ok' && answer && (await openFullAccess(ctx, row.user_id)) ? 'opened' : 'limited';
+    } else if (answer && !banned && (verdict === 'ok' || small)) {
+      await moderate(ctx, null, row.user_id, 'a', null, { label: '🤖 Tekshiruvchi', ugcOnly: small });
+      outcome = small ? 'ugc' : 'full';
     }
+  } catch (e) {
+    // Jamoa shu orada qaror qilgan yoki yozib bo'lmadi: xulosa tavsiya sifatida boradi
+    console.warn('auto approve failed:', e.message);
   }
-  await post(ctx, fresh, reviewText(fresh, checks, approved));
-  return { reviewed: 1, verdict, ...(approved ? { approved: 1 } : {}) };
+  await post(ctx, fresh, reviewText(fresh, checks, outcome));
+  return { reviewed: 1, verdict, ...(outcome === 'none' || outcome === 'limited' ? {} : { approved: outcome }) };
 }

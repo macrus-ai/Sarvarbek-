@@ -119,6 +119,11 @@
       unmetTitle: 'Nega so‘rov yubora olmaysiz',
       unmetFix: 'Nima qilish kerak:',
       // Har bir talab: why — sabab (e'lon talabi va blogerda qancha), fix — so'rov yuborish uchun nima qilish kerak
+      unmet_ugc_only: () => ({
+        why: 'Siz hozir faqat UGC video uchun qabul qilingansiz. Pullik va barter reklama Instagramda 500 obunachidan ochiladi.',
+        fix: 'Obunachingiz 500 dan oshganda botda “Ma’lumotlarni yangilash” orqali ma’lumotlaringizni yangilang.'
+      }),
+      err_ugc_only: 'Siz hozir faqat UGC video e’lonlariga so‘rov yubora olasiz.',
       unmet_followers: (d) => ({
         why: `Kamida ${fmt(d.min)} obunachi kerak. Profilingizda: ${d.have}.`,
         fix: `Obunachilaringiz ${fmt(d.min)} dan oshganda botda “Ma’lumotlarni yangilash” tugmasi orqali obunachilar sonini yangilang. Shundan keyin so‘rov yubora olasiz.`
@@ -491,6 +496,11 @@
       notFit: 'Не подходит по требованиям',
       unmetTitle: 'Почему нельзя откликнуться',
       unmetFix: 'Что сделать:',
+      unmet_ugc_only: () => ({
+        why: 'Сейчас вы приняты только для UGC-видео. Платная и бартерная реклама открывается от 500 подписчиков в Instagram.',
+        fix: 'Когда наберёте 500 подписчиков, обновите данные в боте через «Обновить данные».'
+      }),
+      err_ugc_only: 'Сейчас вы можете откликаться только на объявления UGC-видео.',
       unmet_followers: (d) => ({
         why: `Нужно от ${fmt(d.min)} подписчиков. В вашем профиле: ${d.have}.`,
         fix: `Когда подписчиков станет больше ${fmt(d.min)}, обновите их число в боте кнопкой «Обновить данные». После этого сможете откликнуться.`
