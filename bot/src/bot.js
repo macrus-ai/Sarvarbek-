@@ -17,6 +17,7 @@ import {
   sendModerationCardTo, sendOpenAds, openFullAccess
 } from './services.js';
 import { queueReview } from './review.js';
+import { accepts, classifyScreenshot } from './statscheck.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
 import { rulesText } from './rules.js';
@@ -31,7 +32,7 @@ import { botIdOf, esc, guessLang, isAdmin, isManagedId, isRegistered, normalizeP
 const FLOW = {
   business: ['name', 'company', 'category', 'region', 'phone'],
   blogger: [
-    'name', 'platform', 'profile', 'followers', 'reels', 'posts', 'reach', 'accounts', 'stats', 'niche', 'region', 'phone'
+    'name', 'platform', 'profile', 'followers', 'reels', 'posts', 'reach', 'accounts', 'stats', 'stats_geo', 'niche', 'region', 'phone'
   ]
 };
 const BUTTON_STEPS = new Set([
@@ -39,13 +40,35 @@ const BUTTON_STEPS = new Set([
 ]);
 
 // Reels, postlar va qamrov savollari faqat Instagram blogerlari uchun
-const INSTAGRAM_STEPS = new Set(['reels', 'posts', 'accounts']);
+const INSTAGRAM_STEPS = new Set(['reels', 'posts', 'accounts', 'stats_geo']);
 const stepApplies = (step, user) => !INSTAGRAM_STEPS.has(step) || user.platform === 'Instagram';
 
 // Platforma Instagram bo'lmasa, Instagramga xos javoblar tozalanadi (eski reels_reach ham)
 const NOT_INSTAGRAM = { reels_reach: null, reels_views: null, posts_views: null, accounts_reached: null };
 
 const statsKeyboard = (T) => ({ inline_keyboard: [[{ text: T.statsSkip, callback_data: 'stats:skip' }]] });
+
+// Statistika skrinshoti qadamlari. Instagram: 1) umumiy panel, 2) hududlar; boshqa platformalar: bitta rasm.
+const STATS_STEPS = new Set(['stats', 'stats_geo']);
+const STATS_SAMPLES = { overview: 'namuna-1-umumiy-panel.png', geo: 'namuna-2-hududlar.png', any: 'namuna-statistika.png' };
+const expectOf = (step, platform) => (step === 'stats_geo' ? 'geo' : platform === 'Instagram' ? 'overview' : 'any');
+const statsFields = (expect, fileId) =>
+  expect === 'geo' ? { stats2_file_id: fileId, stats2_key: newImageKey() } : { stats_file_id: fileId, stats_key: newImageKey() };
+
+// AI tekshiruvi bir necha soniya oladi: bloger "yozmoqda..." ni ko'rib turadi
+async function checkShot(ctx, chatId, fileId) {
+  await ctx.tg.call('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
+  return classifyScreenshot(ctx, fileId);
+}
+
+// Namuna rasm (ochiq manzildan); yuborilmasa, savol baribir chiqadi
+async function sendStatsSample(ctx, chatId, T, expect) {
+  try {
+    await ctx.tg.photo(chatId, `${ctx.origin}/${STATS_SAMPLES[expect]}`, T.statsSample(expect));
+  } catch (e) {
+    console.warn('stats sample failed:', e.message);
+  }
+}
 
 // "Orqaga" tugmasi: birinchi ikki qadamdan (til, rol) boshqa hamma savolda chiqadi
 const NO_BACK = new Set(['lang', 'role']);
@@ -163,13 +186,11 @@ async function ask(ctx, user, step) {
     case 'accounts':
       return send(id, T.askAccounts, { reply_markup: rangeButtons(ACCOUNTS_REACHED, accountsLabel, 'acc', lang) });
     case 'stats':
-      // Namuna rasm (ochiq manzildan); yuborilmasa, savol baribir chiqadi
-      try {
-        await ctx.tg.photo(id, `${ctx.origin}/namuna-statistika.png`, T.statsSample);
-      } catch (e) {
-        console.warn('stats sample failed:', e.message);
-      }
+      await sendStatsSample(ctx, id, T, expectOf('stats', user.platform));
       return send(id, T.askStats(user.platform), { reply_markup: statsKeyboard(T) });
+    case 'stats_geo':
+      await sendStatsSample(ctx, id, T, 'geo');
+      return send(id, T.askStatsGeo, { reply_markup: statsKeyboard(T) });
     case 'followers':
       return send(id, T.askFollowers, {
         reply_markup: {
@@ -186,10 +207,10 @@ async function ask(ctx, user, step) {
 /* ---------- Ro'yxatdan o'tgan bloger ma'lumotini yangilashi ---------- */
 
 // Faqat tanlangan guruhdagi savollar beriladi, reg_step 'done' bo'lib qoladi (users.edit_step = 'guruh:qadam')
-const STAT_STEPS = ['followers', 'reels', 'posts', 'reach', 'accounts', 'stats'];
+const STAT_STEPS = ['followers', 'reels', 'posts', 'reach', 'accounts', 'stats', 'stats_geo'];
 const EDIT_GROUPS = {
   stats: STAT_STEPS,
-  photo: ['stats'],
+  photo: ['stats', 'stats_geo'],
   link: ['platform', 'profile', ...STAT_STEPS], // yangi akkauntning statistikasi ham so'raladi
   name: ['name'],
   niche: ['niche'],
@@ -249,7 +270,7 @@ async function saveEdit(ctx, view, fields) {
   }
   const newAccount = step === 'profile' && (changes.profile !== user.profile || changes.platform !== user.platform);
   // Eski akkauntning skrinshoti (va "Tasdiqlangan" belgisi) yangisiga o'tmaydi
-  if (newAccount) changes = { ...changes, stats_file_id: null, stats_key: null };
+  if (newAccount) changes = { ...changes, stats_file_id: null, stats_key: null, stats2_file_id: null, stats2_key: null };
   const merged = { ...user, ...changes };
   const next = steps.slice(steps.indexOf(step) + 1).find((s) => stepApplies(s, merged)) || null;
 
@@ -291,6 +312,8 @@ async function save(ctx, user, fields) {
   const merged = { ...user, ...fields };
   let next = 'done';
   for (let i = flow.indexOf(user.reg_step) + 1; i < flow.length; i += 1) {
+    // Hududlar rasmi 1-qadamda (teskari tartibda) kelib bo'lgan bo'lsa, qayta so'ralmaydi
+    if (flow[i] === 'stats_geo' && merged.stats2_file_id) continue;
     if (stepApplies(flow[i], merged)) {
       next = flow[i];
       break;
@@ -624,7 +647,7 @@ async function onMessage(msg, ctx) {
 
   // Tahrir paytida boshqa savolga rasm kelsa, u statistika rasmi deb olinadi (pastdagi default)
   const view = editView(user);
-  const answering = msg.photo && view.reg_step !== 'stats' ? user : view;
+  const answering = msg.photo && !STATS_STEPS.has(view.reg_step) ? user : view;
   switch (answering.reg_step) {
     case 'name':
       if (text.length < 2 || text.length > 60 || text.startsWith('/')) return ctx.tg.send(id, T.errName);
@@ -638,11 +661,24 @@ async function onMessage(msg, ctx) {
       if (!url) return ctx.tg.send(id, T.errProfile(answering.platform));
       return advance(ctx, answering, { profile: url });
     }
-    case 'stats': {
-      // Statistika skrinshoti: rasm (Telegram file_id saqlanadi)
+    case 'stats':
+    case 'stats_geo': {
+      // Statistika skrinshoti: rasm (Telegram file_id saqlanadi). AI namunaga mos ekranmi deb tekshiradi:
+      // mos kelmasa qabul qilinmaydi. Tekshirib bo'lmasa (kalit yo'q, xato) — qabul qilinadi.
       const photo = Array.isArray(msg.photo) ? msg.photo[msg.photo.length - 1] : null;
       if (!photo?.file_id) return ctx.tg.send(id, T.errStats, { reply_markup: statsKeyboard(T) });
-      return advance(ctx, answering, { stats_file_id: photo.file_id, stats_key: newImageKey() });
+      const expect = expectOf(answering.reg_step, answering.platform);
+      const check = await checkShot(ctx, id, photo.file_id);
+      if (check && !accepts(expect, check.kind)) {
+        // To'g'ri rasm, faqat tartibi teskari (masalan, ikkalasi albom bo'lib keldi): o'z joyiga saqlanadi
+        const swapped = (expect === 'overview' && check.kind === 'geo') || (expect === 'geo' && check.kind === 'overview');
+        if (swapped) {
+          await updateUser(ctx.db, id, statsFields(check.kind, photo.file_id));
+          return ctx.tg.send(id, T.statsOtherSaved(check.kind), { reply_markup: statsKeyboard(T) });
+        }
+        return ctx.tg.send(id, T.statsWrong(expect, check.kind), { reply_markup: statsKeyboard(T) });
+      }
+      return advance(ctx, answering, statsFields(expect, photo.file_id));
     }
     case 'phone':
       return onPhone(ctx, answering, msg, text);
@@ -650,11 +686,23 @@ async function onMessage(msg, ctx) {
       // Ro'yxatdan o'tgan bloger keyinroq statistika skrinshotini yuborsa: saqlanadi, adminlarga kartada boradi
       const late = Array.isArray(msg.photo) ? msg.photo[msg.photo.length - 1] : null;
       if (late?.file_id && user.role === 'blogger' && isRegistered(user)) {
+        // Qaysi rasm ekanini AI aniqlaydi (Instagram: umumiy panel yoki hududlar). Mos bo'lmasa — qabul qilinmaydi.
+        const ig = user.platform === 'Instagram';
+        const check = await checkShot(ctx, id, late.file_id);
+        let expect;
+        if (check) {
+          if (ig && (check.kind === 'overview' || check.kind === 'geo')) expect = check.kind;
+          else if (!ig && accepts('any', check.kind)) expect = 'any';
+          else return ctx.tg.send(id, T.statsWrongLate(ig, check.kind));
+        } else {
+          // Tekshirib bo'lmadi: birinchi rasm bor, ikkinchisi yo'q bo'lsa — bu hududlar rasmi deb olinadi
+          expect = !ig ? 'any' : user.stats_file_id && !user.stats2_file_id ? 'geo' : 'overview';
+        }
         // save() emas: u 'done' holatidagi foydalanuvchini ro'yxatdan o'tish boshiga qaytarib qo'yardi
-        const fields = { stats_file_id: late.file_id, stats_key: newImageKey() };
+        const fields = statsFields(expect, late.file_id);
         await updateUser(ctx.db, id, fields);
         const saved = { ...user, ...fields };
-        await ctx.tg.send(id, T.statsLate);
+        await ctx.tg.send(id, expect === 'geo' ? T.statsLateGeo(Boolean(saved.stats_file_id)) : T.statsLate);
         if (user.moderation === 'approved') {
           await sendModerationCard(ctx, saved, 'updated');
           // Rasm keyin keldi: agent uni ham tekshirib, jamoaga xulosa yozadi (hech narsani o'zgartirmaydi)
@@ -935,7 +983,7 @@ async function onCallback(cq, ctx) {
     }
     case 'stats': {
       // Skrinshotsiz davom etish (oldin yuborilgan bo'lsa, o'shanisi saqlanib qoladi)
-      if (value !== 'skip' || user.reg_step !== 'stats') return stale();
+      if (value !== 'skip' || !STATS_STEPS.has(user.reg_step)) return stale();
       await ack();
       await markChosen(T.statsSkip);
       return advance(ctx, user, {});

@@ -267,6 +267,7 @@
       viewsVideo: 'Videolar (o‘rtacha)',
       upTo: (n) => `${n} gacha`,
       stats: 'Statistika',
+      statsGeo: 'Hududlar',
       verified: 'Tasdiqlangan',
       historyDone: (n) => `Miqyosda ${n} ta ish bajargan`,
       contactHidden: 'Telegram va telefon raqami so‘rovni qabul qilgach ko‘rinadi.',
@@ -649,6 +650,7 @@
       viewsVideo: 'Видео (в среднем)',
       upTo: (n) => `до ${n}`,
       stats: 'Статистика',
+      statsGeo: 'Города',
       verified: 'Подтверждён',
       historyDone: (n) => `Выполнено работ в Miqyos: ${n}`,
       contactHidden: 'Telegram и телефон будут видны после того, как вы примете отклик.',
@@ -1522,11 +1524,14 @@
           ? `<p class="muted small">🔒 ${esc(t('contactHidden'))}</p>`
           : '';
     const reach = viewsHTML(b);
-    const stats = b.statsImage
-      ? `<button type="button" class="stats-thumb" data-act="lightbox" data-src="${esc(b.statsImage)}" aria-label="${esc(t('stats'))}">
-          <img src="${esc(b.statsImage)}" alt="" loading="lazy" decoding="async"><span>${icon('image')}${esc(t('stats'))}</span>
+    // Statistika skrinshotlari: umumiy va (Instagram) hududlar bo'yicha
+    const thumb = (src, label) =>
+      src
+        ? `<button type="button" class="stats-thumb" data-act="lightbox" data-src="${esc(src)}" aria-label="${esc(label)}">
+          <img src="${esc(src)}" alt="" loading="lazy" decoding="async"><span>${icon('image')}${esc(label)}</span>
         </button>`
-      : '';
+        : '';
+    const stats = thumb(b.statsImage, t('stats')) + thumb(b.statsImage2, t('statsGeo'));
     const profile = b.profileUrl
       ? `<button type="button" class="link-btn" data-act="link" data-url="${esc(b.profileUrl)}">${icon('link')}<span>${esc(t('openProfile'))}</span></button>`
       : `<span class="muted">${esc(b.profile)}</span>`;

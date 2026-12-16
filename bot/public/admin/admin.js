@@ -396,7 +396,8 @@
       fact('Auditoriya', esc(u.region)),
       fact('Telegram', tgLink(u)),
       fact('Telefon', esc(u.phone)),
-      fact('Statistika', u.statsImage ? 'skrinshot bor' : 'yuborilmagan')
+      fact('Statistika', u.statsImage ? 'skrinshot bor' : 'yuborilmagan'),
+      u.statsImage2 ? fact('Hududlar', 'skrinshot bor') : ''
     ].join('');
   }
 
@@ -715,6 +716,7 @@
         <section class="card"><dl class="facts">${userFacts(u)}${fact('Til', u.lang === 'ru' ? 'Ruscha' : 'O‘zbekcha')}</dl></section>
         ${u.role === 'business' && u.moderation === 'approved' ? accessCard(u) : ''}
         ${photo(u.statsImage, 'Statistika')}
+        ${photo(u.statsImage2, 'Hududlar')}
         <div class="btn-row">${actions.join('')}</div>
         ${related}`);
     } catch (e) {

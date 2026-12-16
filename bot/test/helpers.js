@@ -381,8 +381,14 @@ export async function registerBlogger(
   await press(env, user, `pst:${posts}`);
   await press(env, user, `rch:${reach}`);
   await press(env, user, `acc:${accounts}`);
-  if (stats) await sendPhoto(env, user, `stats-${user.id}`);
-  else await press(env, user, 'stats:skip');
+  // Instagram: 1) umumiy panel, 2) hududlar skrinshoti
+  if (stats) {
+    await sendPhoto(env, user, `stats-${user.id}`);
+    await sendPhoto(env, user, `geo-${user.id}`);
+  } else {
+    await press(env, user, 'stats:skip');
+    await press(env, user, 'stats:skip');
+  }
   await press(env, user, `niche:${niche}`);
   await press(env, user, `rgn:${region}`);
   await shareContact(env, user, '+998935556677');

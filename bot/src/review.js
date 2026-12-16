@@ -185,10 +185,14 @@ async function askClaude(ctx, user, ig) {
 
   const content = [];
   const image = user.stats_file_id ? statsImageUrl(user.tg_id, user.stats_key) : null;
+  // Ikkinchi skrinshot: hududlar bo'yicha obunachilar (raqamlarni solishtirish uchun emas, qo'shimcha)
+  const geo = user.stats2_file_id ? statsImageUrl(user.tg_id, user.stats2_key) : null;
   if (image) content.push({ type: 'image', source: { type: 'url', url: `${ctx.origin}${image}` } });
+  if (geo) content.push({ type: 'image', source: { type: 'url', url: `${ctx.origin}${geo}` } });
+  const shots = image && geo ? 'yuqorida (1-rasm umumiy panel, 2-rasm hududlar)' : image ? 'yuqorida' : geo ? 'faqat hududlar rasmi yuqorida' : 'berilmagan';
   content.push({
     type: 'text',
-    text: `Bloger tanlagan oraliqlar:\n${declared}\n\nStatistika skrinshoti: ${image ? 'yuqorida' : 'berilmagan'}\n\n<profil>\n${profile}\n</profil>`
+    text: `Bloger tanlagan oraliqlar:\n${declared}\n\nStatistika skrinshoti: ${shots}\n\n<profil>\n${profile}\n</profil>`
   });
 
   const client = new Anthropic({ apiKey: ctx.env.ANTHROPIC_API_KEY, timeout: TIMEOUT_MS, maxRetries: 0 });
@@ -203,7 +207,7 @@ async function askClaude(ctx, user, ig) {
   });
   if (response.stop_reason !== 'end_turn') throw new Error(`stop_reason: ${response.stop_reason}`);
   const answer = JSON.parse(response.content.filter((b) => b.type === 'text').map((b) => b.text).join(''));
-  return { ...answer, hasScreenshot: Boolean(image) };
+  return { ...answer, hasScreenshot: Boolean(image || geo) };
 }
 
 // Skrinshotdan o'qilgan qiymatlarni Instagramdagi haqiqiy ma'lumot bilan kod solishtiradi

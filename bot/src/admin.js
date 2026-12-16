@@ -164,6 +164,7 @@ function userOut(u) {
     niche: business ? null : nicheLabel(u.niche, UZ) || null,
     region: u.region ? regionLabel(u.region, UZ) : null,
     statsImage: u.stats_file_id ? statsImageUrl(u.tg_id, u.stats_key) : null,
+    statsImage2: u.stats2_file_id ? statsImageUrl(u.tg_id, u.stats2_key) : null,
     campaigns: u.campaigns_count ?? null,
     applications: u.applications_count ?? null
   };
