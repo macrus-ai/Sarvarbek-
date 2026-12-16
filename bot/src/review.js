@@ -15,6 +15,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { AI_MODEL } from './ai.js';
 import { ACCOUNTS_REACHED, FOLLOWERS, REACH, REELS_REACH } from './constants.js';
 import { getUser, listModCards } from './db.js';
+import { tr } from './i18n.js';
 import { fetchInstagram } from './igcheck.js';
 import { statsImageUrl } from './images.js';
 import { moderate, notifyAdmins, openFullAccess } from './services.js';
@@ -150,6 +151,7 @@ const SYSTEM = [
   '- match: bu Instagram statistikasi va undagi ko‘ringan raqamlar tanlangan oraliqlarga zid emas;',
   '- mismatch: ko‘ringan kamida bitta raqam tanlangan oraliqdan aniq farq qiladi, yoki rasm tahrirlangani sezilib turibdi;',
   '- unreadable: raqamlarni o‘qib bo‘lmaydi yoki solishtiradigan raqam ko‘rinmaydi;',
+  'mismatch faqat o‘sha ko‘rsatkichning o‘zi farq qilganda: ko‘rishlar (views) 30 kunlik qamrov (accounts reached) emas. Faqat yosh, jins yoki shahar foizlari ko‘rinsa — unreadable.',
   '- not_stats: bu statistika emas;',
   '- none: skrinshot berilmagan.',
   'screenshot_note: o‘zbek tilida (lotin) bitta qisqa gap: nimani ko‘rdingiz.',
@@ -231,13 +233,38 @@ function screenshotChecks(answer, ig) {
   return checks;
 }
 
+// Solishtiradigan raqami yo'q rasm: qabulga to'sqinlik qilmaydi, lekin biznesga ham ko'rsatilmaydi
+const RETAKE = new Set(['unreadable', 'not_stats']);
+
+// Rasm taqdiri: 'ok' — biznesga ko'rsatiladi; 'retake' — yashiriladi, boshqasi so'raladi;
+// 'bad' — yashiriladi, qarorni jamoa qiladi; null — rasm yo'q yoki AI ishlamadi (hech narsa o'zgarmaydi)
+function shotState(answer, ig) {
+  if (!answer?.hasScreenshot) return null;
+  if (screenshotChecks(answer, ig).length) return 'bad';
+  if (answer.screenshot === 'match') return 'ok';
+  return RETAKE.has(answer.screenshot) ? 'retake' : 'bad';
+}
+
+async function askRetake(ctx, user) {
+  const T = tr(user.lang);
+  try {
+    await ctx.tg.send(user.tg_id, T.statsRetake, {
+      reply_markup: { inline_keyboard: [[{ text: T.sendPhotoButton, callback_data: 'edit:photo' }]] }
+    });
+  } catch (e) {
+    console.warn('ask new screenshot failed:', e.message);
+  }
+}
+
 export function aiChecks(answer, ig) {
   if (!answer) return [doubt('AI tekshiruvi ishlamadi: skrinshot va profil matnini o‘zingiz ko‘ring')];
   const note = String(answer.screenshot_note || '').slice(0, 200);
   const checks = [];
   if (!answer.hasScreenshot) checks.push(info('Statistika skrinshoti yo‘q: blogerdan keyinroq yuborishi so‘raladi'));
   else if (answer.screenshot === 'match') checks.push(pass(`Skrinshot mos. ${note}`));
-  else checks.push(doubt(`Skrinshot: ${note || 'o‘qib bo‘lmadi'}`));
+  else if (RETAKE.has(answer.screenshot)) {
+    checks.push(info(`Skrinshot yaroqsiz, biznesga ko‘rsatilmaydi: ${note || 'o‘qib bo‘lmadi'}`));
+  } else checks.push(doubt(`Skrinshot: ${note || 'o‘qib bo‘lmadi'}`));
   checks.push(...screenshotChecks(answer, ig));
   if (BANNED[answer.banned]) {
     checks.push(fail(`Taqiqlangan reklama (${BANNED[answer.banned]}): ${String(answer.banned_evidence || '').slice(0, 200)}`));
@@ -313,8 +340,10 @@ export async function runReviews(ctx) {
   const user = await getUser(ctx.db, row.user_id);
   // Jamoa allaqachon qaror qilgan yoki profil o'chirilgan: tekshirish shart emas
   // Kutayotgan ariza yoki ma'lumotini yangilagan "faqat UGC" blogeri
+  // stats_hidden: rasm hali tekshirilmagan — jamoa shu orada tasdiqlasa ham tekshiriladi
   const waiting = (u) =>
-    u?.role === 'blogger' && (u.moderation === 'pending' || (u.moderation === 'approved' && Boolean(u.ugc_only || row.after_approval)));
+    u?.role === 'blogger' &&
+    (u.moderation === 'pending' || (u.moderation === 'approved' && Boolean(u.ugc_only || row.after_approval || u.stats_hidden)));
   if (!waiting(user)) {
     await ctx.db.prepare('DELETE FROM blogger_reviews WHERE user_id = ?1').bind(row.user_id).run();
     return { skipped: 1 };
@@ -342,7 +371,16 @@ export async function runReviews(ctx) {
     .bind(verdict, now(), row.user_id, row.queued_at)
     .run();
   const fresh = await getUser(ctx.db, row.user_id);
-  if (!done.meta.changes || !waiting(fresh)) return { skipped: 1 };
+  if (!done.meta.changes) return { skipped: 1 };
+  // Faqat tekshirilgan rasmning o'zi belgilanadi: shu orada almashgan bo'lsa, yangisi yashirinligicha qoladi
+  const shot = shotState(answer, ig);
+  if (shot) {
+    await ctx.db
+      .prepare('UPDATE users SET stats_hidden = ?1 WHERE tg_id = ?2 AND stats_key IS ?3 AND stats2_key IS ?4')
+      .bind(shot === 'ok' ? 0 : 1, row.user_id, user.stats_key ?? null, user.stats2_key ?? null)
+      .run();
+  }
+  if (!waiting(fresh)) return { skipped: 1 };
 
   // Obunachi soni faqat Instagramdan: botda tanlangan oraliq bo'yicha hech narsa ochilmaydi
   const followers = ig.state === 'ok' ? ig.profile.followers : null;
@@ -350,6 +388,8 @@ export async function runReviews(ctx) {
   // AI ishlamagan bo'lsa, hech kim avtomatik tasdiqlanmaydi
   const banned = Boolean(answer && BANNED[answer.banned]);
   let outcome = 'none';
+  // UGC blogeridan rasm so'ralmaydi
+  const retake = shot === 'retake' && !banned && !small && !fresh.ugc_only && fresh.moderation !== 'rejected';
   try {
     if (fresh.moderation === 'approved' && !fresh.ugc_only) {
       outcome = 'late';
@@ -365,6 +405,7 @@ export async function runReviews(ctx) {
     // Jamoa shu orada qaror qilgan yoki yozib bo'lmadi: xulosa tavsiya sifatida boradi
     console.warn('auto approve failed:', e.message);
   }
+  if (retake) await askRetake(ctx, fresh);
   await post(ctx, fresh, reviewText(fresh, checks, outcome), Boolean(fresh.ugc_only || row.after_approval));
   return { reviewed: 1, verdict, ...(['none', 'limited', 'late'].includes(outcome) ? {} : { approved: outcome }) };
 }

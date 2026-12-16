@@ -27,7 +27,7 @@ export const appUrl = (ctx, tab) => `${ctx.origin}/${tab ? `?tab=${tab}` : ''}`;
 // biznes esa ilova ichidan o'chirib, qaytadan ro'yxatdan o'tadi (eski e'lonlar qolmasin).
 // Rasm yubormagan blogerga alohida tugma (UGC blogeridan rasm so'ralmaydi)
 const photoRow = (T, user) =>
-  user?.role === 'blogger' && !user.stats_file_id && !user.ugc_only ? [[{ text: T.sendPhotoButton, callback_data: 'edit:photo' }]] : [];
+  user?.role === 'blogger' && (!user.stats_file_id || user.stats_hidden) && !user.ugc_only ? [[{ text: T.sendPhotoButton, callback_data: 'edit:photo' }]] : [];
 
 export const homeKeyboard = (T, ctx, role, user = null) => ({
   inline_keyboard: [
