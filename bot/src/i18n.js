@@ -254,7 +254,7 @@ const uz = {
   statsRetake:
     '📸 Yuborgan statistika rasmingizda obunachi va qamrov raqamlari ko‘rinmayapti, shuning uchun u bizneslarga ko‘rsatilmaydi.\n\n'
     + 'Professional panelning bosh sahifasini (obunachilar, ko‘rishlar, 30 kun) skrinshot qilib yuboring.',
-  statsLate: '✅ Rahmat! Rasm anketangizga qo‘shildi, profilingizda “Tasdiqlangan” belgisi paydo bo‘ldi.',
+  statsLate: '✅ Rahmat! Rasm anketangizga qo‘shildi. Tekshiruvdan o‘tgan rasm bizneslarga “Tasdiqlangan” belgisi bilan ko‘rinadi.',
   sendStatsLater:
     '📊 Tez kunda auditoriya statistikangiz skrinshotini shu yerga yuboring. Hech qanday tugma bosish shart emas, rasmning o‘zini yuborsangiz kifoya: u anketangizga qo‘shib qo‘yiladi.',
   verified: '✅ Tasdiqlangan',
@@ -814,7 +814,7 @@ const ru = {
   statsRetake:
     '📸 На присланном фото статистики не видно числа подписчиков и охвата, поэтому бизнесы его не увидят.\n\n'
     + 'Пришлите скриншот главной страницы профессиональной панели (подписчики, просмотры, 30 дней).',
-  statsLate: '✅ Спасибо! Фото добавлено в вашу анкету, в профиле появилась отметка «Подтверждён».',
+  statsLate: '✅ Спасибо! Фото добавлено в вашу анкету. Прошедшее проверку фото бизнесы увидят с отметкой «Подтверждён».',
   sendStatsLater:
     '📊 В ближайшее время пришлите сюда скриншот статистики аудитории. Никакие кнопки нажимать не нужно, достаточно отправить само фото: оно добавится в вашу анкету.',
   verified: '✅ Подтверждён',
