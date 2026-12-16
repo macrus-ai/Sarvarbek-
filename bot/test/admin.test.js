@@ -73,7 +73,8 @@ test('admin yangi foydalanuvchini moderatsiya kartasi bilan bir marta oladi', as
     .bind(311)
     .first();
   assert.deepEqual(row, { reels_views: null, posts_views: null, accounts_reached: null, reels_reach: null });
-  assert.equal((await api(env, blogger, '/api/me')).data.user.moderation, 'approved');
+  // Yangi akkaunt: jamoa qayta tasdiqlaguncha kutadi
+  assert.equal((await api(env, blogger, '/api/me')).data.user.moderation, 'pending');
 });
 
 test('admin yangi kampaniyani ko‘radi va yopa oladi', async () => {
