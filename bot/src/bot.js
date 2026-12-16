@@ -16,7 +16,7 @@ import {
   moderateCampaign, moderationEnabled, pendingKeyboard, resubmitKeyboard, sendAdCard, sendModerationCard,
   sendModerationCardTo, sendOpenAds, openFullAccess
 } from './services.js';
-import { queueReview } from './review.js';
+import { queueReview, reviewEnabled } from './review.js';
 import { accepts, classifyScreenshot } from './statscheck.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
@@ -52,8 +52,11 @@ const statsKeyboard = (T) => ({ inline_keyboard: [[{ text: T.statsSkip, callback
 const STATS_STEPS = new Set(['stats', 'stats_geo']);
 const STATS_SAMPLES = { overview: 'namuna-1-umumiy-panel.png', geo: 'namuna-2-hududlar.png', any: 'namuna-statistika.png' };
 const expectOf = (step, platform) => (step === 'stats_geo' ? 'geo' : platform === 'Instagram' ? 'overview' : 'any');
-const statsFields = (expect, fileId) =>
-  expect === 'geo' ? { stats2_file_id: fileId, stats2_key: newImageKey() } : { stats_file_id: fileId, stats_key: newImageKey() };
+// Tekshiruvchi ko'radigan (Instagram) blogerning yangi rasmi tekshirilguncha biznesga ko'rsatilmaydi (stats_hidden)
+const statsFields = (ctx, user, expect, fileId) => ({
+  ...(expect === 'geo' ? { stats2_file_id: fileId, stats2_key: newImageKey() } : { stats_file_id: fileId, stats_key: newImageKey() }),
+  stats_hidden: reviewEnabled(ctx.env) && user.platform === 'Instagram' ? 1 : 0
+});
 
 // AI tekshiruvi bir necha soniya oladi: bloger "yozmoqda..." ni ko'rib turadi
 async function checkShot(ctx, chatId, fileId) {
@@ -270,7 +273,7 @@ async function saveEdit(ctx, view, fields) {
   }
   const newAccount = step === 'profile' && (changes.profile !== user.profile || changes.platform !== user.platform);
   // Eski akkauntning skrinshoti (va "Tasdiqlangan" belgisi) yangisiga o'tmaydi
-  if (newAccount) changes = { ...changes, stats_file_id: null, stats_key: null, stats2_file_id: null, stats2_key: null };
+  if (newAccount) changes = { ...changes, stats_file_id: null, stats_key: null, stats2_file_id: null, stats2_key: null, stats_hidden: 0 };
   const merged = { ...user, ...changes };
   const next = steps.slice(steps.indexOf(step) + 1).find((s) => stepApplies(s, merged)) || null;
 
@@ -673,12 +676,12 @@ async function onMessage(msg, ctx) {
         // To'g'ri rasm, faqat tartibi teskari (masalan, ikkalasi albom bo'lib keldi): o'z joyiga saqlanadi
         const swapped = (expect === 'overview' && check.kind === 'geo') || (expect === 'geo' && check.kind === 'overview');
         if (swapped) {
-          await updateUser(ctx.db, id, statsFields(check.kind, photo.file_id));
+          await updateUser(ctx.db, id, statsFields(ctx, answering, check.kind, photo.file_id));
           return ctx.tg.send(id, T.statsOtherSaved(check.kind), { reply_markup: statsKeyboard(T) });
         }
         return ctx.tg.send(id, T.statsWrong(expect, check.kind), { reply_markup: statsKeyboard(T) });
       }
-      return advance(ctx, answering, statsFields(expect, photo.file_id));
+      return advance(ctx, answering, statsFields(ctx, answering, expect, photo.file_id));
     }
     case 'phone':
       return onPhone(ctx, answering, msg, text);
@@ -699,7 +702,7 @@ async function onMessage(msg, ctx) {
           expect = !ig ? 'any' : user.stats_file_id && !user.stats2_file_id ? 'geo' : 'overview';
         }
         // save() emas: u 'done' holatidagi foydalanuvchini ro'yxatdan o'tish boshiga qaytarib qo'yardi
-        const fields = statsFields(expect, late.file_id);
+        const fields = statsFields(ctx, user, expect, late.file_id);
         await updateUser(ctx.db, id, fields);
         const saved = { ...user, ...fields };
         await ctx.tg.send(id, expect === 'geo' ? T.statsLateGeo(Boolean(saved.stats_file_id)) : T.statsLate);

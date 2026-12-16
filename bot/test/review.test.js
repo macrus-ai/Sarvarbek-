@@ -250,3 +250,68 @@ test('skrinshotsiz mos bloger tasdiqlanadi, rasm so‘raladi; keyin yuborsa qo�
   assert.ok(tg.calls.some((c) => /Bloger allaqachon tasdiqlangan/.test(c.body?.text || '')));
   assert.equal(await moderation(env, 716), 'approved');
 });
+
+const shown = (env, id) => env.DB.prepare('SELECT stats_hidden FROM users WHERE tg_id = ?1').bind(id).first('stats_hidden');
+const asked = (id) => tg.sent(id).filter((c) => /bizneslarga ko‘rsatilmaydi/.test(c.body.text || ''));
+
+test('mos skrinshot biznesga ko‘rsatiladi', async () => {
+  const env = full();
+  await check(env, 730);
+  assert.equal(await shown(env, 730), 0);
+  assert.equal(asked(730).length, 0);
+});
+
+test('raqami yo‘q skrinshot: bloger qabul qilinadi, rasm yashiriladi va boshqasi so‘raladi', async () => {
+  const env = full();
+  answer = { ...GOOD, screenshot: 'unreadable', screenshot_note: 'Faqat yosh foizlari.' };
+  const text = await check(env, 731);
+  assert.match(text, /✅ Mos<\/b>/);
+  assert.match(text, /biznesga ko‘rsatilmaydi/);
+  assert.equal(await moderation(env, 731), 'approved');
+  assert.equal(await shown(env, 731), 1);
+  assert.equal(asked(731).length, 1);
+  assert.equal(asked(731)[0].body.reply_markup.inline_keyboard[0][0].callback_data, 'edit:photo');
+
+  // Yangi rasm tekshirilguncha yashirin, mos chiqqach ko'rsatiladi
+  answer = GOOD;
+  await sendPhoto(env, tgUser(731), 'better-stats');
+  assert.equal(await shown(env, 731), 1);
+  await runCron(env);
+  assert.equal(await shown(env, 731), 0);
+});
+
+test('tanlangan oraliqqa zid skrinshot: qarorni jamoa qiladi, rasm yashiriladi', async () => {
+  const env = full();
+  answer = { ...GOOD, screenshot: 'mismatch', screenshot_note: 'Qamrov kam.' };
+  assert.match(await check(env, 732), /⚠️ Shubhali/);
+  assert.equal(await moderation(env, 732), 'pending');
+  assert.equal(await shown(env, 732), 1);
+  assert.equal(asked(732).length, 0);
+});
+
+test('tekshiruvdan oldin jamoa tasdiqlasa ham skrinshot tekshiriladi', async () => {
+  const env = full();
+  await registerBlogger(env, tgUser(733), { approve: true, stats: true });
+  assert.equal(await shown(env, 733), 1);
+  await runCron(env);
+  assert.equal(await shown(env, 733), 0);
+});
+
+test('eski rasmlarni ommaviy qayta tekshirish: guruhga faqat muammoli rasm boradi', async () => {
+  const env = full();
+  await registerBlogger(env, tgUser(734), { approve: true, stats: true });
+  await runCron(env);
+  const requeue = () =>
+    env.DB.prepare('UPDATE blogger_reviews SET reviewed_at = NULL, verdict = NULL, attempts = 0, locked_until = 0, after_approval = 2 WHERE user_id = 734').run();
+  await env.DB.prepare('INSERT OR IGNORE INTO blogger_reviews (user_id, queued_at) VALUES (734, 1)').run();
+  await requeue();
+  tg.clear();
+  await runCron(env);
+  assert.equal(reviews().length, 0);
+
+  answer = { ...GOOD, screenshot: 'mismatch', screenshot_note: 'Qamrov kam.' };
+  await requeue();
+  await runCron(env);
+  assert.equal(reviews().length, 1);
+  assert.equal(await shown(env, 734), 1);
+});

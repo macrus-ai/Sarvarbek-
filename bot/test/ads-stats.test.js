@@ -285,3 +285,19 @@ test('skrinshotsiz bloger keyinroq rasm yuborsa “Tasdiqlangan” bo‘ladi, so
   assert.equal(reqs[0].blogger.verified, true);
   assert.equal(reqs[1].blogger.verified, false);
 });
+
+test('yashirilgan skrinshot biznesga bormaydi', async () => {
+  const business = tgUser(840);
+  const blogger = tgUser(841);
+  await registerBusiness(env, business);
+  await registerBlogger(env, blogger, { stats: true });
+  await env.DB.prepare('UPDATE users SET stats_hidden = 1 WHERE tg_id = 841').run();
+  const { data } = await createCampaign(env, business, { minFollowers: 0 });
+  tg.clear();
+  await api(env, blogger, `/api/campaigns/${data.campaign.id}/apply`, { method: 'POST', body: {} });
+  assert.equal(photosTo(840).length, 0);
+  assert.doesNotMatch(lastText(840), /Tasdiqlangan|skrinshoti/);
+  assert.doesNotMatch(JSON.stringify(tg.last('sendMessage').body.reply_markup), /\/img\/s\//);
+  const b = (await api(env, business, '/api/requests')).data.requests[0].blogger;
+  assert.deepEqual([b.statsImage, b.statsImage2, b.verified], [null, null, false]);
+});
