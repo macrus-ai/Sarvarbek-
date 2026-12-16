@@ -226,7 +226,7 @@ const FOOTERS = {
 export function reviewText(user, checks, outcome = 'none') {
   const url = profileUrl(user.platform, user.profile);
   return [
-    `🤖 <b>Tekshiruvchi: ${TITLES[verdictOf(checks)]}</b>`,
+    `🤖 <b>Tekshiruvchi: ${outcome === 'ugc' ? '🎬 Faqat UGC' : TITLES[verdictOf(checks)]}</b>`,
     `${esc(user.name || user.first_name || '')}${url ? ` · ${esc(url)}` : ''}`,
     '',
     ...checks.map((c) => `${MARKS[c.state]} ${esc(c.text.trim())}`),

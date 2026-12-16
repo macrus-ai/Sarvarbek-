@@ -93,9 +93,9 @@ test('obunachi 500 dan kam: faqat UGC uchun qabul qilinadi, 500 dan oshganda to�
   const env = full();
   instagram = () => Response.json(profile({ followers_count: 300 }));
   const text = await check(env, 702, { followers: '0-1000' });
-  assert.match(text, /❌ Mos emas/);
   assert.match(text, /kamida 500 kerak/);
   assert.match(text, /faqat UGC video uchun qabul qildi/);
+  assert.match(text, /Tekshiruvchi: 🎬 Faqat UGC/);
   const row = () => env.DB.prepare('SELECT * FROM users WHERE tg_id = 702').first();
   assert.equal((await row()).moderation, 'approved');
   assert.equal((await row()).ugc_only, 1);
