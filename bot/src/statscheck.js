@@ -5,15 +5,15 @@
 //   2) geo — "Auditoriya" bo'limidagi joylashuvlar (shaharlar/davlatlar foizi).
 // Boshqa platformalarda bitta rasm: shu platformaning statistika ekrani bo'lsa bo'ldi.
 //
-// - Rasm Claude'ga base64 bo'lib boradi. Telegram fayl havolasi berilmaydi: unda bot tokeni bor.
+// - Claude rasmni botning imzoli manzilidan (/img/t/...) oladi. Telegram fayl havolasi berilmaydi: unda bot tokeni bor.
 // - Kalit yo'q, xato yoki vaqt tugasa — rasm qabul qilinadi (ro'yxatdan o'tish to'xtamasin).
 //   Keyin review.js dagi tekshiruvchi agent va jamoa baribir ko'radi.
 
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MODEL } from './ai.js';
+import { tempImageUrl } from './images.js';
 
 const TIMEOUT_MS = 20000;
-const MAX_BYTES = 5 * 1024 * 1024;
 
 export const KINDS = ['overview', 'geo', 'other_stats', 'sample', 'not_stats'];
 
@@ -42,28 +42,13 @@ const SYSTEM = [
 
 export const checkEnabled = (env) => Boolean(env.ANTHROPIC_API_KEY);
 
-function toBase64(bytes) {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-}
-
-function mediaType(b) {
-  if (b[0] === 0x89 && b[1] === 0x50) return 'image/png';
-  if (b[0] === 0x52 && b[1] === 0x49) return 'image/webp';
-  return 'image/jpeg';
-}
-
 // Rasm turini qaytaradi: { kind, note } yoki tekshirib bo'lmasa null
 export async function classifyScreenshot(ctx, fileId) {
   if (!checkEnabled(ctx.env)) return null;
   try {
-    const path = (await ctx.tg.call('getFile', { file_id: fileId })).file_path;
-    const res = await fetch(ctx.tg.fileUrl(path));
-    if (!res.ok) throw new Error(`file ${res.status}`);
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    if (!bytes.length || bytes.length > MAX_BYTES) throw new Error(`file size ${bytes.length}`);
-
+    // Claude rasmni botning o'z manzilidan oladi (/img/t/...): baytlar bu so'rovda kodlanmaydi
+    // (Cloudflare protsessor vaqti), Telegram havolasi va bot tokeni esa tashqariga chiqmaydi
+    const url = `${ctx.origin}${await tempImageUrl(ctx, fileId)}`;
     const client = new Anthropic({ apiKey: ctx.env.ANTHROPIC_API_KEY, timeout: TIMEOUT_MS, maxRetries: 0 });
     const response = await client.beta.messages.create({
       model: AI_MODEL,
@@ -75,7 +60,7 @@ export async function classifyScreenshot(ctx, fileId) {
       messages: [{
         role: 'user',
         content: [
-          { type: 'image', source: { type: 'base64', media_type: mediaType(bytes), data: toBase64(bytes) } },
+          { type: 'image', source: { type: 'url', url } },
           { type: 'text', text: 'Bu skrinshot qaysi turga kiradi?' }
         ]
       }]

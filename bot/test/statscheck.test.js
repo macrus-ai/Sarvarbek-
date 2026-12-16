@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { TOKEN, createEnv, fakeTelegram, press, registerBlogger, say, sendPhoto, tgUser } from './helpers.js';
+import { ORIGIN, TOKEN, createEnv, fakeTelegram, getImage, press, registerBlogger, say, sendPhoto, tgUser } from './helpers.js';
 
-// Skrinshot turi fayl nomidan aniqlanadi: soxta Telegram fayl ichiga yo'lini yozadi (photos/<file_id>.jpg)
+// Skrinshot turi fayl nomidan aniqlanadi: Claude rasmni /img/t/<file_id>/<imzo>.jpg manzilidan oladi
 const KIND_BY_PREFIX = { ov: 'overview', geo: 'geo', tt: 'other_stats', selfie: 'not_stats', namuna: 'sample' };
 
 let tg;
@@ -19,7 +19,7 @@ beforeEach(() => {
     const body = JSON.parse(init.body);
     claude.push(body);
     const image = body.messages[0].content.find((c) => c.type === 'image');
-    const name = atob(image.source.data).match(/photos\/([a-z]+)-/)?.[1];
+    const name = image.source.url.match(/\/img\/t\/([a-z]+)-/)?.[1];
     if (name === 'err') return Response.json({ type: 'error', error: { type: 'api_error', message: 'x' } }, { status: 500 });
     return Response.json({
       id: 'msg_1',
@@ -71,26 +71,53 @@ test('Instagram: noto‘g‘ri rasm qabul qilinmaydi, to‘g‘ri ikki rasm navb
   await sendPhoto(env, user, 'namuna-1'); // botning o'z namunasi
   assert.match(lastText(901), /namuna rasmimiz/);
 
-  await sendPhoto(env, user, 'geo-1'); // 1-qadamda hududlar rasmi — kerakli ekran emas
-  assert.equal((await row(env, 901)).reg_step, 'stats');
-
   await sendPhoto(env, user, 'ov-1');
   let r = await row(env, 901);
   assert.equal(r.reg_step, 'stats_geo');
   assert.equal(r.stats_file_id, 'ov-1');
   assert.match(lastText(901), /qaysi shahardan/);
 
-  await sendPhoto(env, user, 'ov-2'); // 2-qadamda yana umumiy panel
+  await sendPhoto(env, user, 'selfie-2'); // 2-qadamda boshqa rasm
   assert.match(lastText(901), /shaharlar bo‘yicha foizlar/);
+  assert.equal((await row(env, 901)).reg_step, 'stats_geo');
   await sendPhoto(env, user, 'geo-2');
   r = await row(env, 901);
   assert.equal(r.reg_step, 'niche');
   assert.equal(r.stats2_file_id, 'geo-2');
   assert.ok(r.stats2_key);
 
-  // Rasm Claude'ga base64 bo'lib boradi: bot tokeni (fayl havolasi) yuborilmaydi
-  assert.ok(claude.length >= 6);
+  // Claude rasmni botning imzoli manzilidan oladi: bot tokeni (Telegram fayl havolasi) yuborilmaydi
+  assert.ok(claude.length >= 5);
   assert.ok(claude.every((c) => !JSON.stringify(c).includes(TOKEN)));
+  const url = claude[0].messages[0].content[0].source.url;
+  assert.ok(url.startsWith(`${ORIGIN}/img/t/selfie-1/`));
+  const ok = await getImage(env, url.slice(ORIGIN.length));
+  assert.equal(ok.status, 200);
+  const forged = await getImage(env, '/img/t/selfie-1/0123456789abcdef0123456789abcdef.jpg');
+  assert.equal(forged.status, 404);
+});
+
+test('rasmlar teskari tartibda kelsa: ikkalasi ham o‘z joyiga saqlanadi', async () => {
+  const env = env0();
+  const user = tgUser(905);
+  await untilStats(env, user);
+  await sendPhoto(env, user, 'geo-5'); // 1-qadamda hududlar rasmi
+  let r = await row(env, 905);
+  assert.deepEqual([r.reg_step, r.stats_file_id, r.stats2_file_id], ['stats', null, 'geo-5']);
+  assert.match(lastText(905), /Hududlar rasmi saqlandi/);
+  await sendPhoto(env, user, 'ov-5');
+  r = await row(env, 905);
+  // Hududlar rasmi bor: 2-savol qayta berilmaydi
+  assert.deepEqual([r.reg_step, r.stats_file_id, r.stats2_file_id], ['niche', 'ov-5', 'geo-5']);
+
+  // 2-qadamda umumiy panel kelsa ham saqlanadi va hududlar so'raladi
+  const other = tgUser(906);
+  await untilStats(env, other);
+  await sendPhoto(env, other, 'ov-6');
+  await sendPhoto(env, other, 'ov-7');
+  r = await row(env, 906);
+  assert.deepEqual([r.reg_step, r.stats_file_id], ['stats_geo', 'ov-7']);
+  assert.match(lastText(906), /hududlar rasmini yuboring/);
 });
 
 test('boshqa platforma: bitta rasm, istalgan statistika ekrani bo‘lsa bo‘ldi', async () => {
@@ -128,6 +155,7 @@ test('keyin yuborilgan rasm: turi bo‘yicha o‘z joyiga tushadi, boshqa rasm s
   await sendPhoto(env, user, 'geo-9');
   r = await row(env, 904);
   assert.deepEqual([r.stats_file_id, r.stats2_file_id], [null, 'geo-9']);
+  assert.match(lastText(904), /umumiy panel rasmini ham yuboring/);
   await sendPhoto(env, user, 'ov-9');
   r = await row(env, 904);
   assert.deepEqual([r.stats_file_id, r.stats2_file_id], ['ov-9', 'geo-9']);

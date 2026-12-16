@@ -22,7 +22,7 @@ import { sendAdBroadcasts } from './broadcast.js';
 import { BRAND } from './constants.js';
 import { getSetting, setSetting } from './db.js';
 import { tr } from './i18n.js';
-import { IMAGE_PATH, STATS_PATH, serveImage, serveStatsImage } from './images.js';
+import { IMAGE_PATH, STATS_PATH, TEMP_PATH, serveImage, serveStatsImage, serveTempImage } from './images.js';
 import { BOT_USERNAME, moveOldFiles, noticeOldUsers, oldTelegram, oldWebhook, setupOldBot } from './oldbot.js';
 import { handlePublic } from './results.js';
 import { runReminders } from './reminders.js';
@@ -52,15 +52,17 @@ export default {
 
     const image = path.match(IMAGE_PATH);
     const stats = path.match(STATS_PATH);
+    const temp = path.match(TEMP_PATH);
     const admin = path === '/admin/login' || path.startsWith('/api/admin/');
     const telegram = path === '/telegram/webhook' || path === '/telegram/old-webhook';
-    if (admin || image || stats || telegram || path === '/setup' || path.startsWith('/api/')) {
+    if (admin || image || stats || temp || telegram || path === '/setup' || path.startsWith('/api/')) {
       if (!env.BOT_TOKEN || !env.DB) return json({ error: 'not_configured' }, 503);
       // exec: javobdan keyin fonda davom etadigan ishlar uchun (waitUntil)
       const ctx = { env, db: env.DB, tg: createTelegram(env.BOT_TOKEN), oldTg: oldTelegram(env), origin: url.origin, exec };
       try {
         if (image) return await serveImage(request, ctx, image, exec);
         if (stats) return await serveStatsImage(request, ctx, stats, exec);
+        if (temp) return await serveTempImage(request, ctx, temp, exec);
         if (admin) return await handleAdmin(request, ctx);
         if (path === '/telegram/webhook') return await webhook(request, ctx);
         if (path === '/telegram/old-webhook') return await oldWebhook(request, ctx);

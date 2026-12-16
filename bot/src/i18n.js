@@ -237,6 +237,14 @@ const uz = {
       '',
       'To‘g‘ri skrinshotni yuboring yoki “Keyinroq yuboraman” ni bosing.'
     ].join('\n'),
+  statsOtherSaved: (kind) =>
+    kind === 'geo'
+      ? '✅ Hududlar rasmi saqlandi. Endi 1-rasmni yuboring: Professional panel → «Главная» (ko‘rishlar, obunachilar, 30 kun).'
+      : '✅ Umumiy panel rasmi saqlandi. Endi hududlar rasmini yuboring: «Аудитория» → shaharlar foizi.',
+  statsLateGeo: (hasMain) =>
+    hasMain
+      ? '✅ Rahmat! Hududlar rasmi anketangizga qo‘shildi.'
+      : '✅ Hududlar rasmi anketangizga qo‘shildi. “Tasdiqlangan” belgisi uchun umumiy panel rasmini ham yuboring (Professional panel → «Главная»).',
   statsWrongLate: (ig, kind) =>
     kind === 'sample'
       ? '❌ Bu bizning namuna rasmimiz. O‘zingizning statistikangizdan skrinshot yuboring.'
@@ -786,6 +794,14 @@ const ru = {
       '',
       'Отправьте правильный скриншот или нажмите «Отправлю позже».'
     ].join('\n'),
+  statsOtherSaved: (kind) =>
+    kind === 'geo'
+      ? '✅ Скриншот городов сохранён. Теперь отправьте фото 1: Профессиональная панель → «Главная» (просмотры, подписчики, 30 дней).'
+      : '✅ Скриншот главной панели сохранён. Теперь отправьте скриншот городов: «Аудитория» → проценты по городам.',
+  statsLateGeo: (hasMain) =>
+    hasMain
+      ? '✅ Спасибо! Скриншот городов добавлен в анкету.'
+      : '✅ Скриншот городов добавлен в анкету. Для отметки «Подтверждён» отправьте и скриншот главной панели («Главная»).',
   statsWrongLate: (ig, kind) =>
     kind === 'sample'
       ? '❌ Это наш образец. Отправьте скриншот своей статистики.'

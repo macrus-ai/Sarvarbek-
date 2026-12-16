@@ -55,6 +55,12 @@ const expectOf = (step, platform) => (step === 'stats_geo' ? 'geo' : platform ==
 const statsFields = (expect, fileId) =>
   expect === 'geo' ? { stats2_file_id: fileId, stats2_key: newImageKey() } : { stats_file_id: fileId, stats_key: newImageKey() };
 
+// AI tekshiruvi bir necha soniya oladi: bloger "yozmoqda..." ni ko'rib turadi
+async function checkShot(ctx, chatId, fileId) {
+  await ctx.tg.call('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
+  return classifyScreenshot(ctx, fileId);
+}
+
 // Namuna rasm (ochiq manzildan); yuborilmasa, savol baribir chiqadi
 async function sendStatsSample(ctx, chatId, T, expect) {
   try {
@@ -306,6 +312,8 @@ async function save(ctx, user, fields) {
   const merged = { ...user, ...fields };
   let next = 'done';
   for (let i = flow.indexOf(user.reg_step) + 1; i < flow.length; i += 1) {
+    // Hududlar rasmi 1-qadamda (teskari tartibda) kelib bo'lgan bo'lsa, qayta so'ralmaydi
+    if (flow[i] === 'stats_geo' && merged.stats2_file_id) continue;
     if (stepApplies(flow[i], merged)) {
       next = flow[i];
       break;
@@ -660,8 +668,14 @@ async function onMessage(msg, ctx) {
       const photo = Array.isArray(msg.photo) ? msg.photo[msg.photo.length - 1] : null;
       if (!photo?.file_id) return ctx.tg.send(id, T.errStats, { reply_markup: statsKeyboard(T) });
       const expect = expectOf(answering.reg_step, answering.platform);
-      const check = await classifyScreenshot(ctx, photo.file_id);
+      const check = await checkShot(ctx, id, photo.file_id);
       if (check && !accepts(expect, check.kind)) {
+        // To'g'ri rasm, faqat tartibi teskari (masalan, ikkalasi albom bo'lib keldi): o'z joyiga saqlanadi
+        const swapped = (expect === 'overview' && check.kind === 'geo') || (expect === 'geo' && check.kind === 'overview');
+        if (swapped) {
+          await updateUser(ctx.db, id, statsFields(check.kind, photo.file_id));
+          return ctx.tg.send(id, T.statsOtherSaved(check.kind), { reply_markup: statsKeyboard(T) });
+        }
         return ctx.tg.send(id, T.statsWrong(expect, check.kind), { reply_markup: statsKeyboard(T) });
       }
       return advance(ctx, answering, statsFields(expect, photo.file_id));
@@ -674,7 +688,7 @@ async function onMessage(msg, ctx) {
       if (late?.file_id && user.role === 'blogger' && isRegistered(user)) {
         // Qaysi rasm ekanini AI aniqlaydi (Instagram: umumiy panel yoki hududlar). Mos bo'lmasa — qabul qilinmaydi.
         const ig = user.platform === 'Instagram';
-        const check = await classifyScreenshot(ctx, late.file_id);
+        const check = await checkShot(ctx, id, late.file_id);
         let expect;
         if (check) {
           if (ig && (check.kind === 'overview' || check.kind === 'geo')) expect = check.kind;
@@ -688,7 +702,7 @@ async function onMessage(msg, ctx) {
         const fields = statsFields(expect, late.file_id);
         await updateUser(ctx.db, id, fields);
         const saved = { ...user, ...fields };
-        await ctx.tg.send(id, T.statsLate);
+        await ctx.tg.send(id, expect === 'geo' ? T.statsLateGeo(Boolean(saved.stats_file_id)) : T.statsLate);
         if (user.moderation === 'approved') {
           await sendModerationCard(ctx, saved, 'updated');
           // Rasm keyin keldi: agent uni ham tekshirib, jamoaga xulosa yozadi (hech narsani o'zgartirmaydi)

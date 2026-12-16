@@ -5,6 +5,7 @@
 // worker uni Telegramdan olib beradi, bot tokeni brauzerga chiqmaydi.
 
 import { json } from './util.js';
+import { sha256Hex } from './telegram.js';
 
 // /img/c/12-<kalit>.jpg — katta rasm, /img/c/12-<kalit>-s.jpg — kartalar uchun kichigi
 export const IMAGE_PATH = /^\/img\/c\/(\d+)-([0-9a-f]{16})(-s)?\.jpg$/;
@@ -12,6 +13,12 @@ export const IMAGE_PATH = /^\/img\/c\/(\d+)-([0-9a-f]{16})(-s)?\.jpg$/;
 export const STATS_PATH = /^\/img\/s\/(\d+)-([0-9a-f]{16})\.jpg$/;
 
 export const statsImageUrl = (bloggerId, key) => (key ? `/img/s/${bloggerId}-${key}.jpg` : null);
+
+// /img/t/<file_id>/<imzo>.jpg — hali saqlanmagan rasm (skrinshot tekshiruvi uchun Claude oladi).
+// Imzo bot tokenidan: manzilni faqat bot yasay oladi, token esa havolada ko'rinmaydi.
+export const TEMP_PATH = /^\/img\/t\/([A-Za-z0-9_-]{1,200})\/([0-9a-f]{32})\.jpg$/;
+const tempSign = async (env, fileId) => (await sha256Hex(`ovoza-shot:${env.BOT_TOKEN}:${fileId}`)).slice(0, 32);
+export const tempImageUrl = async (ctx, fileId) => `/img/t/${fileId}/${await tempSign(ctx.env, fileId)}.jpg`;
 
 // Fayl boshidagi baytlar bo'yicha turini aniqlaydi (Content-Type ga ishonilmaydi)
 export function sniffImage(bytes) {
@@ -96,6 +103,12 @@ export function serveImage(request, ctx, match, exec) {
     if (!row || !row.image_file_id || row.image_key !== key) return null;
     return small ? row.image_thumb_id || row.image_file_id : row.image_file_id;
   });
+}
+
+// GET /img/t/:file_id/:imzo.jpg — skrinshot tekshiruvi uchun vaqtinchalik manzil
+export function serveTempImage(request, ctx, match, exec) {
+  const [, fileId, sig] = match;
+  return serveFile(request, ctx, exec, async () => ((await tempSign(ctx.env, fileId)) === sig ? fileId : null));
 }
 
 // GET /img/s/:blogerId-:kalit.jpg — statistika skrinshoti (kalitni faqat so'rov kelgan biznes oladi)
