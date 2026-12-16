@@ -92,7 +92,7 @@
     result_missing: 'Bloger hali natija yubormagan.',
     too_many_campaigns: 'Bu biznesda faol e’lonlar soni chegaraga yetgan. Avval bittasini yoping.',
     access_expired: 'Bu biznesning ta’rif muddati tugagan. Avval biznes kartasida ta’rifni uzaytiring.',
-    trial_ads_used: 'Bepul sinovdagi 2 ta e’lon ishlatilgan. Biznes kartasida pullik ta’rif oching.',
+    trial_ads_used: 'Bepul sinovdagi 3 ta e’lon ishlatilgan. Biznes kartasida pullik ta’rif oching.',
     duplicate_phone: 'Bu telefon raqami bilan boshqa biznes bor.',
     forbidden: 'Biznes bloklangan: avval uni tasdiqlang.',
     image_too_large: 'Rasm hajmi 5 MB dan oshmasin.',
