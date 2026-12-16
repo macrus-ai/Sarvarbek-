@@ -516,7 +516,7 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
   try {
     if (status === 'approved') {
       const base = target.role === 'business' ? T.approvedBusiness : ugcOnly ? T.approvedUgcBlogger : T.approvedBlogger;
-      const askStats = target.role === 'blogger' && !ugcOnly && !target.stats_file_id;
+      const askStats = target.role === 'blogger' && !target.stats_file_id;
       const text = askStats ? `${base}\n\n${T.sendStatsLater}` : base;
       await ctx.tg.send(targetId, text, { reply_markup: homeKeyboard(T, ctx, target.role, target) });
       // Tasdiq xabaridan keyin darhol rolga mos qoidalar
