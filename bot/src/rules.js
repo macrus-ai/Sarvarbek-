@@ -410,10 +410,10 @@ export async function rulesTargets(db, role, botId, after = 0, limit = 1000000, 
   return results;
 }
 
-const isTemporary = (e) => !(e instanceof TelegramError) || e.code === 429 || !e.code || e.code >= 500;
+export const isTemporary = (e) => !(e instanceof TelegramError) || e.code === 429 || !e.code || e.code >= 500;
 
 // Sozlamani faqat u hali `from` bo'lsa o'zgartiradi. true — o'zgartirdik (navbat bizniki).
-async function swapState(db, key, from, to) {
+export async function swapState(db, key, from, to) {
   const r = await db
     .prepare('UPDATE settings SET value = ?1, updated_at = ?2 WHERE key = ?3 AND value = ?4')
     .bind(to, now(), key, from)

@@ -136,7 +136,7 @@ export function unmetRequirements(blogger, campaign) {
 }
 
 // Jamoa boshqaradigan biznesga kelgan so'rov: tugmalar guruhda ishlaydi (guruhda web_app tugmasi mumkin emas)
-const managedDecisionKeyboard = (T, appId, geo = null) => ({
+export const managedDecisionKeyboard = (T, appId, geo = null) => ({
   inline_keyboard: [
     [
       { text: T.accept, callback_data: `mp:a:${appId}` },
@@ -459,6 +459,10 @@ async function deleteCards(ctx, cards) {
   return finished;
 }
 
+// Qaror qilingan kartada qoladigan tugmalar: havolalar (profil) va hududlar skrinshoti
+export const decidedKeyboard = (markup) =>
+  (markup?.inline_keyboard || []).map((row) => row.filter((b) => b.url || String(b.callback_data || '').startsWith('geo:'))).filter((row) => row.length);
+
 // Qaror satri: kim tasdiqladi, rad etdi yoki blokladi
 export const decisionLine = (T, action, who) =>
   action === 'a' ? T.modApproved(who) : action === 'b' ? T.modBlocked(who) : T.modRejected(who);
@@ -476,7 +480,7 @@ async function closeCards(ctx, target, action, moderatorId, pressed, label) {
     for (const c of cards) {
       const T = tr(c.lang);
       const { text, extra } = moderationMessage(T, target, c.mode);
-      const keyboard = extra.reply_markup.inline_keyboard.map((row) => row.filter((b) => b.url)).filter((row) => row.length);
+      const keyboard = decidedKeyboard(extra.reply_markup);
       try {
         await editMessage(ctx, c.chat_id, c.message_id, `${text}\n\n${decisionLine(T, action, who)}${target.ugc_only && action === 'a' ? ` · ${T.ugcOnlyTag}` : ''}`, {
           reply_markup: { inline_keyboard: keyboard }
