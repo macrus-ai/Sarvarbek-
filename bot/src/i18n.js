@@ -214,7 +214,9 @@ const uz = {
     '📈 Qamrov: oxirgi 30 kunda kontentingizni nechta akkaunt ko‘rgan?\n\nInstagram: Professional panel → Statistika → “Qamrab olingan akkauntlar” (Accounts reached), oxirgi 30 kun.',
   statsSkip: 'Keyinroq yuboraman',
   statsSample: '👆 Namuna: statistikangiz shunday ko‘rinsin',
-  statsLate: '✅ Rahmat! Skrinshot saqlandi, endi profilingizda “Tasdiqlangan” belgisi bor. Adminlar ko‘rib chiqadi.',
+  statsLate: '✅ Rahmat! Rasm anketangizga qo‘shildi, profilingizda “Tasdiqlangan” belgisi paydo bo‘ldi.',
+  sendStatsLater:
+    '📊 Tez kunda auditoriya statistikangiz skrinshotini shu yerga yuboring. Hech qanday tugma bosish shart emas, rasmning o‘zini yuborsangiz kifoya: u anketangizga qo‘shib qo‘yiladi.',
   verified: '✅ Tasdiqlangan',
   backButton: '⬅️ Orqaga',
   backDone: 'Oldingi savolga qaytdik.',
@@ -720,7 +722,9 @@ const ru = {
     '📈 Охват: сколько аккаунтов увидели ваш контент за последние 30 дней?\n\nInstagram: Профессиональная панель → Статистика → «Охваченные аккаунты» (Accounts reached), последние 30 дней.',
   statsSkip: 'Отправлю позже',
   statsSample: '👆 Образец: так должна выглядеть ваша статистика',
-  statsLate: '✅ Спасибо! Скриншот сохранён, теперь в профиле есть отметка «Подтверждён». Админы посмотрят.',
+  statsLate: '✅ Спасибо! Фото добавлено в вашу анкету, в профиле появилась отметка «Подтверждён».',
+  sendStatsLater:
+    '📊 В ближайшее время пришлите сюда скриншот статистики аудитории. Никакие кнопки нажимать не нужно, достаточно отправить само фото: оно добавится в вашу анкету.',
   verified: '✅ Подтверждён',
   backButton: '⬅️ Назад',
   backDone: 'Вернулись к предыдущему вопросу.',

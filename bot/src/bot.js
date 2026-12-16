@@ -542,9 +542,19 @@ async function onMessage(msg, ctx) {
       // Ro'yxatdan o'tgan bloger keyinroq statistika skrinshotini yuborsa: saqlanadi, adminlarga kartada boradi
       const late = Array.isArray(msg.photo) ? msg.photo[msg.photo.length - 1] : null;
       if (late?.file_id && user.role === 'blogger' && isRegistered(user)) {
-        const saved = await save(ctx, user, { stats_file_id: late.file_id, stats_key: newImageKey() });
+        // save() emas: u 'done' holatidagi foydalanuvchini ro'yxatdan o'tish boshiga qaytarib qo'yardi
+        const fields = { stats_file_id: late.file_id, stats_key: newImageKey() };
+        await updateUser(ctx.db, id, fields);
+        const saved = { ...user, ...fields };
         await ctx.tg.send(id, T.statsLate);
-        if (user.moderation === 'approved') await sendModerationCard(ctx, saved, 'updated');
+        if (user.moderation === 'approved') {
+          await sendModerationCard(ctx, saved, 'updated');
+          // Rasm keyin keldi: agent uni ham tekshirib, jamoaga xulosa yozadi (hech narsani o'zgartirmaydi)
+          await queueReview(ctx, saved, { late: true });
+        } else if (user.moderation === 'pending') {
+          await sendModerationCard(ctx, saved, 'resubmitted');
+          await queueReview(ctx, saved);
+        }
         return undefined;
       }
       if (BUTTON_STEPS.has(user.reg_step)) return ctx.tg.send(id, T.useButtons);

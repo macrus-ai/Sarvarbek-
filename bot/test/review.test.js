@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { unmetRequirements } from '../src/services.js';
-import { createEnv, fakeTelegram, press, registerBlogger, runCron, say, tgUser } from './helpers.js';
+import { createEnv, fakeTelegram, press, registerBlogger, runCron, say, sendPhoto, tgUser } from './helpers.js';
 
 const GOOD = { screenshot: 'match', screenshot_note: 'Raqamlar mos.', banned: 'none', banned_evidence: '' };
 const DAY = 86400 * 1000;
@@ -230,4 +230,21 @@ test('skrinshot Instagram bilan solishtiriladi: boshqa akkaunt, obunachi va qamr
   const env2 = full();
   answer = { ...GOOD, screenshot_username: '@Dilnoza.blog', screenshot_followers: 21000, screenshot_reach: 60000 };
   assert.match(await check(env2, 715), /✅ Mos<\/b>/);
+});
+
+test('skrinshotsiz mos bloger tasdiqlanadi, rasm so‘raladi; keyin yuborsa qo‘shiladi va tekshiriladi', async () => {
+  const env = full();
+  const text = await check(env, 716, { stats: false });
+  assert.match(text, /✅ Mos<\/b>/);
+  assert.equal(await moderation(env, 716), 'approved');
+  const got = (re) => tg.sent(716).filter((c) => re.test(c.body.text || ''));
+  assert.equal(got(/Hech qanday tugma bosish shart emas/).length, 1);
+
+  await sendPhoto(env, tgUser(716), 'late-stats');
+  const row = await env.DB.prepare('SELECT reg_step, stats_file_id, moderation FROM users WHERE tg_id = 716').first();
+  assert.deepEqual({ ...row }, { reg_step: 'done', stats_file_id: 'late-stats', moderation: 'approved' });
+  assert.equal(got(/anketangizga qo‘shildi/).length, 1);
+  await runCron(env);
+  assert.ok(tg.calls.some((c) => /Bloger allaqachon tasdiqlangan/.test(c.body?.text || '')));
+  assert.equal(await moderation(env, 716), 'approved');
 });

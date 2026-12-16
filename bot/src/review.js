@@ -38,15 +38,16 @@ const TIMEOUT_MS = 60000;
 export const reviewEnabled = (env) => Boolean(env.ANTHROPIC_API_KEY);
 
 // Ro'yxatdan o'tgan Instagram blogerini navbatga qo'yadi. Xato bo'lsa ham ro'yxatdan o'tish to'xtamaydi.
-export async function queueReview(ctx, user) {
+export async function queueReview(ctx, user, { late = false } = {}) {
   if (!reviewEnabled(ctx.env) || user.role !== 'blogger' || user.platform !== 'Instagram') return;
   try {
     await ctx.db
       .prepare(
-        `INSERT INTO blogger_reviews (user_id, queued_at) VALUES (?1, ?2)
-         ON CONFLICT (user_id) DO UPDATE SET queued_at = ?2, locked_until = 0, attempts = 0, verdict = NULL, reviewed_at = NULL`
+        `INSERT INTO blogger_reviews (user_id, queued_at, after_approval) VALUES (?1, ?2, ?3)
+         ON CONFLICT (user_id) DO UPDATE SET queued_at = ?2, after_approval = ?3, locked_until = 0, attempts = 0,
+           verdict = NULL, reviewed_at = NULL`
       )
-      .bind(user.tg_id, now())
+      .bind(user.tg_id, now(), late ? 1 : 0)
       .run();
   } catch (e) {
     console.warn('queue blogger review failed:', e.message);
@@ -57,6 +58,7 @@ export async function queueReview(ctx, user) {
 const pass = (text) => ({ state: 'pass', text });
 const doubt = (text) => ({ state: 'doubt', text });
 const fail = (text) => ({ state: 'fail', text });
+const info = (text) => ({ state: 'info', text }); // xulosaga ta'sir qilmaydi
 
 // Instagram ma'lumoti bo'yicha talablar
 export function accountChecks(user, ig, at = now()) {
@@ -229,7 +231,7 @@ export function aiChecks(answer, ig) {
   if (!answer) return [doubt('AI tekshiruvi ishlamadi: skrinshot va profil matnini o‘zingiz ko‘ring')];
   const note = String(answer.screenshot_note || '').slice(0, 200);
   const checks = [];
-  if (!answer.hasScreenshot) checks.push(doubt('Statistika skrinshoti yo‘q'));
+  if (!answer.hasScreenshot) checks.push(info('Statistika skrinshoti yo‘q: blogerdan keyinroq yuborishi so‘raladi'));
   else if (answer.screenshot === 'match') checks.push(pass(`Skrinshot mos. ${note}`));
   else checks.push(doubt(`Skrinshot: ${note || 'o‘qib bo‘lmadi'}`));
   checks.push(...screenshotChecks(answer, ig));
@@ -243,14 +245,15 @@ export const verdictOf = (checks) =>
   checks.some((c) => c.state === 'fail') ? 'no' : checks.some((c) => c.state === 'doubt') ? 'doubt' : 'ok';
 
 const TITLES = { ok: '✅ Mos', doubt: '⚠️ Shubhali', no: '❌ Mos emas' };
-const MARKS = { pass: '✅', doubt: '⚠️', fail: '❌' };
+const MARKS = { pass: '✅', doubt: '⚠️', fail: '❌', info: 'ℹ️' };
 
 const FOOTERS = {
   none: 'Bu faqat tavsiya. Qarorni kartadagi tugma bilan o‘zingiz qabul qilasiz.',
   full: 'Barcha talablar bajarilgan: bot blogerni o‘zi tasdiqladi.',
   ugc: `Obunachi ${RULES.minFollowers} dan kam: bot blogerni faqat UGC video uchun qabul qildi.`,
   opened: 'Talablar bajarildi: bot pullik va barter reklamaga kirishni ochdi.',
-  limited: 'Bloger hozir faqat UGC’da. To‘liq kirishni kartadagi tugma bilan o‘zingiz ochasiz.'
+  limited: 'Bloger hozir faqat UGC’da. To‘liq kirishni kartadagi tugma bilan o‘zingiz ochasiz.',
+  late: 'Bloger allaqachon tasdiqlangan. Skrinshotda muammo bo‘lsa, kartadagi tugma bilan bloklaysiz.'
 };
 
 export function reviewText(user, checks, outcome = 'none') {
@@ -266,8 +269,8 @@ export function reviewText(user, checks, outcome = 'none') {
 }
 
 // Xulosa blogerning kartasiga javob bo'lib boradi. Karta topilmasa, jamoaga alohida xabar.
-async function post(ctx, user, text) {
-  const cards = (await listModCards(ctx.db, user.tg_id, 3)).filter((c) => user.ugc_only || c.mode !== 'updated');
+async function post(ctx, user, text, toUpdated = Boolean(user.ugc_only)) {
+  const cards = (await listModCards(ctx.db, user.tg_id, 3)).filter((c) => toUpdated || c.mode !== 'updated');
   const extra = { link_preview_options: { is_disabled: true } };
   let sent = 0;
   for (const c of cards) {
@@ -306,7 +309,8 @@ export async function runReviews(ctx) {
   const user = await getUser(ctx.db, row.user_id);
   // Jamoa allaqachon qaror qilgan yoki profil o'chirilgan: tekshirish shart emas
   // Kutayotgan ariza yoki ma'lumotini yangilagan "faqat UGC" blogeri
-  const waiting = (u) => u?.role === 'blogger' && (u.moderation === 'pending' || (u.moderation === 'approved' && Boolean(u.ugc_only)));
+  const waiting = (u) =>
+    u?.role === 'blogger' && (u.moderation === 'pending' || (u.moderation === 'approved' && Boolean(u.ugc_only || row.after_approval)));
   if (!waiting(user)) {
     await ctx.db.prepare('DELETE FROM blogger_reviews WHERE user_id = ?1').bind(row.user_id).run();
     return { skipped: 1 };
@@ -343,7 +347,9 @@ export async function runReviews(ctx) {
   const banned = Boolean(answer && BANNED[answer.banned]);
   let outcome = 'none';
   try {
-    if (fresh.moderation === 'approved') {
+    if (fresh.moderation === 'approved' && !fresh.ugc_only) {
+      outcome = 'late';
+    } else if (fresh.moderation === 'approved') {
       // Hali ham 500 dan kam va shubha yo'q: jamoaga yangilanish kartasi yetarli
       if (small && !banned) return { reviewed: 1, verdict };
       outcome = verdict === 'ok' && answer && (await openFullAccess(ctx, row.user_id)) ? 'opened' : 'limited';
@@ -355,6 +361,6 @@ export async function runReviews(ctx) {
     // Jamoa shu orada qaror qilgan yoki yozib bo'lmadi: xulosa tavsiya sifatida boradi
     console.warn('auto approve failed:', e.message);
   }
-  await post(ctx, fresh, reviewText(fresh, checks, outcome));
-  return { reviewed: 1, verdict, ...(outcome === 'none' || outcome === 'limited' ? {} : { approved: outcome }) };
+  await post(ctx, fresh, reviewText(fresh, checks, outcome), Boolean(fresh.ugc_only || row.after_approval));
+  return { reviewed: 1, verdict, ...(['none', 'limited', 'late'].includes(outcome) ? {} : { approved: outcome }) };
 }
