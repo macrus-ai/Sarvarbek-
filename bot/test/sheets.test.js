@@ -81,16 +81,8 @@ test('profilni qayta tahrirlash jadvalga yangi qator qo‘shmaydi', async () => 
 
   // Moderatsiyadagi bloger "Ma'lumotlarni o'zgartirish" ni bosib, qaytadan to'ldiradi
   await press(env, blogger, 'reg:restart');
-  await press(env, blogger, 'role:blogger');
+  await press(env, blogger, 'edit:name');
   await say(env, blogger, 'Dilnoza');
-  await press(env, blogger, 'plat:YouTube');
-  await say(env, blogger, '@dilnoza');
-  await press(env, blogger, 'fol:10000-50000');
-  await press(env, blogger, 'rch:1000-3000');
-  await press(env, blogger, 'stats:skip');
-  await press(env, blogger, 'niche:beauty');
-  await press(env, blogger, 'rgn:tashkent_city');
-  await shareContact(env, blogger, '+998935556677');
   // Ro'yxatdan o'tish oxirigacha yetdi: jamoaga "qayta yuborildi" kartasi bordi
   assert.match(tg.sent(999).at(-1).body.text, /qayta yuborildi/);
 

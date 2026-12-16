@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { createEnv, fakeTelegram, press, registerBlogger, runCron, say, tgUser } from './helpers.js';
+import { unmetRequirements } from '../src/services.js';
+import { createEnv, fakeTelegram, press, registerBlogger, runCron, say, sendPhoto, tgUser } from './helpers.js';
 
 const GOOD = { screenshot: 'match', screenshot_note: 'Raqamlar mos.', banned: 'none', banned_evidence: '' };
 const DAY = 86400 * 1000;
@@ -88,13 +89,54 @@ test('mos bloger: o‘zi tasdiqlanadi, xulosa kartaga javob bo‘lib boradi', as
   assert.equal(reviews().length, 1);
 });
 
-test('obunachi 500 dan kam: mos emas, lekin rad etilmaydi', async () => {
+test('obunachi 500 dan kam: faqat UGC uchun qabul qilinadi, 500 dan oshganda to‘liq ochiladi', async () => {
   const env = full();
   instagram = () => Response.json(profile({ followers_count: 300 }));
   const text = await check(env, 702, { followers: '0-1000' });
-  assert.match(text, /❌ Mos emas/);
   assert.match(text, /kamida 500 kerak/);
-  assert.equal(await moderation(env, 702), 'pending');
+  assert.match(text, /faqat UGC video uchun qabul qildi/);
+  assert.match(text, /Tekshiruvchi: 🎬 Faqat UGC/);
+  const row = () => env.DB.prepare('SELECT * FROM users WHERE tg_id = 702').first();
+  assert.equal((await row()).moderation, 'approved');
+  assert.equal((await row()).ugc_only, 1);
+  assert.ok(tg.sent(702).some((c) => /UGC video uchun/.test(c.body.text || '')));
+
+  const post = { content_mode: 'post' };
+  assert.ok(unmetRequirements(await row(), post).some((u) => u.type === 'ugc_only'));
+  assert.ok(!unmetRequirements(await row(), { content_mode: 'ugc' }).some((u) => u.type === 'ugc_only'));
+
+  const again = () => env.DB.prepare('UPDATE blogger_reviews SET reviewed_at = NULL, attempts = 0, locked_until = 0').run();
+  // Hali ham 500 dan kam: hech narsa ochilmaydi
+  await again();
+  await runCron(env);
+  assert.equal((await row()).ugc_only, 1);
+  // Botda katta oraliq tanlash yetmaydi: son Instagramdan olinadi
+  await env.DB.prepare("UPDATE users SET followers = '10000-50000' WHERE tg_id = 702").run();
+  await again();
+  await runCron(env);
+  assert.equal((await row()).ugc_only, 1);
+
+  instagram = () => Response.json(profile());
+  await env.DB.prepare("UPDATE users SET followers = '10000-50000' WHERE tg_id = 702").run();
+  await again();
+  await runCron(env);
+  assert.equal((await row()).ugc_only, 0);
+  assert.ok(tg.sent(702).some((c) => /barter reklama ochildi/.test(c.body.text || '')));
+});
+
+test('500 dan kam, lekin taqiqlangan reklama yoki AI ishlamadi: qabul qilinmaydi', async () => {
+  const env = full();
+  instagram = () => Response.json(profile({ followers_count: 300 }));
+  answer = { ...GOOD, banned: 'gambling', banned_evidence: 'kazino' };
+  await check(env, 712, { followers: '0-1000' });
+  assert.equal(await moderation(env, 712), 'pending');
+
+  const env2 = full();
+  answer = () => Response.json({ type: 'error', error: { type: 'api_error', message: 'x' } }, { status: 500 });
+  await registerBlogger(env2, tgUser(713), { approve: false, stats: true });
+  await env2.DB.prepare('UPDATE blogger_reviews SET attempts = 3').run();
+  await runCron(env2);
+  assert.equal(await moderation(env2, 713), 'pending');
 });
 
 test('taqiqlangan reklama: mos emas', async () => {
@@ -175,4 +217,34 @@ test('urinishlar tugagan (ish uzilib qolgan): Claude’ga qayta so‘rov yuboril
   await runCron(env);
   assert.equal(claude.length, 0);
   assert.match(reviews().at(-1).body.text, /AI tekshiruvi ishlamadi/);
+});
+
+test('skrinshot Instagram bilan solishtiriladi: boshqa akkaunt, obunachi va qamrov', async () => {
+  const env = full();
+  answer = { ...GOOD, screenshot_username: '@boshqa.blog', screenshot_followers: 90000, screenshot_reach: 5000000 };
+  const text = await check(env, 714);
+  assert.match(text, /⚠️ Shubhali/);
+  for (const re of [/boshqa akkauntniki/, /Skrinshotda obunachi 90\s000/, /juda katta/]) assert.match(text, re);
+  assert.equal(await moderation(env, 714), 'pending');
+
+  const env2 = full();
+  answer = { ...GOOD, screenshot_username: '@Dilnoza.blog', screenshot_followers: 21000, screenshot_reach: 60000 };
+  assert.match(await check(env2, 715), /✅ Mos<\/b>/);
+});
+
+test('skrinshotsiz mos bloger tasdiqlanadi, rasm so‘raladi; keyin yuborsa qo‘shiladi va tekshiriladi', async () => {
+  const env = full();
+  const text = await check(env, 716, { stats: false });
+  assert.match(text, /✅ Mos<\/b>/);
+  assert.equal(await moderation(env, 716), 'approved');
+  const got = (re) => tg.sent(716).filter((c) => re.test(c.body.text || ''));
+  assert.equal(got(/Hech qanday tugma bosish shart emas/).length, 1);
+
+  await sendPhoto(env, tgUser(716), 'late-stats');
+  const row = await env.DB.prepare('SELECT reg_step, stats_file_id, moderation FROM users WHERE tg_id = 716').first();
+  assert.deepEqual({ ...row }, { reg_step: 'done', stats_file_id: 'late-stats', moderation: 'approved' });
+  assert.equal(got(/anketangizga qo‘shildi/).length, 1);
+  await runCron(env);
+  assert.ok(tg.calls.some((c) => /Bloger allaqachon tasdiqlangan/.test(c.body?.text || '')));
+  assert.equal(await moderation(env, 716), 'approved');
 });

@@ -64,6 +64,7 @@ Yangi bloger va biznes ro‘yxatdan o‘tgach **moderatsiyada** turadi: ilova oc
 - E’longa rasm qo‘shilsa, rasmning o‘zi `#Elon_rasmi` bilan keladi (moderatsiyadagi e’lonniki — tasdiqlash tugmalari bilan).
 - `/moderatsiya` — tasdiq kutayotgan profillar va e’lonlar kartalarini qayta yuboradi (har bir guruhga o‘zinikini). `/stats` — foydalanuvchilar, moderatsiyadagi profillar va e’lonlar, faol e’lonlar va so‘rovlar soni.
 - `/korishlar` — tasdiqlangan keyslar ro‘yxati (raqami, biznes, bloger, ko‘rishlar soni, post havolasi). `/korishlar 12 7200` — 12-keysning ko‘rishlar sonini 7 200 qiladi; saytdagi "Real keyslar" 1 daqiqa ichida yangilanadi. Instagram ko‘rishlar sonini ochiq bermaydi, shuning uchun jamoa uni har kuni postdan qarab qo‘lda yangilaydi. Adminlar shaxsiy chatda, moderatsiya guruhida esa guruh a’zolari ham ishlata oladi.
+- **Ma’lumotlarni yangilash (bloger):** ro‘yxatdan o‘tgan blogerga menyu chiqadi (statistika, statistika rasmi, platforma va havola, ism, yo‘nalish, hudud, telefon); faqat tanlangan savollar beriladi, `reg_step` `done` bo‘lib qoladi (`users.edit_step`). Akkaunt (platforma yoki havola) o‘zgarsa, tasdiqlangan bloger qayta ko‘rikka (`pending`) tushadi. Rasm yubormagan blogerda bosh menyuda “📸 Statistika rasmini yuborish” tugmasi bor.
 - **Referal havola** (reklama bergan blogerni hisoblash): `t.me/miqyosbot?start=blogger-uz-ref-dildora`. `ref-<kod>` oxiriga qo‘shiladi, kod 1–30 ta lotin harf yoki raqam. Rol va til tayyor bo‘lsa, savol o‘tkazib yuboriladi. Kod faqat yangi (ro‘yxatdan o‘tmagan) foydalanuvchiga va birinchi marta saqlanadi (`users.ref`). Admin botda `/ref` (hamma kodlar) yozsa: jami kelganlar, ro‘yxatdan o‘tganlar, tasdiqlangan bloger va biznes soni chiqadi. `/ref dildora` esa shu kod bilan kelgan oxirgi 30 kishining ro‘yxatini ham beradi: ism, @username, rol, moderatsiya holati, platforma, obunachi oralig‘i va profil havolasi (telefon chiqmaydi).
 - Bu yangilanishdan oldin ro‘yxatdan o‘tganlar tasdiqlangan hisoblanadi.
 
@@ -71,10 +72,13 @@ Yangi bloger va biznes ro‘yxatdan o‘tgach **moderatsiyada** turadi: ilova oc
 
 Yangi (yoki qayta yuborgan) Instagram blogeri moderatsiyaga tushganda agent bir-ikki daqiqada uning kartasiga javob qilib xulosa yozadi: **Mos**, **Shubhali** yoki **Mos emas**, sabablari bilan. **Mos** blogerni agent o‘zi tasdiqlaydi (bloger odatdagi tasdiq xabarini oladi, kartada “Tasdiqlandi · 🤖 Tekshiruvchi” yoziladi); AI tekshiruvi ishlamagan bo‘lsa, tasdiqlamaydi. **Shubhali** va **Mos emas** holatida qarorni odam qabul qiladi, agent hech kimni rad etmaydi.
 
-- **Mos:** kamida 500 obunachi; tanlagan obunachi oralig‘i haqiqiysiga to‘g‘ri (10% farqgacha); kamida 9 ta post, oxirgisi 30 kun ichida; o‘rtacha layk va izoh obunachining kamida 1%i; skrinshot bor va tanlagan raqamlariga mos.
+**Faqat UGC (`users.ugc_only`):** Instagramdagi obunachi 500 dan kam, taqiqlangan reklama yo‘q va AI ishlagan bo‘lsa, agent blogerni faqat UGC video uchun qabul qiladi: post (pullik va barter) e’lonlari haqida xabar bormaydi va so‘rov yuborolmaydi. Bloger ma’lumotini yangilaganda agent obunachi sonini Instagramdan qayta tekshiradi: 500+ va “Mos” bo‘lsa o‘zi ochadi, aks holda jamoa yangilanish kartasidagi “🔓 To‘liq kirish ochish” tugmasini bosadi. Botda tanlangan oraliq bo‘yicha hech narsa ochilmaydi. Oldin tasdiqlanganlarga ta’sir qilmaydi.
+
+- **Skrinshot keyin:** skrinshot yo‘qligi “Shubhali” qilmaydi. Tasdiq xabarida bloger rasmni keyinroq shunchaki yuborishi so‘raladi (tugmasiz); rasm anketaga qo‘shiladi, jamoaga karta boradi va agent uni tekshirib xulosa yozadi (holatni o‘zgartirmaydi).
+- **Mos:** kamida 500 obunachi; tanlagan obunachi oralig‘i haqiqiysiga to‘g‘ri (10% farqgacha); kamida 9 ta post, oxirgisi 30 kun ichida; o‘rtacha layk va izoh obunachining kamida 1%i; skrinshot bo‘lsa, tanlagan raqamlariga mos.
 - **Mos emas:** 500 dan kam obunachi yoki taqiqlangan reklama (qimor va bukmekerlik, 18+, moliyaviy piramida, alkogol va tamaki).
 - **Shubhali:** qolgan har qanday bajarilmagan yoki tekshirib bo‘lmagan talab (jumladan Meta topa olmagan akkaunt: havola xato yoki akkaunt shaxsiy).
-- Raqamlarni kod hisoblaydi; Claude (`claude-sonnet-5-5`) faqat skrinshotni o‘qiydi va taqiqlangan reklamani qidiradi. Ism, telefon va Telegram ma’lumotlari yuborilmaydi.
+- Raqamlarni kod hisoblaydi; Claude (`claude-sonnet-5-5`) faqat skrinshotni o‘qiydi va taqiqlangan reklamani qidiradi. Skrinshotdan o‘qilgan akkaunt nomi, obunachi va 30 kunlik qamrovni kod Instagram bilan solishtiradi: boshqa nom, obunachi farqi 20% dan katta yoki qamrov obunachidan 30 baravar ko‘p bo‘lsa — “Shubhali”. Qamrovning o‘zini Instagramdan olib bo‘lmaydi (u yopiq ma’lumot). Ism, telefon va Telegram ma’lumotlari yuborilmaydi.
 - Navbat `blogger_reviews` jadvalida, cron daqiqada bittadan tekshiradi. `ANTHROPIC_API_KEY` bo‘lmasa, agent o‘chiq. TikTok, YouTube va Telegram blogerlari tekshirilmaydi.
 
 #### Moderatsiya guruhini ulash
@@ -170,7 +174,7 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - **Eski mini ilova:** u UGC’ni oddiy post deb ko‘rsatardi, shuning uchun UGC e’longa so‘rov faqat `ugcAck: true` bilan qabul qilinadi (`services.js`, `applyToCampaign`), aks holda `ugc_ack` xatosi. `index.html` da `app.js?v=ugc3` (keshni yangilash).
 - Bot matnlari (`i18n.js`: `ugcLine`, `ugcTag`, qabul xabari, natija xabari), qoidalar (`rules.js`: biznesga 19–22, blogerga 22–25 bandlar), `privacy.html`, admin panel (ro‘yxat, tahrirlash, Excel ustunlari) UGC’ni biladi. Testlar: `test/ugc.test.js`, `test/ugcvideo.test.js`, `admin-panel.test.js`.
 - **Huquq:** muddat va reklama ruxsati e’lon qilingan shart, shartnoma emas. Miqyos taraf emas; huquq va to‘lov biznes va bloger o‘rtasida kelishiladi, bepul tuzatishlar soni esa e’lonning video talablarida yoziladi. Portfolio, tuzatishlar hisobi, muddat tugashi eslatmasi, shartnoma saqlash keyingi bosqichga qoldirilgan.
-- **Ochiq masala:** yangi Instagram blogerini tekshiruvchi agent (`review.js`, `minFollowers: 500`) 500 dan kam obunachini “mos emas” deydi. UGC uchun kichik blogerlar kelsa, moderatorlar siyosatini hal qilish kerak.
+- Instagramda 500 dan kam obunachili blogerni tekshiruvchi agent faqat UGC uchun qabul qiladi (pastdagi “Tekshiruvchi agent”).
 
 ### “Miqyos do‘kon emas” tushuntirishi
 

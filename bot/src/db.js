@@ -7,7 +7,7 @@ const USER_FIELDS = [
   'first_name', 'username', 'lang', 'role', 'reg_step', 'name', 'phone', 'company',
   'category', 'platform', 'profile', 'followers', 'niche', 'region', 'registered_at',
   'moderation', 'moderated_by', 'moderated_at', 'reach', 'reels_reach', 'reels_views', 'posts_views',
-  'accounts_reached', 'stats_file_id', 'stats_key', 'notify_ads', 'ref', 'ugc_wait_app', 'ugc_wait_at'
+  'accounts_reached', 'stats_file_id', 'stats_key', 'notify_ads', 'ref', 'ugc_wait_app', 'ugc_wait_at', 'ugc_only', 'edit_step'
 ];
 
 /* ---------- Foydalanuvchilar ---------- */
@@ -95,13 +95,13 @@ export async function listRefUsers(db, code, limit = 30) {
 /* ---------- Moderatsiya ---------- */
 
 // Qaror faqat holat haqiqatan o'zgarsa yoziladi: ikki moderator bir vaqtda bossa, biri "allaqachon" oladi.
-export async function setModeration(db, id, status, moderatorId) {
+export async function setModeration(db, id, status, moderatorId, ugcOnly = false) {
   const res = await db
     .prepare(
-      `UPDATE users SET moderation = ?1, moderated_by = ?2, moderated_at = ?3, updated_at = ?3
+      `UPDATE users SET moderation = ?1, moderated_by = ?2, moderated_at = ?3, updated_at = ?3, ugc_only = ?5
        WHERE tg_id = ?4 AND reg_step = 'done' AND (moderation IS NULL OR moderation != ?1)`
     )
-    .bind(status, moderatorId ?? null, now(), id)
+    .bind(status, moderatorId ?? null, now(), id, ugcOnly ? 1 : 0)
     .run();
   return res.meta.changes > 0;
 }
@@ -682,6 +682,7 @@ export async function adBroadcastTargets(db, c, afterId, limit, botId) {
     .prepare(
       `SELECT u.tg_id, u.lang FROM users u
        WHERE u.role = 'blogger' AND u.reg_step = 'done' AND u.moderation = 'approved' AND u.notify_ads = 1
+         AND (?9 = 'ugc' OR u.ugc_only = 0)
          AND u.bot_id = ?7
          AND u.tg_id > ?1
          AND (?9 = 'ugc' OR instr(',' || ?2 || ',', ',' || u.platform || ',') > 0)
@@ -720,6 +721,7 @@ export async function openAdsForBlogger(db, u) {
        JOIN users biz ON biz.tg_id = c.business_id
        WHERE c.status = 'active' AND c.moderation = 'approved'
          AND (c.content_mode = 'ugc' OR instr(',' || c.platforms || ',', ',' || ?2 || ',') > 0)
+         AND (?4 = 0 OR c.content_mode = 'ugc')
          AND (c.region = 'all' OR instr(',' || c.region || ',', ',' || ?3 || ',') > 0)
          AND (SELECT COUNT(*) FROM applications a WHERE a.campaign_id = c.id AND a.status = 'accepted') < c.slots
          AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.campaign_id = c.id AND a.blogger_id = ?1)
@@ -727,7 +729,7 @@ export async function openAdsForBlogger(db, u) {
        ORDER BY c.created_at DESC, c.id DESC
        LIMIT 100`
     )
-    .bind(u.tg_id, String(u.platform || ''), String(u.region || ''))
+    .bind(u.tg_id, String(u.platform || ''), String(u.region || ''), u.ugc_only ? 1 : 0)
     .all();
   return results;
 }
