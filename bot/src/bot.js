@@ -407,7 +407,7 @@ function notifySettings(ctx, user) {
 // Biznes uchun video qo'llanma: e'lon qanday joylanadi (public/elon-joylash-qollanma.mp4, 1080x1920, 115 s).
 // Birinchi marta Telegram videoni havola bo'yicha yuklab oladi (20 MB gacha), keyin file_id bilan tez yuboriladi.
 // Video almashsa: faylni yangilang va GUIDE_VIDEO_KEY dagi versiyani oshiring.
-const GUIDE_VIDEO_KEY = 'guide_video_file_id_v1';
+const GUIDE_VIDEO_KEY = 'guide_video_file_id_v2';
 async function sendGuideVideo(ctx, chatId, T) {
   const extra = { width: 1080, height: 1920, duration: 115, supports_streaming: true };
   const cached = await getSetting(ctx.db, GUIDE_VIDEO_KEY);

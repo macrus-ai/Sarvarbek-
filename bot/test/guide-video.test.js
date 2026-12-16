@@ -33,9 +33,9 @@ test('tasdiqlangan biznes "🎬 E’lon qanday joylanadi?" tugmasi bilan video q
   assert.match(first.caption, /E’lon/);
 
   // Telegram bergan file_id saqlanadi, keyingi safar shu bilan yuboriladi (qayta yuklanmaydi)
-  const saved = () => env.DB.prepare('SELECT value FROM settings WHERE key = ?1').bind('guide_video_file_id_v1').first('value');
+  const saved = () => env.DB.prepare('SELECT value FROM settings WHERE key = ?1').bind('guide_video_file_id_v2').first('value');
   assert.equal(await saved(), first.video);
-  await env.DB.prepare('UPDATE settings SET value = ?1 WHERE key = ?2').bind('FILE_ID_1', 'guide_video_file_id_v1').run();
+  await env.DB.prepare('UPDATE settings SET value = ?1 WHERE key = ?2').bind('FILE_ID_1', 'guide_video_file_id_v2').run();
   await say(env, biz, tr('uz').menu.video);
   assert.equal(videos(tg, 31).at(-1).body.video, 'FILE_ID_1');
   await say(env, biz, '/video');

@@ -32,7 +32,7 @@ const env = createEnv({
 
 /* ---------- Namuna ma'lumotlar ---------- */
 const users = {
-  100: tgUser(100, { first_name: 'Aziz', username: 'shavi_coffee' }),
+  100: tgUser(100, { first_name: 'Aziz', username: 'miqyos_demo' }),
   101: tgUser(101, { first_name: 'Malika' }),
   200: tgUser(200, { first_name: 'Dilnoza', username: 'dilnoza' }),
   201: tgUser(201, { first_name: 'Jasur' }),
@@ -40,7 +40,7 @@ const users = {
 };
 
 async function seed() {
-  await registerBusiness(env, users[100], { company: 'Shavi Coffee', category: 'cafe' });
+  await registerBusiness(env, users[100], { company: 'Miqyos Demo', category: 'cafe' });
   await registerBusiness(env, users[101], { company: 'Gulnoza Beauty Studio', category: 'beauty' });
   await registerBlogger(env, users[200], { stats: true });
   await registerBlogger(env, users[201], { followers: '5000-10000' });
@@ -89,7 +89,7 @@ async function seed() {
   const confirm = (biz, id, review, rating) =>
     api(env, users[biz], `/api/applications/${id}/result/decision`, { method: 'POST', body: { decision: 'confirm', review, rating } });
 
-  // Shavi Coffee: nonushta — 2 bloger tasdiqlangan
+  // Miqyos Demo: nonushta — 2 bloger tasdiqlangan
   const a1 = await apply(200, c1);
   await accept(100, a1);
   await result(200, a1, { postUrl: 'https://www.instagram.com/reel/C0ffee01/', views: 18400, note: 'Reels + 2 Stories, kafeda suratga oldim' });
@@ -98,7 +98,7 @@ async function seed() {
   await accept(100, a2);
   await result(201, a2, { postUrl: 'https://www.instagram.com/reel/C0ffee02/', views: 6200 });
   await confirm(100, a2, null, 4);
-  // Shavi Coffee: qahva menyusi — Sevara natija yuborgan, biznes hali tekshirmagan; Dilnoza qabul qilingan, natija yo'q
+  // Miqyos Demo: qahva menyusi — Sevara natija yuborgan, biznes hali tekshirmagan; Dilnoza qabul qilingan, natija yo'q
   const a3 = await apply(202, c2);
   await accept(100, a3);
   await result(202, a3, { postUrl: 'https://www.instagram.com/stories/sevara.life/1/', views: 9100, note: '3 ta Stories joylandi' });
