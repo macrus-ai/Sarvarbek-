@@ -183,6 +183,106 @@ async function ask(ctx, user, step) {
   }
 }
 
+/* ---------- Ro'yxatdan o'tgan bloger ma'lumotini yangilashi ---------- */
+
+// Faqat tanlangan guruhdagi savollar beriladi, reg_step 'done' bo'lib qoladi (users.edit_step = 'guruh:qadam')
+const STAT_STEPS = ['followers', 'reels', 'posts', 'reach', 'accounts', 'stats'];
+const EDIT_GROUPS = {
+  stats: STAT_STEPS,
+  photo: ['stats'],
+  link: ['platform', 'profile', ...STAT_STEPS], // yangi akkauntning statistikasi ham so'raladi
+  name: ['name'],
+  niche: ['niche'],
+  region: ['region'],
+  phone: ['phone']
+};
+
+// Tahrirlayotgan blogerning javobi ro'yxatdan o'tishdagi kabi qabul qilinadi: reg_step o'rnida joriy tahrir qadami
+function editView(user) {
+  if (user.reg_step !== 'done' || !user.edit_step || user.role !== 'blogger') return user;
+  const [group, step, platform] = user.edit_step.split(':');
+  return { ...user, reg_step: step, editing: { group, step }, ...(platform ? { platform } : {}) };
+}
+
+const stopEdit = (ctx, user) => (user.edit_step ? updateUser(ctx.db, user.tg_id, { edit_step: null }) : null);
+
+async function showEditMenu(ctx, user, text) {
+  const T = tr(user.lang);
+  await stopEdit(ctx, user);
+  const button = (label, key) => [{ text: label, callback_data: `edit:${key}` }];
+  return ctx.tg.send(user.tg_id, text || T.editMenu, {
+    reply_markup: {
+      inline_keyboard: [
+        button(T.editStats, 'stats'),
+        button(user.stats_file_id ? T.editPhotoReplace : T.sendPhotoButton, 'photo'),
+        button(T.editLink, 'link'),
+        [...button(T.editName, 'name'), ...button(T.editNiche, 'niche')],
+        [...button(T.editRegion, 'region'), ...button(T.editPhone, 'phone')],
+        ...(user.moderation === 'rejected' ? [button(T.resubmit, 'resubmit')] : []),
+        button(T.editCancel, 'cancel')
+      ]
+    }
+  });
+}
+
+async function startEdit(ctx, user, group) {
+  const step = EDIT_GROUPS[group].find((s) => stepApplies(s, user));
+  await updateUser(ctx.db, user.tg_id, { edit_step: `${group}:${step}` });
+  return ask(ctx, { ...user, reg_step: step }, step);
+}
+
+// Javobni saqlaydi va guruhdagi keyingi savolni beradi
+async function saveEdit(ctx, view, fields) {
+  const { group, step } = view.editing;
+  const user = await getUser(ctx.db, view.tg_id);
+  const steps = EDIT_GROUPS[group];
+
+  // Platforma havola bilan birga saqlanadi: yarmida tashlab ketilsa, eski juftlik buzilmaydi
+  if (step === 'platform') {
+    await updateUser(ctx.db, user.tg_id, { edit_step: `${group}:profile:${fields.platform}` });
+    return ask(ctx, { ...user, platform: fields.platform, reg_step: 'profile' }, 'profile');
+  }
+
+  let changes = fields;
+  if (step === 'profile') {
+    changes = { ...fields, platform: view.platform, ...(view.platform === 'Instagram' ? {} : NOT_INSTAGRAM) };
+  }
+  const newAccount = step === 'profile' && (changes.profile !== user.profile || changes.platform !== user.platform);
+  const merged = { ...user, ...changes };
+  const next = steps.slice(steps.indexOf(step) + 1).find((s) => stepApplies(s, merged)) || null;
+
+  // Boshqa akkaunt — bu yangi ariza: tasdiqlangan bloger qayta ko'rikdan o'tadi (darhol, savollar tugashini kutmaydi)
+  const recheck = newAccount && user.moderation === 'approved' && (await moderationEnabled(ctx));
+  if (recheck) changes = { ...changes, moderation: 'pending' };
+  await updateUser(ctx.db, user.tg_id, { ...changes, edit_step: next ? `${group}:${next}` : null });
+  const saved = { ...user, ...changes, edit_step: null };
+
+  if (recheck) {
+    await ctx.tg.send(user.tg_id, tr(user.lang).editRecheck);
+    if (!next) return finishEdit(ctx, saved, group);
+    await sendModerationCard(ctx, saved, 'resubmitted');
+    await queueReview(ctx, saved);
+  }
+  return next ? ask(ctx, { ...saved, reg_step: next }, next) : finishEdit(ctx, saved, group);
+}
+
+async function finishEdit(ctx, user, group) {
+  const T = tr(user.lang);
+  const text = T.editSaved(T.summaryBlogger(user));
+  if (user.moderation === 'approved') {
+    await ctx.tg.send(user.tg_id, text, { reply_markup: homeKeyboard(T, ctx, user.role, user) });
+    await sendModerationCard(ctx, user, 'updated');
+    // Statistika o'zgardi: agent tekshiradi ("faqat UGC" bo'lsa, 500+ da to'liq kirishni ochadi)
+    if (['stats', 'photo', 'link'].includes(group)) await queueReview(ctx, user, { late: true });
+    return undefined;
+  }
+  if (user.moderation === 'rejected') return showEditMenu(ctx, user, `${text}\n\n${T.editResubmitHint}`);
+  await ctx.tg.send(user.tg_id, text, { reply_markup: pendingKeyboard(T, user) });
+  await sendModerationCard(ctx, user, 'resubmitted');
+  await queueReview(ctx, user);
+  return undefined;
+}
+
 // Javobni saqlaydi va keyingi qadamni belgilaydi (Telegramga hech narsa yubormaydi)
 async function save(ctx, user, fields) {
   const flow = FLOW[user.role];
@@ -206,6 +306,7 @@ const proceed = (ctx, user) => (user.reg_step === 'done' ? finish(ctx, user) : a
 
 // Avval saqlaymiz, keyin yozamiz: xabar yuborilmay qolsa ham javob yo'qolmaydi
 async function advance(ctx, user, fields) {
+  if (user.editing) return saveEdit(ctx, user, fields);
   return proceed(ctx, await save(ctx, user, fields));
 }
 
@@ -222,7 +323,7 @@ async function finish(ctx, user) {
   if (user.moderation === 'approved') {
     try {
       await sendMenuKeyboard(ctx, user.tg_id, T, user.role);
-      await ctx.tg.send(user.tg_id, doneText, { reply_markup: homeKeyboard(T, ctx, user.role) });
+      await ctx.tg.send(user.tg_id, doneText, { reply_markup: homeKeyboard(T, ctx, user.role, user) });
     } finally {
       await sendModerationCard(ctx, user, 'updated');
       // Faqat UGC'dagi bloger ma'lumotini yangiladi: agent obunachi sonini Instagramdan qayta tekshiradi
@@ -235,7 +336,7 @@ async function finish(ctx, user) {
   if (!(await moderationEnabled(ctx))) {
     await updateUser(ctx.db, user.tg_id, { moderation: 'approved' });
     await sendMenuKeyboard(ctx, user.tg_id, T, user.role);
-    await ctx.tg.send(user.tg_id, doneText, { reply_markup: homeKeyboard(T, ctx, user.role) });
+    await ctx.tg.send(user.tg_id, doneText, { reply_markup: homeKeyboard(T, ctx, user.role, user) });
     await sendOpenAds(ctx, user);
     return;
   }
@@ -243,7 +344,7 @@ async function finish(ctx, user) {
   const resubmitted = Boolean(user.moderation);
   await updateUser(ctx.db, user.tg_id, { moderation: 'pending' });
   try {
-    await ctx.tg.send(user.tg_id, T.donePending(summary), { reply_markup: pendingKeyboard(T) });
+    await ctx.tg.send(user.tg_id, T.donePending(summary), { reply_markup: pendingKeyboard(T, user) });
   } finally {
     await sendModerationCard(ctx, { ...user, moderation: 'pending' }, resubmitted ? 'resubmitted' : 'new');
     // Tekshiruvchi agent: xulosani cron kartaga javob qilib yozadi (review.js)
@@ -256,9 +357,9 @@ async function sendHome(ctx, user) {
   const T = tr(user.lang);
   const id = user.tg_id;
   if (user.moderation === 'rejected') return ctx.tg.send(id, T.rejectedNotice, { reply_markup: resubmitKeyboard(T) });
-  if (user.moderation !== 'approved') return ctx.tg.send(id, T.pendingHome, { reply_markup: pendingKeyboard(T) });
+  if (user.moderation !== 'approved') return ctx.tg.send(id, T.pendingHome, { reply_markup: pendingKeyboard(T, user) });
   await sendMenuKeyboard(ctx, id, T, user.role);
-  return ctx.tg.send(id, T.home(user.name || user.first_name || ''), { reply_markup: homeKeyboard(T, ctx, user.role) });
+  return ctx.tg.send(id, T.home(user.name || user.first_name || ''), { reply_markup: homeKeyboard(T, ctx, user.role, user) });
 }
 
 // Yangi e'lonlar haqidagi xabarlar: tugma qarama-qarshi amalni ko'rsatadi
@@ -448,6 +549,8 @@ async function onMessage(msg, ctx) {
   const text = MENU_COMMANDS.get(raw) || raw;
 
   if (text.startsWith('/')) {
+    await stopEdit(ctx, user);
+    user.edit_step = null;
     const cmd = text.slice(1).split(/[\s@]/)[0].toLowerCase();
     if (cmd === 'start') return start(ctx, user, text.split(/\s+/)[1]);
     if (cmd === 'lang') return ctx.tg.send(id, T.chooseLang, { reply_markup: langKeyboard('setlang') });
@@ -517,27 +620,30 @@ async function onMessage(msg, ctx) {
   // UGC video: ro'yxatdan o'tgan bloger tayyor videoni (yoki boshqa faylni) chatga yubordi (ugcvideo.js)
   if (user.role === 'blogger' && isRegistered(user) && hasMedia(msg) && (await receiveMedia(ctx, user, msg))) return undefined;
 
-  switch (user.reg_step) {
+  // Tahrir paytida boshqa savolga rasm kelsa, u statistika rasmi deb olinadi (pastdagi default)
+  const view = editView(user);
+  const answering = msg.photo && view.reg_step !== 'stats' ? user : view;
+  switch (answering.reg_step) {
     case 'name':
       if (text.length < 2 || text.length > 60 || text.startsWith('/')) return ctx.tg.send(id, T.errName);
-      return advance(ctx, user, { name: text });
+      return advance(ctx, answering, { name: text });
     case 'company':
       if (text.length < 2 || text.length > 80 || text.startsWith('/')) return ctx.tg.send(id, T.errCompany);
-      return advance(ctx, user, { company: text });
+      return advance(ctx, answering, { company: text });
     case 'profile': {
       // Havola platformaga tegishli bo'lishi kerak; "@user" ham to'liq havolaga aylanadi
-      const url = text.startsWith('/') ? null : normalizeProfile(user.platform, text);
-      if (!url) return ctx.tg.send(id, T.errProfile(user.platform));
-      return advance(ctx, user, { profile: url });
+      const url = text.startsWith('/') ? null : normalizeProfile(answering.platform, text);
+      if (!url) return ctx.tg.send(id, T.errProfile(answering.platform));
+      return advance(ctx, answering, { profile: url });
     }
     case 'stats': {
       // Statistika skrinshoti: rasm (Telegram file_id saqlanadi)
       const photo = Array.isArray(msg.photo) ? msg.photo[msg.photo.length - 1] : null;
       if (!photo?.file_id) return ctx.tg.send(id, T.errStats, { reply_markup: statsKeyboard(T) });
-      return advance(ctx, user, { stats_file_id: photo.file_id, stats_key: newImageKey() });
+      return advance(ctx, answering, { stats_file_id: photo.file_id, stats_key: newImageKey() });
     }
     case 'phone':
-      return onPhone(ctx, user, msg, text);
+      return onPhone(ctx, answering, msg, text);
     default: {
       // Ro'yxatdan o'tgan bloger keyinroq statistika skrinshotini yuborsa: saqlanadi, adminlarga kartada boradi
       const late = Array.isArray(msg.photo) ? msg.photo[msg.photo.length - 1] : null;
@@ -557,7 +663,7 @@ async function onMessage(msg, ctx) {
         }
         return undefined;
       }
-      if (BUTTON_STEPS.has(user.reg_step)) return ctx.tg.send(id, T.useButtons);
+      if (BUTTON_STEPS.has(answering.reg_step)) return ctx.tg.send(id, T.useButtons);
       if (!isRegistered(user)) return start(ctx, user);
       return sendHome(ctx, user);
     }
@@ -576,6 +682,11 @@ async function onPhone(ctx, user, msg, text) {
   }
   if (!phone) return ctx.tg.send(user.tg_id, T.errPhone, { reply_markup: phoneKeyboard(T) });
 
+  if (user.editing) {
+    await ctx.tg.send(user.tg_id, T.phoneSaved, { reply_markup: { remove_keyboard: true } });
+    await sendMenuKeyboard(ctx, user.tg_id, T, user.role);
+    return saveEdit(ctx, user, { phone });
+  }
   const updated = await save(ctx, user, { phone });
   await ctx.tg.send(user.tg_id, T.phoneSaved, { reply_markup: { remove_keyboard: true } });
   return proceed(ctx, updated);
@@ -583,6 +694,13 @@ async function onPhone(ctx, user, msg, text) {
 
 // Bitta qadam orqaga: oldingi savol qaytadan beriladi, avvalgi javob saqlanib turadi (yangisi yozilganda almashadi)
 async function goBack(ctx, user, { remove = false } = {}) {
+  if (user.editing) {
+    if (remove) {
+      await ctx.tg.send(user.tg_id, tr(user.lang).backDone, { reply_markup: { remove_keyboard: true } });
+      await sendMenuKeyboard(ctx, user.tg_id, tr(user.lang), user.role);
+    }
+    return showEditMenu(ctx, await getUser(ctx.db, user.tg_id));
+  }
   const prev = prevStep(user);
   if (!prev) return undefined;
   await updateUser(ctx.db, user.tg_id, { reg_step: prev });
@@ -595,6 +713,8 @@ async function goBack(ctx, user, { remove = false } = {}) {
 // Qarordan keyin xabarda qoladigan tugmalar: post havolasi va "Videoni qayta yuborish" (UGC video fayli)
 const keepButton = (b) => Boolean(b.url) || String(b.callback_data || '').startsWith('uv:g:');
 
+const ANSWER_KINDS = new Set(['cat', 'niche', 'rgn', 'rls', 'pst', 'acc', 'rch', 'stats', 'plat', 'fol', 'back']);
+
 async function onCallback(cq, ctx) {
   // Tugma bosilganini Telegramga bildirish. Bu bezak: xato bo'lsa ham javob saqlanaveradi.
   const ack = (text, alert = false) =>
@@ -604,9 +724,11 @@ async function onCallback(cq, ctx) {
 
   // Shaxsiy chatdagi tugma: foydalanuvchi shu botga yozgan (guruhdagi moderatsiya tugmasi hisobga olinmaydi)
   const viaBot = cq.message.chat?.type === 'private' ? botIdOf(ctx.env.BOT_TOKEN) : null;
-  const user = await touchUser(ctx.db, cq.from, guessLang(cq.from.language_code), viaBot);
-  const T = tr(user.lang);
+  const row = await touchUser(ctx.db, cq.from, guessLang(cq.from.language_code), viaBot);
+  const T = tr(row.lang);
   const [kind, value, extra] = String(cq.data || '').split(':');
+  // Savol tugmalari ma'lumotini yangilayotgan blogerda ham ishlaydi (editView)
+  const user = ANSWER_KINDS.has(kind) ? editView(row) : row;
   const chatId = cq.message.chat.id;
   const messageId = cq.message.message_id;
   const stale = () => ack(T.staleButton);
@@ -677,8 +799,27 @@ async function onCallback(cq, ctx) {
       if (user.role === 'business' && isRegistered(user) && user.moderation === 'approved') {
         return askDeleteBusiness(ctx, user);
       }
+      // Ro'yxatdan o'tgan bloger boshidan boshlamaydi: kerakli ma'lumotini tanlaydi
+      if (user.role === 'blogger' && isRegistered(user)) return showEditMenu(ctx, user);
       await updateUser(ctx.db, user.tg_id, { reg_step: 'role' });
       return ask(ctx, { ...user, reg_step: 'role' }, 'role');
+    }
+    case 'edit': {
+      if (user.role !== 'blogger' || !isRegistered(user)) return stale();
+      await ack();
+      if (value === 'cancel') {
+        await stopEdit(ctx, user);
+        return sendHome(ctx, { ...user, edit_step: null });
+      }
+      if (value === 'resubmit') {
+        if (user.moderation !== 'rejected') return undefined;
+        await updateUser(ctx.db, user.tg_id, { moderation: 'pending', edit_step: null });
+        const saved = { ...user, moderation: 'pending', edit_step: null };
+        await ctx.tg.send(user.tg_id, T.donePending(T.summaryBlogger(saved)), { reply_markup: pendingKeyboard(T, saved) });
+        await sendModerationCard(ctx, saved, 'resubmitted');
+        return queueReview(ctx, saved);
+      }
+      return Object.hasOwn(EDIT_GROUPS, value) ? startEdit(ctx, user, value) : undefined;
     }
     case 'role': {
       if (user.reg_step !== 'role' || (value !== 'business' && value !== 'blogger')) return stale();

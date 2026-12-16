@@ -24,9 +24,14 @@ export const appUrl = (ctx, tab) => `${ctx.origin}/${tab ? `?tab=${tab}` : ''}`;
 
 // Tasdiqlangan foydalanuvchining bosh menyusi. Bloger ma'lumotlarini yangilaydi,
 // biznes esa ilova ichidan o'chirib, qaytadan ro'yxatdan o'tadi (eski e'lonlar qolmasin).
-export const homeKeyboard = (T, ctx, role) => ({
+// Rasm yubormagan blogerga alohida tugma (UGC blogeridan rasm so'ralmaydi)
+const photoRow = (T, user) =>
+  user?.role === 'blogger' && !user.stats_file_id && !user.ugc_only ? [[{ text: T.sendPhotoButton, callback_data: 'edit:photo' }]] : [];
+
+export const homeKeyboard = (T, ctx, role, user = null) => ({
   inline_keyboard: [
     [{ text: T.openApp, web_app: { url: appUrl(ctx) } }],
+    ...photoRow(T, user),
     // Biznesni o'chirish tugmasi bu yerda yo'q: tasodifan bosilmasin. U faqat ilova ichida (E'lonlarim sahifasining pastida)
     ...(role === 'business' ? [] : [[{ text: T.updateProfile, callback_data: 'reg:restart' }]]),
     [{ text: T.rulesButton, callback_data: 'rules:show' }]
@@ -56,7 +61,7 @@ export async function sendMenuKeyboard(ctx, tgId, T, role) {
   }
 }
 
-export const pendingKeyboard = (T) => ({ inline_keyboard: [[{ text: T.editProfile, callback_data: 'reg:restart' }]] });
+export const pendingKeyboard = (T, user = null) => ({ inline_keyboard: [...photoRow(T, user), [{ text: T.editProfile, callback_data: 'reg:restart' }]] });
 export const resubmitKeyboard = (T) => ({ inline_keyboard: [[{ text: T.resubmit, callback_data: 'reg:restart' }]] });
 
 export function decisionKeyboard(T, appId, ctx) {
@@ -494,7 +499,7 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
       const base = target.role === 'business' ? T.approvedBusiness : ugcOnly ? T.approvedUgcBlogger : T.approvedBlogger;
       const askStats = target.role === 'blogger' && !ugcOnly && !target.stats_file_id;
       const text = askStats ? `${base}\n\n${T.sendStatsLater}` : base;
-      await ctx.tg.send(targetId, text, { reply_markup: homeKeyboard(T, ctx, target.role) });
+      await ctx.tg.send(targetId, text, { reply_markup: homeKeyboard(T, ctx, target.role, target) });
       // Tasdiq xabaridan keyin darhol rolga mos qoidalar
       const rules = await approvalRules(ctx.db, target, botIdOf(ctx.env.BOT_TOKEN));
       // Pastki tugmalar qoidalar xabari bilan keladi; qoidalar yuborilmaydigan holatda alohida xabar bilan
@@ -522,7 +527,7 @@ export async function openFullAccess(ctx, userId) {
   const user = await getUser(ctx.db, userId);
   const T = tr(user.lang);
   try {
-    await ctx.tg.send(userId, T.fullAccessOpened, { reply_markup: homeKeyboard(T, ctx, user.role) });
+    await ctx.tg.send(userId, T.fullAccessOpened, { reply_markup: homeKeyboard(T, ctx, user.role, user) });
   } catch (e) {
     console.warn('notify full access failed:', e.message);
   }

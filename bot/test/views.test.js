@@ -106,19 +106,13 @@ test('eski Instagram blogeri: yangi maydonlar "kiritilmagan", eski "Reels va pos
 
   // Bloger yangi savollarga javob bersa, eski qator ko'rinmaydi (eski qiymat bazada qoladi)
   await press(env, old, 'reg:restart');
-  await press(env, old, 'role:blogger');
-  await say(env, old, 'Dilnoza');
-  await press(env, old, 'plat:Instagram');
-  await say(env, old, '@dilnoza.blog');
+  await press(env, old, 'edit:stats');
   await press(env, old, 'fol:10000-50000');
   await press(env, old, 'rls:20000-100000');
   await press(env, old, 'pst:1000-3000');
   await press(env, old, 'rch:500-1000');
   await press(env, old, 'acc:0-5000');
   await press(env, old, 'stats:skip');
-  await press(env, old, 'niche:beauty');
-  await press(env, old, 'rgn:tashkent_city');
-  await shareContact(env, old, '+998935556677');
   assert.match(lastText(ADMIN), /#Profil_yangilandi/);
   assert.match(lastText(ADMIN), /Qamrov \(30 kun\): 5\s000 gacha/);
   assert.doesNotMatch(lastText(ADMIN), /eski|kiritilmagan/);

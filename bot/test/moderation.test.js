@@ -77,7 +77,7 @@ test('yangi bloger moderatsiyada: ilova yopiq, admin tasdiqlagach ochiladi', asy
   // /start: hali moderatsiyada
   await say(env, blogger, '/start');
   assert.match(lastText(700), /moderatsiyada/);
-  assert.equal(tg.sent(700).at(-1).body.reply_markup.inline_keyboard[0][0].callback_data, 'reg:restart');
+  assert.deepEqual(tg.sent(700).at(-1).body.reply_markup.inline_keyboard.flat().map((b) => b.callback_data), ['edit:photo', 'reg:restart']);
 
   // Moderator bo'lmagan foydalanuvchi tasdiqlay olmaydi
   const stranger = tgUser(701);
@@ -304,19 +304,14 @@ test('migratsiya: avval ro‘yxatdan o‘tganlar tasdiqlangan hisoblanadi', () =
 
 /* ---------- Eski kartalar ---------- */
 
-// Bloger profilini qaytadan to'ldiradi
+// Bloger profil havolasini almashtiradi (platforma, havola va yangi akkaunt statistikasi)
 async function reRegister(user, profile = '@yangi.blog') {
-  await press(env, user, 'reg:restart');
-  await press(env, user, 'role:blogger');
-  await say(env, user, 'Rayhona');
+  await press(env, user, 'edit:link');
   await press(env, user, 'plat:Telegram');
   await say(env, user, profile.replace('.', '_'));
   await press(env, user, 'fol:0-1000');
   await press(env, user, 'rch:500-1000');
   await press(env, user, 'stats:skip');
-  await press(env, user, 'niche:beauty');
-  await press(env, user, 'rgn:samarkand');
-  await shareContact(env, user, '998932388782');
 }
 
 const cardRows = async (id) =>
@@ -338,7 +333,8 @@ test('bloger qayta ro‘yxatdan o‘tsa, guruhdagi eski kartasi o‘chiriladi', 
 
   // Tasdiqlangandan keyin ma'lumotlarini yangilasa ham faqat oxirgi karta qoladi
   await groupPress(tgUser(5), 'mod:a:780');
-  await reRegister(blogger, '@uchinchi.blog');
+  await press(env, blogger, 'edit:name');
+  await say(env, blogger, 'Rayhona');
   assert.match(lastText(GROUP), /#Profil_yangilandi/);
   assert.deepEqual(removed(), [first.message_id, second.message_id]);
   assert.deepEqual((await cardRows(780)).map((c) => c.mode), ['updated']);

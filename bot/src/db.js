@@ -7,7 +7,7 @@ const USER_FIELDS = [
   'first_name', 'username', 'lang', 'role', 'reg_step', 'name', 'phone', 'company',
   'category', 'platform', 'profile', 'followers', 'niche', 'region', 'registered_at',
   'moderation', 'moderated_by', 'moderated_at', 'reach', 'reels_reach', 'reels_views', 'posts_views',
-  'accounts_reached', 'stats_file_id', 'stats_key', 'notify_ads', 'ref', 'ugc_wait_app', 'ugc_wait_at', 'ugc_only'
+  'accounts_reached', 'stats_file_id', 'stats_key', 'notify_ads', 'ref', 'ugc_wait_app', 'ugc_wait_at', 'ugc_only', 'edit_step'
 ];
 
 /* ---------- Foydalanuvchilar ---------- */
