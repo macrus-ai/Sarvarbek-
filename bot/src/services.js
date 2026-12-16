@@ -34,7 +34,7 @@ export const homeKeyboard = (T, ctx, role, user = null) => ({
     [{ text: T.openApp, web_app: { url: appUrl(ctx) } }],
     ...photoRow(T, user),
     // Biznesni o'chirish tugmasi bu yerda yo'q: tasodifan bosilmasin. U faqat ilova ichida (E'lonlarim sahifasining pastida)
-    ...(role === 'business' ? [] : [[{ text: T.updateProfile, callback_data: 'reg:restart' }]]),
+    ...(role === 'business' ? [[{ text: T.guideButton, callback_data: 'guide:elon' }]] : [[{ text: T.updateProfile, callback_data: 'reg:restart' }]]),
     [{ text: T.rulesButton, callback_data: 'rules:show' }]
   ]
 });
@@ -45,7 +45,7 @@ export function menuKeyboard(T, role) {
   return {
     keyboard: [
       [b('app')],
-      role === 'blogger' ? [b('xabarlar'), b('qoidalar')] : [b('qoidalar'), b('taklif')],
+      ...(role === 'blogger' ? [[b('xabarlar'), b('qoidalar')]] : [[b('video')], [b('qoidalar'), b('taklif')]]),
       [b('lang'), b('privacy'), b('help')]
     ],
     resize_keyboard: true

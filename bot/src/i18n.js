@@ -316,9 +316,12 @@ const uz = {
   openApp: '🚀 Ilovani ochish',
   updateProfile: '✏️ Ma’lumotlarni yangilash',
   rulesButton: '📋 Qoidalar',
+  guideButton: '🎬 E’lon qanday joylanadi?',
   // Pastki tugmalar klaviaturasi (services.js menuKeyboard)
   menuReady: '👇 Menyu tugmalari pastda. Yopilsa, yozish maydonining o‘ng tomonidagi belgini bosing.',
-  menu: { app: '🏠 Bosh menyu', xabarlar: '🔔 Xabarlar', qoidalar: '📋 Qoidalar', lang: '🌐 Til', privacy: '🔒 Maxfiylik', help: '❓ Yordam', taklif: '📄 Tijorat taklifi' },
+  menu: { app: '🏠 Bosh menyu', xabarlar: '🔔 Xabarlar', qoidalar: '📋 Qoidalar', lang: '🌐 Til', privacy: '🔒 Maxfiylik', help: '❓ Yordam', taklif: '📄 Tijorat taklifi', video: '🎬 E’lon qanday joylanadi?' },
+  guideCaption:
+    '🎬 <b>Botda reklama e’loni qanday joylanadi?</b>\n\n2 daqiqalik video qo‘llanma: «E’lonlarim» → «Yangi», e’lon turini tanlash, formani to‘ldirish va blogerni qabul qilish.\n\nSavollar bo‘lsa: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   taklifCaption: '📄 <b>Miqyos tijorat taklifi</b>\n\nSavollar bo‘lsa: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   deleteBusiness: '🗑 Biznesni o‘chirish',
   bizDeleteConfirm:
@@ -714,6 +717,7 @@ const uz = {
     { command: 'app', description: 'Ilovani ochish' },
     { command: 'xabarlar', description: 'Yangi e’lonlar haqida xabarlar' },
     { command: 'qoidalar', description: 'Hamkorlik qoidalari' },
+    { command: 'video', description: 'E’lon qanday joylanadi (video)' },
     { command: 'lang', description: 'Tilni o‘zgartirish' },
     { command: 'privacy', description: 'Maxfiylik siyosati' },
     { command: 'help', description: 'Yordam' }
@@ -876,8 +880,11 @@ const ru = {
   openApp: '🚀 Открыть приложение',
   updateProfile: '✏️ Обновить данные',
   rulesButton: '📋 Правила',
+  guideButton: '🎬 Как разместить объявление?',
   menuReady: '👇 Кнопки меню внизу. Если они скрыты, нажмите значок справа в поле ввода.',
-  menu: { app: '🏠 Главное меню', xabarlar: '🔔 Уведомления', qoidalar: '📋 Правила', lang: '🌐 Язык', privacy: '🔒 Конфиденциальность', help: '❓ Помощь', taklif: '📄 Коммерческое предложение' },
+  menu: { app: '🏠 Главное меню', xabarlar: '🔔 Уведомления', qoidalar: '📋 Правила', lang: '🌐 Язык', privacy: '🔒 Конфиденциальность', help: '❓ Помощь', taklif: '📄 Коммерческое предложение', video: '🎬 Как разместить объявление?' },
+  guideCaption:
+    '🎬 <b>Как разместить рекламное объявление в боте?</b>\n\nВидеоинструкция на 2 минуты (на узбекском): «Мои объявления» → «Новое», тип объявления, заполнение формы и выбор блогера.\n\nЕсли есть вопросы: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   taklifCaption: '📄 <b>Коммерческое предложение Miqyos</b>\n\nЕсли есть вопросы: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   deleteBusiness: '🗑 Удалить бизнес',
   bizDeleteConfirm:
@@ -1265,6 +1272,7 @@ const ru = {
     { command: 'app', description: 'Открыть приложение' },
     { command: 'xabarlar', description: 'Уведомления о новых объявлениях' },
     { command: 'qoidalar', description: 'Правила сотрудничества' },
+    { command: 'video', description: 'Как разместить объявление (видео)' },
     { command: 'lang', description: 'Сменить язык' },
     { command: 'privacy', description: 'Политика конфиденциальности' },
     { command: 'help', description: 'Помощь' }
