@@ -26,7 +26,9 @@ export const RULES = {
   rangeTolerance: 0.1, // tanlangan obunachi oralig'idan 10% gacha farq hisobga olinmaydi
   minPosts: 9,
   maxPostAgeDays: 30,
-  minEngagement: 0.01 // o'rtacha (layk + izoh) / obunachi
+  minEngagement: 0.01, // o'rtacha (layk + izoh) / obunachi
+  screenshotTolerance: 0.2, // skrinshot eskiroq bo'lishi mumkin: obunachi soni shu farqqacha mos
+  maxReachPerFollower: 30 // 30 kunlik qamrov obunachidan shuncha baravar ko'p bo'lsa — shubhali
 };
 
 const MAX_ATTEMPTS = 3;
@@ -127,10 +129,13 @@ const SCHEMA = {
   properties: {
     screenshot: { type: 'string', enum: ['match', 'mismatch', 'unreadable', 'not_stats', 'none'] },
     screenshot_note: { type: 'string' },
+    screenshot_username: { type: 'string' },
+    screenshot_followers: { type: 'integer' },
+    screenshot_reach: { type: 'integer' },
     banned: { type: 'string', enum: ['none', ...Object.keys(BANNED)] },
     banned_evidence: { type: 'string' }
   },
-  required: ['screenshot', 'screenshot_note', 'banned', 'banned_evidence'],
+  required: ['screenshot', 'screenshot_note', 'screenshot_username', 'screenshot_followers', 'screenshot_reach', 'banned', 'banned_evidence'],
   additionalProperties: false
 };
 
@@ -146,6 +151,9 @@ const SYSTEM = [
   '- not_stats: bu statistika emas;',
   '- none: skrinshot berilmagan.',
   'screenshot_note: o‘zbek tilida (lotin) bitta qisqa gap: nimani ko‘rdingiz.',
+  'screenshot_username: skrinshotda ko‘ringan Instagram akkaunt nomi (@ belgisisiz); ko‘rinmasa bo‘sh.',
+  'screenshot_followers: skrinshotda ko‘ringan obunachilar (followers) soni butun sonda (12,4K = 12400); ko‘rinmasa 0.',
+  'screenshot_reach: skrinshotda ko‘ringan 30 kunlik qamrov (accounts reached) soni; ko‘rinmasa yoki boshqa davr bo‘lsa 0.',
   '',
   'banned: profil matni yoki skrinshotda quyidagilardan birini TARG‘IB qilish aniq ko‘rinsagina belgilang, aks holda none:',
   'gambling (qimor, kazino, bukmeker), adult (18+), pyramid (moliyaviy piramida, tez boyish sxemasi), alcohol_tobacco (alkogol, tamaki, vape).',
@@ -196,13 +204,35 @@ async function askClaude(ctx, user, ig) {
   return { ...answer, hasScreenshot: Boolean(image) };
 }
 
-export function aiChecks(answer) {
+// Skrinshotdan o'qilgan qiymatlarni Instagramdagi haqiqiy ma'lumot bilan kod solishtiradi
+function screenshotChecks(answer, ig) {
+  if (!answer.hasScreenshot || ig?.state !== 'ok') return [];
+  const { username, followers } = ig.profile;
+  const norm = (v) => String(v || '').trim().replace(/^@/, '').toLowerCase();
+  const checks = [];
+  const shown = norm(answer.screenshot_username);
+  if (shown && username && shown !== norm(username)) {
+    checks.push(doubt(`Skrinshot boshqa akkauntniki bo‘lishi mumkin: unda @${shown.slice(0, 40)}, profil esa @${norm(username)}`));
+  }
+  const count = Number(answer.screenshot_followers) || 0;
+  if (count > 0 && followers > 0 && Math.abs(count - followers) / followers > RULES.screenshotTolerance) {
+    checks.push(doubt(`Skrinshotda obunachi ${fmtNum(count)}, Instagramda ${fmtNum(followers)}`));
+  }
+  const reach = Number(answer.screenshot_reach) || 0;
+  if (followers > 0 && reach > followers * RULES.maxReachPerFollower) {
+    checks.push(doubt(`Skrinshotdagi qamrov (${fmtNum(reach)}) obunachiga nisbatan juda katta: tahrirlanmaganini tekshiring`));
+  }
+  return checks;
+}
+
+export function aiChecks(answer, ig) {
   if (!answer) return [doubt('AI tekshiruvi ishlamadi: skrinshot va profil matnini o‘zingiz ko‘ring')];
   const note = String(answer.screenshot_note || '').slice(0, 200);
   const checks = [];
   if (!answer.hasScreenshot) checks.push(doubt('Statistika skrinshoti yo‘q'));
   else if (answer.screenshot === 'match') checks.push(pass(`Skrinshot mos. ${note}`));
   else checks.push(doubt(`Skrinshot: ${note || 'o‘qib bo‘lmadi'}`));
+  checks.push(...screenshotChecks(answer, ig));
   if (BANNED[answer.banned]) {
     checks.push(fail(`Taqiqlangan reklama (${BANNED[answer.banned]}): ${String(answer.banned_evidence || '').slice(0, 200)}`));
   }
@@ -296,7 +326,7 @@ export async function runReviews(ctx) {
     }
   }
 
-  const checks = [...accountChecks(user, ig), ...aiChecks(answer)];
+  const checks = [...accountChecks(user, ig), ...aiChecks(answer, ig)];
   const verdict = verdictOf(checks);
   // queued_at o'zgargan bo'lsa, bloger shu orada qayta yuborgan: yangi navbat qoladi
   const done = await ctx.db

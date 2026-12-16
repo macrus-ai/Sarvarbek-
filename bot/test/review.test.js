@@ -218,3 +218,16 @@ test('urinishlar tugagan (ish uzilib qolgan): Claude’ga qayta so‘rov yuboril
   assert.equal(claude.length, 0);
   assert.match(reviews().at(-1).body.text, /AI tekshiruvi ishlamadi/);
 });
+
+test('skrinshot Instagram bilan solishtiriladi: boshqa akkaunt, obunachi va qamrov', async () => {
+  const env = full();
+  answer = { ...GOOD, screenshot_username: '@boshqa.blog', screenshot_followers: 90000, screenshot_reach: 5000000 };
+  const text = await check(env, 714);
+  assert.match(text, /⚠️ Shubhali/);
+  for (const re of [/boshqa akkauntniki/, /Skrinshotda obunachi 90\s000/, /juda katta/]) assert.match(text, re);
+  assert.equal(await moderation(env, 714), 'pending');
+
+  const env2 = full();
+  answer = { ...GOOD, screenshot_username: '@Dilnoza.blog', screenshot_followers: 21000, screenshot_reach: 60000 };
+  assert.match(await check(env2, 715), /✅ Mos<\/b>/);
+});

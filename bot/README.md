@@ -76,7 +76,7 @@ Yangi (yoki qayta yuborgan) Instagram blogeri moderatsiyaga tushganda agent bir-
 - **Mos:** kamida 500 obunachi; tanlagan obunachi oralig‘i haqiqiysiga to‘g‘ri (10% farqgacha); kamida 9 ta post, oxirgisi 30 kun ichida; o‘rtacha layk va izoh obunachining kamida 1%i; skrinshot bor va tanlagan raqamlariga mos.
 - **Mos emas:** 500 dan kam obunachi yoki taqiqlangan reklama (qimor va bukmekerlik, 18+, moliyaviy piramida, alkogol va tamaki).
 - **Shubhali:** qolgan har qanday bajarilmagan yoki tekshirib bo‘lmagan talab (jumladan Meta topa olmagan akkaunt: havola xato yoki akkaunt shaxsiy).
-- Raqamlarni kod hisoblaydi; Claude (`claude-sonnet-5-5`) faqat skrinshotni o‘qiydi va taqiqlangan reklamani qidiradi. Ism, telefon va Telegram ma’lumotlari yuborilmaydi.
+- Raqamlarni kod hisoblaydi; Claude (`claude-sonnet-5-5`) faqat skrinshotni o‘qiydi va taqiqlangan reklamani qidiradi. Skrinshotdan o‘qilgan akkaunt nomi, obunachi va 30 kunlik qamrovni kod Instagram bilan solishtiradi: boshqa nom, obunachi farqi 20% dan katta yoki qamrov obunachidan 30 baravar ko‘p bo‘lsa — “Shubhali”. Qamrovning o‘zini Instagramdan olib bo‘lmaydi (u yopiq ma’lumot). Ism, telefon va Telegram ma’lumotlari yuborilmaydi.
 - Navbat `blogger_reviews` jadvalida, cron daqiqada bittadan tekshiradi. `ANTHROPIC_API_KEY` bo‘lmasa, agent o‘chiq. TikTok, YouTube va Telegram blogerlari tekshirilmaydi.
 
 #### Moderatsiya guruhini ulash
