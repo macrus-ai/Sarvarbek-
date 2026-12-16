@@ -296,3 +296,22 @@ test('tekshiruvdan oldin jamoa tasdiqlasa ham skrinshot tekshiriladi', async () 
   await runCron(env);
   assert.equal(await shown(env, 733), 0);
 });
+
+test('eski rasmlarni ommaviy qayta tekshirish: guruhga faqat muammoli rasm boradi', async () => {
+  const env = full();
+  await registerBlogger(env, tgUser(734), { approve: true, stats: true });
+  await runCron(env);
+  const requeue = () =>
+    env.DB.prepare('UPDATE blogger_reviews SET reviewed_at = NULL, verdict = NULL, attempts = 0, locked_until = 0, after_approval = 2 WHERE user_id = 734').run();
+  await env.DB.prepare('INSERT OR IGNORE INTO blogger_reviews (user_id, queued_at) VALUES (734, 1)').run();
+  await requeue();
+  tg.clear();
+  await runCron(env);
+  assert.equal(reviews().length, 0);
+
+  answer = { ...GOOD, screenshot: 'mismatch', screenshot_note: 'Qamrov kam.' };
+  await requeue();
+  await runCron(env);
+  assert.equal(reviews().length, 1);
+  assert.equal(await shown(env, 734), 1);
+});

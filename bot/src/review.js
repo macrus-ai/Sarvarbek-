@@ -406,6 +406,8 @@ export async function runReviews(ctx) {
     console.warn('auto approve failed:', e.message);
   }
   if (retake) await askRetake(ctx, fresh);
+  // after_approval = 2: eski rasmlarni ommaviy qayta tekshirish — guruhga faqat muammoli rasm boradi
+  if (row.after_approval === 2 && outcome === 'late' && shot !== 'bad') return { reviewed: 1, verdict };
   await post(ctx, fresh, reviewText(fresh, checks, outcome), Boolean(fresh.ugc_only || row.after_approval));
   return { reviewed: 1, verdict, ...(['none', 'limited', 'late'].includes(outcome) ? {} : { approved: outcome }) };
 }
