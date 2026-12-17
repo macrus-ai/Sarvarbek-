@@ -230,7 +230,7 @@ const uz = {
       kind === 'sample'
         ? 'Bu bizning namuna rasmimiz. O‘zingizning statistikangizdan skrinshot oling.'
         : kind === 'geo_countries'
-          ? 'Rasmda davlatlar ko‘rinyapti (O‘zbekiston, Rossiya...). Bizga O‘zbekiston ichida qaysi shaharlardan ekani kerak: «Самые популярные места» ostida «Города» tugmasini bosing («Страны» emas) va shu ekranni yuboring. Yuqoridagi 2-namunaga qarang.'
+          ? 'Rasmda davlatlar ko‘rinyapti (O‘zbekiston, Rossiya...). Bizga O‘zbekiston ichida qaysi shaharlardan ekani kerak: «Самые популярные места» ostida «Города» tugmasini bosing («Страны» emas) va shu ekranni yuboring.' + (expect === 'geo' ? ' Yuqoridagi 2-namunaga qarang.' : '')
           : {
             overview: 'Kerakli ekran: Instagram → Professional panel → «Главная» (ko‘rishlar, obunachilar, 30 kun). Yuqoridagi 1-namunaga qarang.',
             geo: 'Kerakli ekran: Instagram → Professional panel → «Аудитория» → shaharlar bo‘yicha foizlar. Yuqoridagi 2-namunaga qarang.',
@@ -799,7 +799,7 @@ const ru = {
       kind === 'sample'
         ? 'Это наш образец. Сделайте скриншот своей статистики.'
         : kind === 'geo_countries'
-          ? 'На скриншоте страны (Узбекистан, Россия...). Нам нужно, из каких городов Узбекистана ваши подписчики: в блоке «Самые популярные места» нажмите «Города» (не «Страны») и пришлите этот экран. Смотрите образец 2 выше.'
+          ? 'На скриншоте страны (Узбекистан, Россия...). Нам нужно, из каких городов Узбекистана ваши подписчики: в блоке «Самые популярные места» нажмите «Города» (не «Страны») и пришлите этот экран.' + (expect === 'geo' ? ' Смотрите образец 2 выше.' : '')
           : {
             overview: 'Нужен экран: Instagram → Профессиональная панель → «Главная» (просмотры, подписчики, 30 дней). Смотрите образец 1 выше.',
             geo: 'Нужен экран: Instagram → Профессиональная панель → «Аудитория» → проценты по городам. Смотрите образец 2 выше.',

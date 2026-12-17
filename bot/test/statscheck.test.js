@@ -118,6 +118,7 @@ test('hududlar o‘rniga davlatlar rasmi qabul qilinmaydi: «Города» so�
   r = await row(env, 908);
   assert.deepEqual([r.reg_step, r.stats_file_id, r.stats2_file_id], ['stats', null, null]);
   assert.match(lastText(908), /davlatlar ko‘rinyapti/);
+  assert.doesNotMatch(lastText(908), /2-namunaga/); // 1-qadamda 2-namuna hali ko‘rsatilmagan
 
   await sendPhoto(env, user, 'geo-8');
   r = await row(env, 907);
