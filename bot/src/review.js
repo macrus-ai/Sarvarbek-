@@ -65,7 +65,9 @@ const info = (text) => ({ state: 'info', text }); // xulosaga ta'sir qilmaydi
 export function accountChecks(user, ig, at = now()) {
   if (ig.state === 'off') return [doubt('Instagram tekshirilmadi: Meta kaliti hali ulanmagan')];
   if (ig.state === 'missing') return [doubt('Instagramdan topilmadi: havola xato yoki akkaunt shaxsiy (yopiq) bo‘lishi mumkin')];
-  if (ig.state !== 'ok') return [doubt('Instagram ma’lumotini olib bo‘lmadi')];
+  if (ig.state !== 'ok') {
+    return [doubt(`Instagram ma’lumotini avtomatik olib bo‘lmadi (Meta xizmati xatosi${ig.error ? `: ${ig.error}` : ''}). Profil havolasini o‘zingiz ochib ko‘ring`)];
+  }
 
   const { followers, mediaCount, media } = ig.profile;
   if (!Number.isFinite(followers)) return [doubt('Obunachilar sonini olib bo‘lmadi')];
@@ -150,7 +152,9 @@ const SYSTEM = [
   'screenshot:',
   '- match: bu Instagram statistikasi va undagi ko‘ringan raqamlar tanlangan oraliqlarga zid emas;',
   '- mismatch: ko‘ringan kamida bitta raqam tanlangan oraliqdan aniq farq qiladi, yoki rasm tahrirlangani sezilib turibdi;',
-  '- unreadable: raqamlarni o‘qib bo‘lmaydi yoki solishtiradigan raqam ko‘rinmaydi;',
+  '- unreadable: rasmda birorta ham solishtiradigan raqam (obunachilar, ko‘rishlar yoki qamrov) yo‘q yoki o‘qib bo‘lmaydi;',
+  'Obunachilar yoki ko‘rishlar soni ko‘rinsa va ular oraliqlarga zid bo‘lmasa — match. Akkaunt nomi yoki 30 kunlik qamrov (accounts reached) ko‘rinmasligi unreadable sababi EMAS: botdagi namuna (professional panelning bosh sahifasi) ham ko‘rishlar va obunachilarni ko‘rsatadi, akkaunt nomi esa unda bo‘lmasligi mumkin.',
+  'Bitta virusli video tufayli 30 kunlik ko‘rishlar obunachidan ancha ko‘p bo‘lishi normal: buning o‘zi mismatch emas.',
   'mismatch faqat o‘sha ko‘rsatkichning o‘zi farq qilganda: ko‘rishlar (views) 30 kunlik qamrov (accounts reached) emas. Faqat yosh, jins yoki shahar foizlari ko‘rinsa — unreadable.',
   '- not_stats: bu statistika emas;',
   '- none: skrinshot berilmagan.',
