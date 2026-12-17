@@ -87,11 +87,11 @@ test('admin yangi kampaniyani ko‘radi va yopa oladi', async () => {
 
   // Karta avval tasdiqlash tugmalari bilan keladi; tasdiqlangach "yopish" tugmasi qoladi
   const note = cards(ADMIN, '#Yangi_elon').at(-1);
-  assert.match(note.body.text, /Yangi reklama e’loni/);
+  assert.match(note.body.text, /Yangi reklama vazifasi/);
   assert.match(note.body.text, /Shubhali kampaniya/);
   assert.equal(note.body.reply_markup.inline_keyboard[0][0].callback_data, `cm:a:${id}`);
   const approvedCard = tg.calls.filter((c) => c.method === 'editMessageText').at(-1).body;
-  assert.match(approvedCard.text, /E’lon tasdiqlandi/);
+  assert.match(approvedCard.text, /Vazifa tasdiqlandi/);
   assert.equal(approvedCard.reply_markup.inline_keyboard[0][0].callback_data, `adm:close:${id}`);
 
   // Admin bo'lmagan foydalanuvchi yopa olmaydi
@@ -100,7 +100,7 @@ test('admin yangi kampaniyani ko‘radi va yopa oladi', async () => {
   assert.equal((await api(env, blogger, '/api/campaigns')).data.campaigns.length, 1);
 
   tg.clear();
-  await press(env, tgUser(ADMIN), `adm:close:${id}`, 'Yangi reklama e’loni');
+  await press(env, tgUser(ADMIN), `adm:close:${id}`, 'Yangi reklama vazifasi');
   assert.equal((await api(env, blogger, '/api/campaigns')).data.campaigns.length, 0);
   assert.match(lastText(320), /moderator tomonidan yopildi/);
   assert.deepEqual(tg.last('editMessageText').body.reply_markup.inline_keyboard, []);

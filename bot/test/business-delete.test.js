@@ -16,18 +16,18 @@ afterEach(() => tg.restore());
 
 const lastText = (chatId) => tg.sent(chatId).at(-1)?.body.text ?? '';
 
-test('biznesni o‘chirish: e’lon va so‘rovlar o‘chadi, qaytadan ro‘yxatdan o‘tib yana moderatsiyaga tushadi', async () => {
+test('biznesni o‘chirish: vazifa va so‘rovlar o‘chadi, qaytadan ro‘yxatdan o‘tib yana moderatsiyaga tushadi', async () => {
   const business = tgUser(900);
   const blogger = tgUser(901);
   await registerBusiness(env, business);
   await registerBlogger(env, blogger);
-  const { data } = await createCampaign(env, business, { title: 'Eski e’lon', minFollowers: 0 });
+  const { data } = await createCampaign(env, business, { title: 'Eski vazifa', minFollowers: 0 });
   await api(env, blogger, `/api/campaigns/${data.campaign.id}/apply`, { method: 'POST', body: {} });
 
   // Tasdiqlash so'raladi; "Bekor qilish" hech narsani o'zgartirmaydi
   await press(env, business, 'biz:delete');
   const confirm = tg.sent(900).at(-1).body;
-  assert.match(confirm.text, /barcha reklama e’lonlaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi/);
+  assert.match(confirm.text, /barcha reklama vazifalaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi/);
   assert.deepEqual(confirm.reply_markup.inline_keyboard[0].map((b) => b.callback_data), ['biz:yes', 'biz:no']);
   await press(env, business, 'biz:no');
   assert.match(tg.last('editMessageText').body.text, /Bekor qilindi/);
@@ -111,12 +111,12 @@ test('Instagram blogerining to‘rtta ko‘rsatkichi biznesga keladi', async () 
   assert.equal(request.blogger.reelsReach, null);
 });
 
-test('ilova ichidan biznesni o‘chirish: faqat biznes, e’lonlar o‘chadi va bot xabar yuboradi', async () => {
+test('ilova ichidan biznesni o‘chirish: faqat biznes, vazifalar o‘chadi va bot xabar yuboradi', async () => {
   const business = tgUser(910);
   const blogger = tgUser(911);
   await registerBusiness(env, business);
   await registerBlogger(env, blogger);
-  await createCampaign(env, business, { title: 'E’lon', minFollowers: 0 });
+  await createCampaign(env, business, { title: 'Vazifa', minFollowers: 0 });
 
   assert.equal((await api(env, blogger, '/api/me/delete', { method: 'POST', body: {} })).status, 403);
   assert.equal((await api(env, blogger, '/api/me')).data.registered, true);

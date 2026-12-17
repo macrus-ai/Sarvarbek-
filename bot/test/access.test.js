@@ -1,4 +1,4 @@
-// Biznes ta'rifi (access.js): bepul sinov 10 kun va 3 e'lon, pullik ta'rif, muddat tugaganda cron dostupni yopadi
+// Biznes ta'rifi (access.js): bepul sinov 10 kun va 3 vazifa, pullik ta'rif, muddat tugaganda cron dostupni yopadi
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import worker from '../src/index.js';
@@ -44,7 +44,7 @@ test('sanalar Toshkent vaqtida', () => {
   assert.equal(dayStart('31.12.2026'), null);
 });
 
-test('tasdiqlangan biznesga 10 kunlik bepul sinov, 3 ta e’lon', async () => {
+test('tasdiqlangan biznesga 10 kunlik bepul sinov, 3 ta vazifa', async () => {
   await registerBusiness(env, business, { paid: false });
   const u = await row(100);
   assert.equal(u.access_plan, 'trial');
@@ -57,15 +57,15 @@ test('tasdiqlangan biznesga 10 kunlik bepul sinov, 3 ta e’lon', async () => {
   assert.equal(me.data.user.access.adsUsed, 0);
 
   assert.equal((await createCampaign(env, business)).status, 201);
-  assert.equal((await createCampaign(env, business, { title: 'Ikkinchi e’lon' })).status, 201);
-  assert.equal((await createCampaign(env, business, { title: 'Uchinchi e’lon' })).status, 201);
-  const fourth = await createCampaign(env, business, { title: 'To‘rtinchi e’lon' });
+  assert.equal((await createCampaign(env, business, { title: 'Ikkinchi vazifa' })).status, 201);
+  assert.equal((await createCampaign(env, business, { title: 'Uchinchi vazifa' })).status, 201);
+  const fourth = await createCampaign(env, business, { title: 'To‘rtinchi vazifa' });
   assert.equal(fourth.status, 403);
   assert.equal(fourth.data.error, 'trial_ads_used');
   assert.equal((await api(env, business, '/api/me')).data.user.access.adsUsed, 3);
 });
 
-test('muddat tugaganda cron e’lonlarni yopadi, biznes va jamoaga xabar; yangi e’lon joylab bo‘lmaydi', async () => {
+test('muddat tugaganda cron vazifalarni yopadi, biznes va jamoaga xabar; yangi vazifa joylab bo‘lmaydi', async () => {
   await registerBusiness(env, business, { paid: false });
   const { data } = await createCampaign(env, business);
   const id = data.campaign.id;
@@ -104,7 +104,7 @@ test('muddat tugaganda cron e’lonlarni yopadi, biznes va jamoaga xabar; yangi 
   assert.equal(reopen.data.error, 'campaign_reopen_blocked');
 });
 
-test('admin pullik ta’rif ochadi: sanalar saqlanadi, biznesga xabar, e’lon soni cheklanmaydi', async () => {
+test('admin pullik ta’rif ochadi: sanalar saqlanadi, biznesga xabar, vazifa soni cheklanmaydi', async () => {
   await registerBusiness(env, business, { paid: false });
   await setUntil(100, nowS() - 1);
   await runCron(env); // dostup yopildi
@@ -128,7 +128,7 @@ test('admin pullik ta’rif ochadi: sanalar saqlanadi, biznesga xabar, e’lon s
   assert.equal(u.access_set_by, ADMIN);
   assert.ok(texts(100).some((t) => /Pullik ta’rif ochildi/.test(t)));
 
-  for (let i = 0; i < 3; i++) assert.equal((await createCampaign(env, business, { title: `E’lon ${i + 1}` })).status, 201);
+  for (let i = 0; i < 3; i++) assert.equal((await createCampaign(env, business, { title: `Vazifa ${i + 1}` })).status, 201);
 
   // Biznes kartasida ta'rif ko'rinadi
   const card = await panel('/api/admin/users/100');

@@ -134,7 +134,7 @@ export async function removeModCards(db, cards) {
   );
 }
 
-// E'lon bo'yicha qaror (holat haqiqatan o'zgarsagina)
+// Vazifa bo'yicha qaror (holat haqiqatan o'zgarsagina)
 export async function setCampaignModeration(db, id, status, moderatorId) {
   const res = await db
     .prepare(
@@ -182,7 +182,7 @@ export async function setSetting(db, key, value) {
     .run();
 }
 
-/* ---------- Reklama e'lonlari (jadvalda: campaigns) ---------- */
+/* ---------- Reklama vazifalari (jadvalda: campaigns) ---------- */
 
 // ?1 — ko'rayotgan foydalanuvchi (uning so'rovi holatini qo'shish uchun)
 const CAMPAIGN_SELECT = `
@@ -198,7 +198,7 @@ const CAMPAIGN_ORDER = {
   value: 'c.value DESC, c.created_at DESC, c.id DESC'
 };
 
-// region: shu hudud uchun (hududlaridan biri shu bo'lgan) e'lonlar va butun O'zbekiston uchun e'lonlar ('all')
+// region: shu hudud uchun (hududlaridan biri shu bo'lgan) vazifalar va butun O'zbekiston uchun vazifalar ('all')
 export async function listActiveCampaigns(db, { viewerId, category, platform, region, sort = 'new' }) {
   const where = ["c.status = 'active'", "c.moderation = 'approved'"];
   const args = [viewerId];
@@ -450,7 +450,7 @@ export async function ensurePublicId(db, businessId, makeId) {
   throw new Error('public id collision');
 }
 
-// Saytda ko'rinadigan keyslar: tasdiqlangan, yashirilmagan natija; biznes va e'lon tasdiqlangan
+// Saytda ko'rinadigan keyslar: tasdiqlangan, yashirilmagan natija; biznes va vazifa tasdiqlangan
 const CASE_WHERE = `a.result_status = 'confirmed' AND a.case_hidden = 0
   AND b.moderation = 'approved' AND b.public_id IS NOT NULL AND c.moderation = 'approved'
   AND c.content_mode = 'post'`;
@@ -489,7 +489,7 @@ export function getCaseBusiness(db, publicId) {
     .first();
 }
 
-// Biznesning tasdiqlangan reklama e'lonlari (natijasi bormi-yo'qmi, hammasi)
+// Biznesning tasdiqlangan reklama vazifalari (natijasi bormi-yo'qmi, hammasi)
 export async function listCaseCampaigns(db, businessId) {
   const { results } = await db
     .prepare(
@@ -560,7 +560,7 @@ export function setApplicationNotify(db, id, chatId, messageId) {
 }
 
 // Blogerning so'rovlari. Biznes bilan aloqa ma'lumotlari faqat qabul qilinganda beriladi.
-// Rasmni qo'yadi yoki (image = null) olib tashlaydi. Faqat e'lon egasi uchun ishlaydi.
+// Rasmni qo'yadi yoki (image = null) olib tashlaydi. Faqat vazifa egasi uchun ishlaydi.
 export async function setCampaignImage(db, id, businessId, image) {
   const res = await db
     .prepare('UPDATE campaigns SET image_file_id = ?1, image_thumb_id = ?2, image_key = ?3, updated_at = ?4 WHERE id = ?5 AND business_id = ?6')
@@ -649,9 +649,9 @@ export async function deleteUserData(db, id) {
   await db.prepare('DELETE FROM users WHERE tg_id = ?1').bind(id).run();
 }
 
-/* ---------- Yangi e'lon haqida blogerlarga xabar (src/broadcast.js) ---------- */
+/* ---------- Yangi vazifa haqida blogerlarga xabar (src/broadcast.js) ---------- */
 
-// E'lon tasdiqlanganda navbatga qo'yiladi. Bir e'lon faqat bir marta (qayta ochilsa ham takrorlanmaydi).
+// Vazifa tasdiqlanganda navbatga qo'yiladi. Bir vazifa faqat bir marta (qayta ochilsa ham takrorlanmaydi).
 export function enqueueAdBroadcast(db, campaignId) {
   return db
     .prepare('INSERT OR IGNORE INTO ad_broadcasts (campaign_id, created_at) VALUES (?1, ?2)')
@@ -677,9 +677,9 @@ const rangeMaxSql = (col, list) =>
   `CASE ${col} ${list.map((r) => `WHEN '${r.id}' THEN ${r.max ?? 'NULL'}`).join(' ')} ELSE -1 END`;
 const VIEWS_MAX_SQL = `(CASE WHEN u.platform = 'Instagram' THEN (${rangeMaxSql('COALESCE(u.reels_views, u.reels_reach)', REELS_REACH)}) ELSE (${rangeMaxSql('u.reach', REACH)}) END)`;
 
-// E'longa mos keyingi blogerlar (tg_id bo'yicha, afterId dan keyin):
-// tasdiqlangan, xabarlarni o'chirmagan, platformasi e'londa bor, auditoriya hududi e'lon hududlaridan biri
-// (yoki e'lon butun O'zbekiston uchun), obunachilari yetadi va hali so'rov yubormagan.
+// Vazifaga mos keyingi blogerlar (tg_id bo'yicha, afterId dan keyin):
+// tasdiqlangan, xabarlarni o'chirmagan, platformasi vazifada bor, auditoriya hududi vazifa hududlaridan biri
+// (yoki vazifa butun O'zbekiston uchun), obunachilari yetadi va hali so'rov yubormagan.
 // botId — hozirgi bot: unga hali yozmagan (eski botdagi) blogerlarga bot xabar yubora olmaydi.
 export async function adBroadcastTargets(db, c, afterId, limit, botId) {
   const { results } = await db
@@ -702,7 +702,7 @@ export async function adBroadcastTargets(db, c, afterId, limit, botId) {
   return results;
 }
 
-// Navbatni oldinga suradi. done: true — bu e'lon bo'yicha xabarlar tugadi.
+// Navbatni oldinga suradi. done: true — bu vazifa bo'yicha xabarlar tugadi.
 export function advanceAdBroadcast(db, campaignId, lastId, sent, done) {
   return db
     .prepare(
@@ -714,10 +714,10 @@ export function advanceAdBroadcast(db, campaignId, lastId, sent, done) {
     .run();
 }
 
-// Yangi tasdiqlangan blogerga mos hozir ochiq e'lonlar (eng yangisi birinchi): faol, tasdiqlangan,
+// Yangi tasdiqlangan blogerga mos hozir ochiq vazifalar (eng yangisi birinchi): faol, tasdiqlangan,
 // o'rinlari to'lmagan, platformasi va hududi mos, bloger hali so'rov yubormagan. Obunachilar talabi
-// services.js dagi followersOk bilan tekshiriladi. Shu blogerga cron baribir yetib boradigan e'lonlar
-// (navbati ochiq, bloger hali navbatda oldinda) chiqarib tashlanadi: bir e'lon ikki marta kelmasin.
+// services.js dagi followersOk bilan tekshiriladi. Shu blogerga cron baribir yetib boradigan vazifalar
+// (navbati ochiq, bloger hali navbatda oldinda) chiqarib tashlanadi: bir vazifa ikki marta kelmasin.
 export async function openAdsForBlogger(db, u) {
   const { results } = await db
     .prepare(
@@ -746,7 +746,7 @@ export function disableAdNotifications(db, ids) {
 }
 
 // Admin kampaniyani yopadi (egasidan qat'i nazar). Yopilgan kampaniyani qaytaradi.
-// Admin e'lonni tahrirlaydi (rasm, holat va moderatsiya o'zgarmaydi)
+// Admin vazifani tahrirlaydi (rasm, holat va moderatsiya o'zgarmaydi)
 export async function updateCampaignByAdmin(db, id, c) {
   const res = await db
     .prepare(
@@ -766,7 +766,7 @@ export async function updateCampaignByAdmin(db, id, c) {
   return res.meta.changes;
 }
 
-// Barcha o'rinlar qabul qilingan bo'lsa, e'lonni yopadi. 1 qaytsa — aynan shu chaqiruv yopdi.
+// Barcha o'rinlar qabul qilingan bo'lsa, vazifani yopadi. 1 qaytsa — aynan shu chaqiruv yopdi.
 export async function closeCampaignIfFull(db, id) {
   const res = await db
     .prepare(

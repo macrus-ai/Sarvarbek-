@@ -1,6 +1,6 @@
-// Yangi reklama e'loni haqida mos blogerlarga xabar.
+// Yangi reklama vazifasi haqida mos blogerlarga xabar.
 //
-// E'lon tasdiqlanganda navbatga tushadi (db.js dagi enqueueAdBroadcast). Cloudflare cron har daqiqada
+// Vazifa tasdiqlanganda navbatga tushadi (db.js dagi enqueueAdBroadcast). Cloudflare cron har daqiqada
 // shu yerdagi sendAdBroadcasts ni chaqiradi (index.js dagi scheduled): u keyingi blogerlarga yuboradi.
 // Bitta ishga tushishda LIMITS.adNotifyBatch tadan ko'p emas: bepul tarifda bitta ishga tushishda
 // 50 tagacha tashqi so'rov (Telegram va D1) mumkin.
@@ -12,7 +12,7 @@ import { deliver } from './services.js';
 import { TelegramError } from './telegram.js';
 import { botIdOf } from './util.js';
 
-// Mini ilovada e'lonni darhol ochadigan havola (app.js ?c= ni tushunadi)
+// Mini ilovada vazifani darhol ochadigan havola (app.js ?c= ni tushunadi)
 export const adLink = (ctx, id) => `${ctx.origin}/?c=${id}`;
 
 export const adNotifyKeyboard = (T, ctx, id) => ({
@@ -38,7 +38,7 @@ export async function sendAdBroadcasts(ctx, { budget = adNotifyBatch(ctx.env) } 
     if (budget <= 0 || result.stopped) break;
 
     const c = await getCampaign(ctx.db, job.campaign_id, 0);
-    // E'lon o'chirilgan, yopilgan, tasdiqlanmagan yoki o'rinlari to'lgan: boshqa yuborilmaydi
+    // Vazifa o'chirilgan, yopilgan, tasdiqlanmagan yoki o'rinlari to'lgan: boshqa yuborilmaydi
     if (!c || c.status !== 'active' || c.moderation !== 'approved' || Number(c.accepted) >= c.slots) {
       await advanceAdBroadcast(ctx.db, job.campaign_id, job.last_tg_id, 0, true);
       continue;

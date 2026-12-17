@@ -1,4 +1,4 @@
-// Jamoa admin paneldan kiritgan biznes (src/managed.js): kiritish, e'lon, so'rov, natija va egasiga topshirish
+// Jamoa admin paneldan kiritgan biznes (src/managed.js): kiritish, vazifa, so'rov, natija va egasiga topshirish
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -109,12 +109,12 @@ test('oddiy biznesni panel orqali jamoa nomidan boshqarib bo‘lmaydi', async ()
     assert.equal(res.data.error, 'not_managed');
   }
   assert.equal((await panel('/businesses/100', { method: 'PATCH', body: BIZ })).data.error, 'not_managed');
-  // Rasmsiz e'longa rasm qo'shiladi, mavjud rasm almashtirilmaydi
+  // Rasmsiz vazifaga rasm qo'shiladi, mavjud rasm almashtirilmaydi
   assert.equal((await panel(`/campaigns/${c.id}/image`, { method: 'PUT', raw: JPEG })).status, 200);
   assert.equal((await panel(`/campaigns/${c.id}/image`, { method: 'PUT', raw: JPEG })).data.error, 'not_managed');
 });
 
-test('o‘zi ro‘yxatdan o‘tgan biznes nomidan e’lon: darhol chiqadi, biznes va bloger xabar oladi', async () => {
+test('o‘zi ro‘yxatdan o‘tgan biznes nomidan vazifa: darhol chiqadi, biznes va bloger xabar oladi', async () => {
   await registerBlogger(env, blogger);
   await registerBusiness(env, tgUser(100));
   tg.clear();
@@ -128,7 +128,7 @@ test('o‘zi ro‘yxatdan o‘tgan biznes nomidan e’lon: darhol chiqadi, bizne
   assert.ok(tg.calls.some((c) => Number(c.body.chat_id) === 200 && /Ikki kishilik osh/.test(c.body.caption || c.body.text || '')));
 });
 
-test('nomidan e’lon: sinov chegarasi saqlanadi; bloger, noma’lum va bloklangan biznesga joylanmaydi', async () => {
+test('nomidan vazifa: sinov chegarasi saqlanadi; bloger, noma’lum va bloklangan biznesga joylanmaydi', async () => {
   await registerBlogger(env, blogger);
   await registerBusiness(env, tgUser(100), { paid: false });
   for (let i = 0; i < 3; i++) assert.equal((await post('/businesses/100/campaigns', AD)).status, 201);
@@ -138,7 +138,7 @@ test('nomidan e’lon: sinov chegarasi saqlanadi; bloger, noma’lum va bloklang
   assert.equal((await post('/businesses/100/campaigns', AD)).data.error, 'forbidden');
 });
 
-test('e’lon darhol tasdiqlangan: mos blogerga xabar boradi, rasm adminning chatiga yuklanadi', async () => {
+test('vazifa darhol tasdiqlangan: mos blogerga xabar boradi, rasm adminning chatiga yuklanadi', async () => {
   await registerBlogger(env, blogger);
   const { id, ad } = await managedWithAd();
   assert.match(tg.sent(ADMIN).at(-1).body.text, /#Yangi_elon[\s\S]*Osh Markazi \(Karim\)/);
@@ -277,7 +277,7 @@ async function claimToken(id) {
   return { payload: m[1], token: m[2] };
 }
 
-test('topshirish: biznes, e’lon, so‘rov va keys manzili egasiga o‘tadi, havola bir martalik', async () => {
+test('topshirish: biznes, vazifa, so‘rov va keys manzili egasiga o‘tadi, havola bir martalik', async () => {
   await bindGroup();
   await registerBlogger(env, blogger);
   const { id, ad } = await managedWithAd();
@@ -296,7 +296,7 @@ test('topshirish: biznes, e’lon, so‘rov va keys manzili egasiga o‘tadi, ha
   assert.equal((await panel(`/users/${id}`)).status, 200);
 
   await press(env, owner, `clm:y:${token}`);
-  assert.match(tg.sent(300).at(-1).body.text, /Osh Markazi<\/b> endi sizniki[\s\S]*E’lonlar: 1 ta[\s\S]*kutayotganlar: 1 ta/);
+  assert.match(tg.sent(300).at(-1).body.text, /Osh Markazi<\/b> endi sizniki[\s\S]*Vazifalar: 1 ta[\s\S]*kutayotganlar: 1 ta/);
   assert.ok(tg.calls.some((c) => c.method === 'sendMessage' && /egasiga topshirildi/.test(c.body.text)));
   assert.equal((await panel(`/users/${id}`)).status, 404);
   const { user, campaigns } = (await panel('/users/300')).data;
@@ -318,7 +318,7 @@ test('topshirish: biznes, e’lon, so‘rov va keys manzili egasiga o‘tadi, ha
   assert.match(tg.last('answerCallbackQuery').body.text, /eskirgan/);
 });
 
-test('topshirish: o‘zi ro‘yxatdan o‘tgan biznesga e’lonlar qo‘shiladi, ma’lumotlari saqlanadi', async () => {
+test('topshirish: o‘zi ro‘yxatdan o‘tgan biznesga vazifalar qo‘shiladi, ma’lumotlari saqlanadi', async () => {
   await registerBusiness(env, owner, { company: 'Asl nomi', approve: false });
   const { id, ad } = await managedWithAd();
   const { token } = await claimToken(id);
@@ -355,7 +355,7 @@ test('topshirish rad etiladi: bloger, bloklangan akkaunt, bloklangan biznes, esk
   await still();
 });
 
-test('o‘chirish: biznes, e’lon va topshirish havolasi o‘chadi; Excel’da jamoa belgisi bor', async () => {
+test('o‘chirish: biznes, vazifa va topshirish havolasi o‘chadi; Excel’da jamoa belgisi bor', async () => {
   const { id, ad } = await managedWithAd();
   const { token } = await claimToken(id);
   assert.equal((await panel('/export/users')).data.rows.find((r) => r.id === id).managed, true);

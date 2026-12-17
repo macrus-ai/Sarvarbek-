@@ -426,7 +426,7 @@ export async function handlePublic(request, ctx) {
         results: list
       };
     });
-    // Natijasi bor e'lonlar birinchi
+    // Natijasi bor vazifalar birinchi
     out.sort((x, y) => (y.results.length > 0) - (x.results.length > 0) || y.createdAt - x.createdAt);
     const ratings = results.map((r) => r.rating).filter((n) => n >= 1);
     return withHeaders(

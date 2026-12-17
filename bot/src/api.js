@@ -176,7 +176,7 @@ function toInt(v) {
 
 const between = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 
-// Admin panel ham e'lonni tahrirlashda shu tekshiruvdan foydalanadi
+// Admin panel ham vazifani tahrirlashda shu tekshiruvdan foydalanadi
 export function validateCampaign(b) {
   const errors = [];
   const title = text(b.title);
@@ -299,7 +299,7 @@ export async function handleApi(request, ctx) {
       await updateUser(ctx.db, user.tg_id, { region });
       return json({ user: userOut({ ...user, region }) });
     }
-    // Biznesni o'chirish (faqat ilova ichidan): profil, e'lonlar va so'rovlar o'chadi, bot qayta ro'yxatdan o'tishni taklif qiladi
+    // Biznesni o'chirish (faqat ilova ichidan): profil, vazifalar va so'rovlar o'chadi, bot qayta ro'yxatdan o'tishni taklif qiladi
     if (method === 'POST' && path === '/api/me/delete') {
       if (user.role !== 'business') throw new AppError('forbidden', 403);
       await deleteUserData(ctx.db, user.tg_id);
@@ -322,7 +322,7 @@ async function route(ctx, user, method, path, url, request) {
   const id = user.tg_id;
   let m;
 
-  // Faol reklama e'lonlari ro'yxati. Filtrlar: toifa, platforma, hudud, qidiruv,
+  // Faol reklama vazifalari ro'yxati. Filtrlar: toifa, platforma, hudud, qidiruv,
   // saralash (new | value) va fit=1 — faqat blogerning o'zi so'rov yubora oladiganlari.
   if (method === 'GET' && path === '/api/campaigns') {
     const params = url.searchParams;
@@ -355,22 +355,22 @@ async function route(ctx, user, method, path, url, request) {
     return json({ campaigns: rows.map((c) => campaignOut(c, id, user)) });
   }
 
-  // Yangi reklama e'loni (faqat biznes)
+  // Yangi reklama vazifasi (faqat biznes)
   if (method === 'POST' && path === '/api/campaigns') {
     requireRole(user, 'business');
     const data = validateCampaign(await readBody(request));
-    // Bepul sinov (10 kun, 3 e'lon) yoki pullik ta'rif muddati (access.js)
+    // Bepul sinov (10 kun, 3 vazifa) yoki pullik ta'rif muddati (access.js)
     await assertCanPost(db, user);
     if ((await countActiveCampaigns(db, id)) >= LIMITS.activeCampaigns) {
       throw new AppError('too_many_campaigns', 409, { limit: LIMITS.activeCampaigns });
     }
-    // Jamoa bor bo'lsa, e'lon tasdiqlanguncha blogerlarga ko'rinmaydi
+    // Jamoa bor bo'lsa, vazifa tasdiqlanguncha blogerlarga ko'rinmaydi
     const moderation = (await moderationEnabled(ctx)) ? 'pending' : 'approved';
     const campaignId = await createCampaign(db, id, { ...data, moderation });
-    // Moderatorlar yo'q: e'lon darhol tasdiqlangan, mos blogerlarga xabar navbatga qo'yiladi
+    // Moderatorlar yo'q: vazifa darhol tasdiqlangan, mos blogerlarga xabar navbatga qo'yiladi
     if (moderation === 'approved') await enqueueAdBroadcast(db, campaignId);
     const created = await getCampaign(db, campaignId, id);
-    // E'lonlar guruhiga karta: moderatsiyada — tasdiqlash/rad etish, aks holda — yopish tugmasi
+    // Vazifalar guruhiga karta: moderatsiyada — tasdiqlash/rad etish, aks holda — yopish tugmasi
     await sendAdCard(ctx, created, user.name);
     return json({ campaign: campaignOut(created, id) }, 201);
   }
@@ -380,21 +380,21 @@ async function route(ctx, user, method, path, url, request) {
 
     if (method === 'GET') {
       const c = await getCampaign(db, campaignId, id);
-      // Tasdiqlanmagan e'lonni faqat egasi ko'radi; yopilganini — egasi va so'rov yuborganlar
+      // Tasdiqlanmagan vazifani faqat egasi ko'radi; yopilganini — egasi va so'rov yuborganlar
       const own = c && c.business_id === id;
       const hidden = !c || (!own && (c.moderation !== 'approved' || (c.status !== 'active' && !c.my_status)));
       if (hidden) throw new AppError('not_found', 404);
       return json({ campaign: campaignOut(c, id, user) });
     }
 
-    // E'lonni yopish. Yopilgan e'lon qayta ochilmaydi: biznes yangisini joylaydi
+    // Vazifani yopish. Yopilgan vazifa qayta ochilmaydi: biznes yangisini joylaydi
     if (method === 'PATCH') {
       requireRole(user, 'business');
       const { status } = await readBody(request);
       if (status !== 'active' && status !== 'closed') throw new AppError('invalid', 400);
       const current = await getCampaign(db, campaignId, id);
       if (!current || current.business_id !== id) throw new AppError('not_found', 404);
-      // Rad etilgan e'lonni qayta ochib bo'lmaydi: yangisini joylash kerak
+      // Rad etilgan vazifani qayta ochib bo'lmaydi: yangisini joylash kerak
       if (status === 'active' && current.moderation === 'rejected') throw new AppError('campaign_rejected', 409);
       if (status === 'active' && current.status !== 'active') throw new AppError('campaign_reopen_blocked', 409);
       await setCampaignStatus(db, campaignId, id, status);
@@ -402,8 +402,8 @@ async function route(ctx, user, method, path, url, request) {
     }
   }
 
-  // E'lon rasmi: faqat e'lon joylanayotganda bir marta qo'yiladi (mini ilova e'londan keyin darhol yuklaydi).
-  // Biznes joylangan e'lonni o'zgartira olmaydi: rasmni almashtirish va olib tashlash yopiq, tahrirlash faqat admin panelda.
+  // Vazifa rasmi: faqat vazifa joylanayotganda bir marta qo'yiladi (mini ilova vazifadan keyin darhol yuklaydi).
+  // Biznes joylangan vazifani o'zgartira olmaydi: rasmni almashtirish va olib tashlash yopiq, tahrirlash faqat admin panelda.
   if ((m = path.match(/^\/api\/campaigns\/(\d+)\/image$/)) && (method === 'PUT' || method === 'DELETE')) {
     requireRole(user, 'business');
     const campaignId = Number(m[1]);
@@ -415,7 +415,7 @@ async function route(ctx, user, method, path, url, request) {
     const image = await uploadImage(ctx, user, current, await readImage(request));
     await setCampaignImage(db, campaignId, id, image);
     // Adminga rasm ham ko'rinsin
-    // Moderatsiyadagi e'lon rasmi tasdiqlash tugmalari bilan, tasdiqlangan e'lonniki — yopish tugmasi bilan
+    // Moderatsiyadagi vazifa rasmi tasdiqlash tugmalari bilan, tasdiqlangan vazifaniki — yopish tugmasi bilan
     await notifyAdmins(
       ctx,
       (T) => ({
@@ -428,7 +428,7 @@ async function route(ctx, user, method, path, url, request) {
     return json({ campaign: campaignOut(await getCampaign(db, campaignId, id), id) });
   }
 
-  // Bloger reklama e'loniga so'rov yuboradi
+  // Bloger reklama vazifasiga so'rov yuboradi
   if (method === 'POST' && (m = path.match(/^\/api\/campaigns\/(\d+)\/apply$/))) {
     requireRole(user, 'blogger');
     const body = await readBody(request);

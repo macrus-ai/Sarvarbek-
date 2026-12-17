@@ -94,7 +94,7 @@ test('kirish: muddati o‘tgan havola va ADMIN_IDS dan olib tashlangan admin', a
   assert.equal((await panel(cookie, '/api/admin/me')).status, 401);
 });
 
-test('panel: statistika, profil va e’lonlar moderatsiyasi', async () => {
+test('panel: statistika, profil va vazifalar moderatsiyasi', async () => {
   const blogger = tgUser(1510);
   const business = tgUser(1511);
   const approved = tgUser(1512);
@@ -138,13 +138,13 @@ test('panel: statistika, profil va e’lonlar moderatsiyasi', async () => {
   assert.match(lastText(1511), /tasdiqlanmadi/);
   assert.equal((await panel(cookie, '/api/admin/users/1511/moderation', { method: 'POST', body: { action: 'x' } })).status, 400);
 
-  // E'lon: moderatsiyadagilar ro'yxati, tasdiqlash, yopish
+  // Vazifa: moderatsiyadagilar ro'yxati, tasdiqlash, yopish
   const ads = (await panel(cookie, '/api/admin/campaigns?moderation=pending')).data;
   assert.equal(ads.campaigns.length, 1);
   assert.equal(ads.campaigns[0].business.company, 'Kafe Samarqand');
   const approvedAd = await panel(cookie, `/api/admin/campaigns/${adId}/moderation`, { method: 'POST', body: { action: 'approve' } });
   assert.equal(approvedAd.data.campaign.moderation, 'approved');
-  assert.match(lastText(1512), /reklama e’loningiz tasdiqlandi/);
+  assert.match(lastText(1512), /reklama vazifangiz tasdiqlandi/);
   assert.deepEqual((await api(env, blogger, '/api/campaigns')).data.campaigns.map((c) => c.title), ['Kafe kechki ovqat']);
 
   const closed = await panel(cookie, `/api/admin/campaigns/${adId}/close`, { method: 'POST' });
@@ -205,7 +205,7 @@ test('panel: qidiruv, foydalanuvchi tafsiloti, so‘rovlar va o‘chirish', asyn
   assert.deepEqual(ad.applications.map((a) => a.blogger.id), [1520]);
   assert.equal((await panel(cookie, '/api/admin/campaigns/9999')).status, 404);
 
-  // O'chirish: biznes, uning e'lonlari va ularga kelgan so'rovlar
+  // O'chirish: biznes, uning vazifalari va ularga kelgan so'rovlar
   assert.equal((await panel(cookie, '/api/admin/users/1521', { method: 'DELETE' })).status, 200);
   assert.equal((await panel(cookie, '/api/admin/users/1521')).status, 404);
   assert.equal((await panel(cookie, '/api/admin/applications')).data.total, 0);
@@ -230,7 +230,7 @@ test('panel: guruhlar sozlamasi', async () => {
   assert.equal(s.groups.business.id, -100700);
 });
 
-test('panel: reklama e’lonini tahrirlash, biznesga xabar boradi', async () => {
+test('panel: reklama vazifasini tahrirlash, biznesga xabar boradi', async () => {
   const business = tgUser(1530);
   await registerBusiness(env, business, { company: 'Miqyos' });
   const { data } = await createCampaign(env, business, { title: 'Har bir video uchun pul', value: 50000, slots: 2 });
@@ -288,7 +288,7 @@ test('panel: reklama e’lonini tahrirlash, biznesga xabar boradi', async () => 
   assert.equal((await panel(cookie, '/api/admin/campaigns/99999', { method: 'PATCH', body })).status, 404);
 });
 
-test('panel: UGC e’lonni tahrirlash UGC bo‘lib qoladi (post’ga aylanmaydi)', async () => {
+test('panel: UGC vazifani tahrirlash UGC bo‘lib qoladi (post’ga aylanmaydi)', async () => {
   const business = tgUser(1531);
   await registerBusiness(env, business, { company: 'Miqyos' });
   const { data } = await createCampaign(env, business, { contentMode: 'ugc', usageMonths: 3, adsAllowed: true, slots: 2 });
@@ -309,7 +309,7 @@ test('panel: UGC e’lonni tahrirlash UGC bo‘lib qoladi (post’ga aylanmaydi)
   assert.equal(res.data.campaign.minFollowers, 0);
 });
 
-test('panel: UGC e’lonni tahrirlash video talablarini o‘chirib yubormaydi', async () => {
+test('panel: UGC vazifani tahrirlash video talablarini o‘chirib yubormaydi', async () => {
   const business = tgUser(1532);
   await registerBusiness(env, business, { company: 'Miqyos' });
   const { data } = await createCampaign(env, business, {
@@ -333,8 +333,8 @@ test('javobsiz so‘rovlarni yopish: blogerga bitta xabar, takrorida xabar borma
   await registerBusiness(env, business);
   const blogger = tgUser(1901);
   await registerBlogger(env, blogger);
-  const first = (await createCampaign(env, business, { title: 'Birinchi e’lon', minFollowers: 0 })).data.campaign.id;
-  const second = (await createCampaign(env, business, { title: 'Ikkinchi e’lon', minFollowers: 0 })).data.campaign.id;
+  const first = (await createCampaign(env, business, { title: 'Birinchi vazifa', minFollowers: 0 })).data.campaign.id;
+  const second = (await createCampaign(env, business, { title: 'Ikkinchi vazifa', minFollowers: 0 })).data.campaign.id;
   for (const id of [first, second]) await api(env, blogger, `/api/campaigns/${id}/apply`, { method: 'POST', body: {} });
   const cookie = await login();
   const { applications } = (await panel(cookie, '/api/admin/applications?status=pending')).data;
@@ -344,19 +344,19 @@ test('javobsiz so‘rovlarni yopish: blogerga bitta xabar, takrorida xabar borma
   const res = await panel(cookie, '/api/admin/applications/close-unanswered', { method: 'POST', body });
   assert.deepEqual(res.data, { closed: 2, notified: true });
   assert.equal(tg.sent(blogger.id).length, before + 1);
-  assert.match(lastText(blogger.id), /Birinchi e’lon[\s\S]*Ikkinchi e’lon/);
+  assert.match(lastText(blogger.id), /Birinchi vazifa[\s\S]*Ikkinchi vazifa/);
   const again = await panel(cookie, '/api/admin/applications/close-unanswered', { method: 'POST', body });
   assert.deepEqual(again.data, { closed: 0, notified: false });
   assert.equal(tg.sent(blogger.id).length, before + 1);
   assert.equal((await panel(cookie, '/api/admin/applications?status=rejected')).data.total, 2);
 });
 
-test('cron: yopilgan e’londagi javobsiz so‘rov 3 kundan keyin yopiladi, blogerga bitta xabar boradi', async () => {
+test('cron: yopilgan vazifadagi javobsiz so‘rov 3 kundan keyin yopiladi, blogerga bitta xabar boradi', async () => {
   const business = tgUser(1910);
   await registerBusiness(env, business);
   const blogger = tgUser(1911);
   await registerBlogger(env, blogger);
-  const id = (await createCampaign(env, business, { title: 'Eski e’lon', minFollowers: 0 })).data.campaign.id;
+  const id = (await createCampaign(env, business, { title: 'Eski vazifa', minFollowers: 0 })).data.campaign.id;
   await api(env, blogger, `/api/campaigns/${id}/apply`, { method: 'POST', body: {} });
   const status = async () => (await env.DB.prepare('SELECT status FROM applications WHERE campaign_id = ?1').bind(id).first()).status;
   await env.DB.prepare("UPDATE campaigns SET status = 'closed' WHERE id = ?1").bind(id).run();
@@ -369,7 +369,7 @@ test('cron: yopilgan e’londagi javobsiz so‘rov 3 kundan keyin yopiladi, blog
   assert.equal(tg.sent(blogger.id).filter((m) => m.body.text?.includes('javob bo‘lmadi')).length, 1);
 });
 
-test('cron: o‘rni to‘lib ochiq qolgan e’lon yopiladi va javobsiz so‘rovi darrov yopiladi', async () => {
+test('cron: o‘rni to‘lib ochiq qolgan vazifa yopiladi va javobsiz so‘rovi darrov yopiladi', async () => {
   const business = tgUser(1920);
   await registerBusiness(env, business);
   const first = tgUser(1921);

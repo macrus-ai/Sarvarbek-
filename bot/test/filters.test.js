@@ -16,7 +16,7 @@ afterEach(() => tg.restore());
 
 const titles = (res) => res.data.campaigns.map((c) => c.title);
 
-// Bir biznes, uch xil hududdagi e'lonlar va Samarqanddagi bloger
+// Bir biznes, uch xil hududdagi vazifalar va Samarqanddagi bloger
 async function setup() {
   const business = tgUser(600);
   const blogger = tgUser(601);
@@ -32,7 +32,7 @@ async function setup() {
   return { business, blogger, ids };
 }
 
-test('hudud filtri: tanlangan hudud va butun O‘zbekiston uchun e’lonlar', async () => {
+test('hudud filtri: tanlangan hudud va butun O‘zbekiston uchun vazifalar', async () => {
   const { blogger } = await setup();
   const all = await api(env, blogger, '/api/campaigns');
   assert.equal(all.data.campaigns.length, 4);
@@ -62,14 +62,14 @@ test('saralash: yangilari yoki qiymati yuqorilari', async () => {
 test('“Menga mos”: obunachi talabi, bo‘sh o‘rin, hudud va yuborilgan so‘rov hisobga olinadi', async () => {
   const { business, blogger, ids } = await setup();
   const fit = await api(env, blogger, '/api/campaigns?fit=1');
-  // Toshkent e'loni (boshqa hudud) va 50 000 obunachi talab qiladigan e'lon chiqmaydi
+  // Toshkent vazifasi (boshqa hudud) va 50 000 obunachi talab qiladigan vazifa chiqmaydi
   assert.deepEqual(titles(fit).sort(), ['Samarqand saloni', 'Yetkazib beriladigan krem']);
 
-  // So'rov yuborilgan e'lon ham chiqmaydi
+  // So'rov yuborilgan vazifa ham chiqmaydi
   await api(env, blogger, `/api/campaigns/${ids.samarkand}/apply`, { method: 'POST', body: {} });
   assert.deepEqual(titles(await api(env, blogger, '/api/campaigns?fit=1')), ['Yetkazib beriladigan krem']);
 
-  // O'rinlar to'lgan e'lon ham chiqmaydi
+  // O'rinlar to'lgan vazifa ham chiqmaydi
   const full = (await createCampaign(env, business, { title: 'Bir o‘rinli', region: 'all', minFollowers: 0, slots: 1 })).data.campaign.id;
   const other = tgUser(602);
   await registerBlogger(env, other, { region: 'samarkand' });
@@ -82,7 +82,7 @@ test('“Menga mos”: obunachi talabi, bo‘sh o‘rin, hudud va yuborilgan so�
   assert.deepEqual(titles(combined), ['Yetkazib beriladigan krem']);
 });
 
-test('e’lon hududi: tekshiruv va eski ilova uchun “butun O‘zbekiston”', async () => {
+test('vazifa hududi: tekshiruv va eski ilova uchun “butun O‘zbekiston”', async () => {
   const business = tgUser(610);
   await registerBusiness(env, business);
   const bad = await createCampaign(env, business, { region: 'mars' });
@@ -94,7 +94,7 @@ test('e’lon hududi: tekshiruv va eski ilova uchun “butun O‘zbekiston”', 
   const ok = await createCampaign(env, business, { region: 'khorezm' });
   assert.equal(ok.data.campaign.region, 'khorezm');
 
-  // Adminga e'lon hududi ko'rinadi
+  // Adminga vazifa hududi ko'rinadi
   assert.match(tg.sent(999).at(-1).body.text, /📍 Xorazm/);
 
   // Bir nechta hudud: takrorlar olinadi, tartib bir xil
@@ -141,7 +141,7 @@ test('biznes so‘rovlarda va bot xabarida blogerning hududini ko‘radi', async
   assert.equal(mine.data.applications[0].campaign.region, 'all');
 });
 
-test('migratsiya: eski e’lonlarning shahri bo‘yicha hudud aniqlanadi', () => {
+test('migratsiya: eski vazifalarning shahri bo‘yicha hudud aniqlanadi', () => {
   const db = new DatabaseSync(':memory:');
   const dir = new URL('../migrations/', import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();

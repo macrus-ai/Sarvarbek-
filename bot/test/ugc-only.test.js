@@ -1,4 +1,4 @@
-// "Faqat UGC" blogeri (users.ugc_only): post e'lonlari yopiq, UGC ochiq, jamoa tugmasi to'liq ochadi
+// "Faqat UGC" blogeri (users.ugc_only): post vazifalari yopiq, UGC ochiq, jamoa tugmasi to'liq ochadi
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { api, createCampaign, createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, tgUser } from './helpers.js';
@@ -12,12 +12,12 @@ beforeEach(() => {
 });
 afterEach(() => tg.restore());
 
-const NOTICE = /Sizga mos yangi reklama e’loni/;
+const NOTICE = /Sizga mos yangi reklama vazifasi/;
 const notices = (id) => tg.sent(id).filter((c) => NOTICE.test(c.body.text || c.body.caption || ''));
 const ugcOnly = (id) => env.DB.prepare('SELECT ugc_only FROM users WHERE tg_id = ?1').bind(id).first('ugc_only');
 const restrict = (id) => env.DB.prepare('UPDATE users SET ugc_only = 1 WHERE tg_id = ?1').bind(id).run();
 
-test('post e’loni haqida xabar bormaydi va so‘rov yuborib bo‘lmaydi; UGC ochiq', async () => {
+test('post vazifasi haqida xabar bormaydi va so‘rov yuborib bo‘lmaydi; UGC ochiq', async () => {
   await registerBusiness(env, tgUser(100));
   await registerBlogger(env, tgUser(301));
   await restrict(301);

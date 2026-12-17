@@ -197,7 +197,7 @@ test('o‘rinlar to‘lsa yangi so‘rov va qabul to‘xtaydi', async () => {
 
   const late = await api(env, blogger3, `/api/campaigns/${id}/apply`, { method: 'POST', body: {} });
   assert.equal(late.data.error, 'campaign_closed');
-  // Oxirgi o'rin to'lishi bilan e'lon yopiladi va biznes xabar oladi
+  // Oxirgi o'rin to'lishi bilan vazifa yopiladi va biznes xabar oladi
   assert.equal((await api(env, business, `/api/campaigns/${id}`)).data.campaign.status, 'closed');
 
   // Rad etish baribir mumkin
@@ -236,7 +236,7 @@ test('faol kampaniyalar soni cheklangan', async () => {
   assert.equal(extra.data.error, 'too_many_campaigns');
 });
 
-test('e’lonlar filtri: aniq tur yoki butun soha bo‘yicha', async () => {
+test('vazifalar filtri: aniq tur yoki butun soha bo‘yicha', async () => {
   await setup();
   await createCampaign(env, business, { title: 'Stomatologiya aksiyasi', category: 'dental' });
   await createCampaign(env, business, { title: 'Dorixona aksiyasi', category: 'pharmacy' });
@@ -250,7 +250,7 @@ test('e’lonlar filtri: aniq tur yoki butun soha bo‘yicha', async () => {
   assert.equal((await titles('?category=nomalum')).length, 3); // noma'lum qiymat filtrsiz
 });
 
-test('e’lon yaratishda yangi tur qabul qilinadi, noma‘lum tur rad etiladi', async () => {
+test('vazifa yaratishda yangi tur qabul qilinadi, noma‘lum tur rad etiladi', async () => {
   await setup();
   const ok = await createCampaign(env, business, { title: 'Avtoyuvish', category: 'carservice' });
   assert.equal(ok.data.campaign.category, 'carservice');

@@ -163,7 +163,7 @@ test('statistikasiz bloger so‘rovi oddiy matn bo‘lib keladi', async () => {
   assert.equal((await api(env, business, '/api/requests')).data.requests[0].blogger.statsImage, null);
 });
 
-test('reklama e’loni tasdiqlanguncha blogerlarga ko‘rinmaydi', async () => {
+test('reklama vazifasi tasdiqlanguncha blogerlarga ko‘rinmaydi', async () => {
   const business = tgUser(830);
   const blogger = tgUser(831);
   await registerBusiness(env, business);
@@ -189,16 +189,16 @@ test('reklama e’loni tasdiqlanguncha blogerlarga ko‘rinmaydi', async () => {
   assert.match(tg.last('answerCallbackQuery').body.text, /moderatorlar uchun/);
 
   await press(env, tgUser(ADMIN), `cm:a:${id}`);
-  assert.match(tg.last('editMessageText').body.text, /E’lon tasdiqlandi/);
+  assert.match(tg.last('editMessageText').body.text, /Vazifa tasdiqlandi/);
   assert.equal(tg.last('editMessageText').body.reply_markup.inline_keyboard[0][0].callback_data, `adm:close:${id}`);
-  assert.match(lastText(830), /reklama e’loningiz tasdiqlandi/);
+  assert.match(lastText(830), /reklama vazifangiz tasdiqlandi/);
   assert.deepEqual((await api(env, blogger, '/api/campaigns')).data.campaigns.map((c) => c.title), ['Yangi kafe']);
 
   await press(env, tgUser(ADMIN), `cm:a:${id}`);
   assert.match(tg.last('answerCallbackQuery').body.text, /allaqachon/);
 });
 
-test('rad etilgan e’lon blogerlarga chiqmaydi va qayta ochilmaydi', async () => {
+test('rad etilgan vazifa blogerlarga chiqmaydi va qayta ochilmaydi', async () => {
   const business = tgUser(840);
   const blogger = tgUser(841);
   await registerBusiness(env, business);
@@ -207,20 +207,20 @@ test('rad etilgan e’lon blogerlarga chiqmaydi va qayta ochilmaydi', async () =
   const id = data.campaign.id;
 
   await press(env, tgUser(ADMIN), `cm:r:${id}`);
-  assert.match(tg.last('editMessageText').body.text, /E’lon rad etildi/);
+  assert.match(tg.last('editMessageText').body.text, /Vazifa rad etildi/);
   assert.deepEqual(tg.last('editMessageText').body.reply_markup.inline_keyboard, []);
   assert.match(lastText(840), /tasdiqlanmadi/);
   assert.equal((await api(env, blogger, '/api/campaigns')).data.campaigns.length, 0);
   const own = (await api(env, business, `/api/campaigns/${id}`)).data.campaign;
   assert.equal(own.moderation, 'rejected');
-  assert.equal(own.status, 'closed'); // faol e'lonlar limitidan joy egallamaydi
+  assert.equal(own.status, 'closed'); // faol vazifalar limitidan joy egallamaydi
 
   const reopen = await api(env, business, `/api/campaigns/${id}`, { method: 'PATCH', body: { status: 'active' } });
   assert.equal(reopen.status, 409);
   assert.equal(reopen.data.error, 'campaign_rejected');
 });
 
-test('moderatsiyadagi e’longa rasm qo‘shilsa, rasm tasdiqlash tugmalari bilan keladi', async () => {
+test('moderatsiyadagi vazifaga rasm qo‘shilsa, rasm tasdiqlash tugmalari bilan keladi', async () => {
   const business = tgUser(850);
   await registerBusiness(env, business);
   const { data } = await createCampaign(env, business, { approve: false });
@@ -233,7 +233,7 @@ test('moderatsiyadagi e’longa rasm qo‘shilsa, rasm tasdiqlash tugmalari bila
   assert.equal(card.body.reply_markup.inline_keyboard[0][0].callback_data, `cm:a:${id}`);
 });
 
-test('/moderatsiya kutayotgan e’lonlarni ham yuboradi, /stats ularni sanaydi', async () => {
+test('/moderatsiya kutayotgan vazifalarni ham yuboradi, /stats ularni sanaydi', async () => {
   const business = tgUser(860);
   await registerBusiness(env, business);
   await createCampaign(env, business, { title: 'Birinchi', approve: false });
@@ -242,14 +242,14 @@ test('/moderatsiya kutayotgan e’lonlarni ham yuboradi, /stats ularni sanaydi',
 
   await say(env, tgUser(ADMIN), '/moderatsiya');
   const texts = tg.sent(ADMIN).map((c) => c.body.text);
-  assert.ok(texts.some((x) => /Moderatsiyada: 2 ta reklama e’loni/.test(x)));
+  assert.ok(texts.some((x) => /Moderatsiyada: 2 ta reklama vazifasi/.test(x)));
   assert.equal(texts.filter((x) => x.includes('#Yangi_elon')).length, 2);
 
   await say(env, tgUser(ADMIN), '/stats');
-  assert.match(lastText(ADMIN), /Moderatsiyada: 0 profil, 2 e’lon/);
+  assert.match(lastText(ADMIN), /Moderatsiyada: 0 profil, 2 vazifa/);
 });
 
-test('moderatorlar bo‘lmasa e’lon darhol chiqadi', async () => {
+test('moderatorlar bo‘lmasa vazifa darhol chiqadi', async () => {
   env = createEnv({ ADMIN_IDS: '' });
   const business = tgUser(870);
   const blogger = tgUser(871);

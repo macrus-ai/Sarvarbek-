@@ -1,4 +1,4 @@
-/* Miqyos admin panel: moderatsiya, foydalanuvchilar, reklama e'lonlari, so'rovlar va sozlamalar.
+/* Miqyos admin panel: moderatsiya, foydalanuvchilar, reklama vazifalari, so'rovlar va sozlamalar.
    Kirish: botga /admin yuboriladi, bot bir martalik havola beradi (sessiya cookie'da). */
 (() => {
   'use strict';
@@ -18,7 +18,7 @@
     },
     chart: 'users',
     apps: new Map(), // ekrandagi so'rovlar (natijani tekshirish oynasi uchun)
-    options: null, // e'lonni tahrirlash uchun toifalar, hududlar (bir marta yuklanadi)
+    options: null, // vazifani tahrirlash uchun toifalar, hududlar (bir marta yuklanadi)
     busy: false
   };
 
@@ -87,12 +87,12 @@
   const ERRORS = {
     not_managed: 'Bu biznesni endi jamoa boshqarmaydi: egasi o‘zi javob beradi.',
     already_decided: 'Bu so‘rov bo‘yicha qaror allaqachon qabul qilingan.',
-    campaign_full: 'Bu e’londa bo‘sh o‘rin qolmagan.',
+    campaign_full: 'Bu vazifada bo‘sh o‘rin qolmagan.',
     result_decided: 'Bu natija bo‘yicha qaror allaqachon qabul qilingan.',
     result_missing: 'Bloger hali natija yubormagan.',
-    too_many_campaigns: 'Bu biznesda faol e’lonlar soni chegaraga yetgan. Avval bittasini yoping.',
+    too_many_campaigns: 'Bu biznesda faol vazifalar soni chegaraga yetgan. Avval bittasini yoping.',
     access_expired: 'Bu biznesning ta’rif muddati tugagan. Avval biznes kartasida ta’rifni uzaytiring.',
-    trial_ads_used: 'Bepul sinovdagi 3 ta e’lon ishlatilgan. Biznes kartasida pullik ta’rif oching.',
+    trial_ads_used: 'Bepul sinovdagi 3 ta vazifa ishlatilgan. Biznes kartasida pullik ta’rif oching.',
     duplicate_phone: 'Bu telefon raqami bilan boshqa biznes bor.',
     forbidden: 'Biznes bloklangan: avval uni tasdiqlang.',
     image_too_large: 'Rasm hajmi 5 MB dan oshmasin.',
@@ -168,7 +168,7 @@
     ['', 'Bosh sahifa', 'home', 'Asosiy'],
     ['moderation', 'Moderatsiya', 'shield', 'Asosiy'],
     ['users', 'Foydalanuvchilar', 'users', 'Ma’lumotlar'],
-    ['ads', 'Reklama e’lonlari', 'megaphone', 'Ma’lumotlar'],
+    ['ads', 'Reklama vazifalari', 'megaphone', 'Ma’lumotlar'],
     ['requests', 'So‘rovlar', 'inbox', 'Ma’lumotlar'],
     ['settings', 'Sozlamalar', 'gear', 'Tizim']
   ];
@@ -354,13 +354,13 @@
       <div class="kpis">
         ${s.teamApplications ? kpi({ label: 'Jamoa javobini kutmoqda', value: s.teamApplications, sub: 'Jamoa kiritgan bizneslarning so‘rov va natijalari', href: '#/requests?status=team', ic: 'inbox', alert: true, tag: pill('pending', 'Yangi') }) : ''}
         ${kpi({ label: 'Profil tasdiq kutmoqda', value: s.pendingUsers, href: '#/moderation', ic: 'shield', alert: s.pendingUsers > 0, tag: s.pendingUsers ? pill('pending', 'Yangi') : '' })}
-        ${kpi({ label: 'E’lon tasdiq kutmoqda', value: s.pendingAds, href: '#/moderation', ic: 'clock', alert: s.pendingAds > 0, tag: s.pendingAds ? pill('pending', 'Yangi') : '' })}
+        ${kpi({ label: 'Vazifa tasdiq kutmoqda', value: s.pendingAds, href: '#/moderation', ic: 'clock', alert: s.pendingAds > 0, tag: s.pendingAds ? pill('pending', 'Yangi') : '' })}
         ${kpi({ label: 'Blogerlar', value: s.bloggers, href: '#/users?role=blogger', ic: 'star' })}
         ${kpi({ label: 'Bizneslar', value: s.businesses, href: '#/users?role=business', ic: 'briefcase' })}
-        ${kpi({ label: 'Faol reklama e’lonlari', value: s.activeAds, href: '#/ads', ic: 'megaphone' })}
+        ${kpi({ label: 'Faol reklama vazifalari', value: s.activeAds, href: '#/ads', ic: 'megaphone' })}
         ${kpi({ label: 'So‘rovlar', value: s.applications, sub: `Qabul qilingan: ${fmt(s.accepted)} · kutilmoqda: ${fmt(s.waitingApplications)}`, href: '#/requests', ic: 'inbox' })}
         ${kpi({ label: 'Ro‘yxatdan o‘tmoqda', value: s.incomplete, sub: 'Savollarni oxirigacha javob bermaganlar', href: '#/users?status=incomplete', ic: 'userPlus' })}
-        ${kpi({ label: 'Yangi: 7 kunda', value: s.week.users, sub: `E’lonlar: ${fmt(s.week.ads)} · so‘rovlar: ${fmt(s.week.applications)}`, ic: 'users', tag: s.week.users ? pill('approved', `+${fmt(s.week.users)}`) : '' })}
+        ${kpi({ label: 'Yangi: 7 kunda', value: s.week.users, sub: `Vazifalar: ${fmt(s.week.ads)} · so‘rovlar: ${fmt(s.week.applications)}`, ic: 'users', tag: s.week.users ? pill('approved', `+${fmt(s.week.users)}`) : '' })}
       </div>`;
   }
 
@@ -478,10 +478,10 @@
         <select class="control" name="followers" aria-label="Obunachilar soni">${options([['', 'Obunachilar: hammasi'], ...FOLLOWER_OPTIONS], f.followers)}</select>
         ${regionSelect(f.region)}
       </form>`;
-    const adsHtml = ads.campaigns.length ? `<div class="queue">${ads.campaigns.map(adCard).join('')}</div>` : '<div class="card empty">Tasdiq kutayotgan e’lon yo‘q.</div>';
+    const adsHtml = ads.campaigns.length ? `<div class="queue">${ads.campaigns.map(adCard).join('')}</div>` : '<div class="card empty">Tasdiq kutayotgan vazifa yo‘q.</div>';
     return `<div class="head"><div><h1>Moderatsiya</h1><p>Tasdiqlansa foydalanuvchiga botda xabar boradi</p></div></div>
       <h2 class="section-title">Profillar ${users.total ? pill('pending', users.total) : ''}</h2>${filters}${usersHtml}
-      <h2 class="section-title">Reklama e’lonlari ${ads.total ? pill('pending', ads.total) : ''}</h2>${adsHtml}`;
+      <h2 class="section-title">Reklama vazifalari ${ads.total ? pill('pending', ads.total) : ''}</h2>${adsHtml}`;
   }
 
   /* ---------- Ro'yxatlar ---------- */
@@ -559,7 +559,7 @@
     const rows = data.campaigns
       .map(
         (c) => `<tr data-open="ad" data-id="${c.id}">
-          <td data-label="E’lon">${c.image ? `<img class="thumb" src="${esc(c.image.thumb)}" alt="" loading="lazy">` : ''}<strong>${esc(c.title)}</strong><span class="sub">${esc(c.category)}</span></td>
+          <td data-label="Vazifa">${c.image ? `<img class="thumb" src="${esc(c.image.thumb)}" alt="" loading="lazy">` : ''}<strong>${esc(c.title)}</strong><span class="sub">${esc(c.category)}</span></td>
           <td data-label="Biznes">${esc(c.business.company)}${c.managed ? `<span class="sub">${TEAM}</span>` : ''}</td>
           <td data-label="Hudud">${esc(c.region || '—')}</td>
           <td data-label="Qiymati" class="num">${money(c.value)}<span class="sub">${dealName(c)}</span></td>
@@ -570,17 +570,17 @@
         </tr>`
       )
       .join('');
-    return `<div class="head"><div><h1>Reklama e’lonlari</h1><p>Barcha bizneslarning e’lonlari</p></div></div>
+    return `<div class="head"><div><h1>Reklama vazifalari</h1><p>Barcha bizneslarning vazifalari</p></div></div>
       <form class="filters" data-form="ads">
         <label class="sr-only" for="a-q">Qidiruv</label>
-        <input id="a-q" class="control" name="q" type="search" placeholder="E’lon, kompaniya yoki manzil" value="${esc(f.q)}">
+        <input id="a-q" class="control" name="q" type="search" placeholder="Vazifa, kompaniya yoki manzil" value="${esc(f.q)}">
         <select class="control" name="moderation" aria-label="Moderatsiya">${options([['', 'Barcha moderatsiya holatlari'], ['pending', 'Moderatsiyada'], ['approved', 'Tasdiqlangan'], ['rejected', 'Rad etilgan']], f.moderation)}</select>
         <select class="control" name="status" aria-label="Holat">${options([['', 'Faol va yopiq'], ['active', 'Faol'], ['closed', 'Yopiq']], f.status)}</select>
         <button class="btn btn-primary" type="submit">Qidirish</button>
       </form>
       ${data.campaigns.length ? `<div class="table-wrap"><table>
-        <thead><tr><th>E’lon</th><th>Biznes</th><th>Hudud</th><th>Qiymati</th><th>O‘rinlar</th><th>So‘rovlar</th><th>Holat</th><th>Sana</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>` : '<div class="card empty">E’lon topilmadi.</div>'}
+        <thead><tr><th>Vazifa</th><th>Biznes</th><th>Hudud</th><th>Qiymati</th><th>O‘rinlar</th><th>So‘rovlar</th><th>Holat</th><th>Sana</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>` : '<div class="card empty">Vazifa topilmadi.</div>'}
       ${pager(data, 'ads')}`;
   }
 
@@ -590,7 +590,7 @@
     return `${pill(a.status, APP_STATUS[a.status])}${r ? ` ${pill(r[0], r[1])}` : ''}${a.complaint ? ` ${pill('rejected', 'Shikoyat')}` : ''}`;
   }
 
-  const COMPLAINT_REASON = { no_product: 'Mahsulot yoki pul berilmadi', no_answer: 'Javob bermayapti', extra_demand: 'E’londa yo‘q narsa so‘radi', other: 'Boshqa' };
+  const COMPLAINT_REASON = { no_product: 'Mahsulot yoki pul berilmadi', no_answer: 'Javob bermayapti', extra_demand: 'Vazifada yo‘q narsa so‘radi', other: 'Boshqa' };
   const complaintText = (a) =>
     a.complaint ? `<span class="sub">Shikoyat: ${esc(COMPLAINT_REASON[a.complaint.reason] || a.complaint.reason)}${a.complaint.note ? ` — ${esc(a.complaint.note)}` : ''}</span>` : '';
 
@@ -617,21 +617,21 @@
         (a) => `<tr>
           <td data-label="Sana" class="num">${date(a.createdAt)}</td>
           <td data-label="Bloger"><a href="#" data-act="open-user" data-id="${a.blogger.id}">${esc(a.blogger.name)}</a><span class="sub">${esc(a.blogger.platform || '')} · ${esc(a.blogger.followers || '')}</span></td>
-          <td data-label="E’lon"><a href="#" data-act="open-ad" data-id="${a.campaign.id}">${esc(a.campaign.title)}</a></td>
+          <td data-label="Vazifa"><a href="#" data-act="open-ad" data-id="${a.campaign.id}">${esc(a.campaign.title)}</a></td>
           <td data-label="Biznes"><a href="#" data-act="open-user" data-id="${a.business.id}">${esc(a.business.company)}</a>${a.managed ? `<span class="sub">${TEAM}</span>` : ''}</td>
           <td data-label="Holat">${appPills(a)}</td>
           <td data-label="Xabar">${esc(a.message || '—')}${complaintText(a)}${appActions(a)}</td>
         </tr>`
       )
       .join('');
-    return `<div class="head"><div><h1>So‘rovlar</h1><p>Blogerlarning e’lonlarga yuborgan so‘rovlari</p></div>
+    return `<div class="head"><div><h1>So‘rovlar</h1><p>Blogerlarning vazifalarga yuborgan so‘rovlari</p></div>
       <button type="button" class="btn btn-danger" data-act="close-unanswered">Javobsizlarni yopish</button></div>
       <form class="filters" data-form="requests">
         <select class="control" name="status" aria-label="Holat">${options([['', 'Barcha so‘rovlar'], ['team', 'Jamoa javobini kutmoqda'], ['pending', 'Kutilmoqda'], ['accepted', 'Qabul qilingan'], ['rejected', 'Rad etilgan'], ['complaint', 'Shikoyatlar']], f.status)}</select>
         <button class="btn btn-primary" type="submit">Ko‘rsatish</button>
       </form>
       ${data.applications.length ? `<div class="table-wrap"><table>
-        <thead><tr><th>Sana</th><th>Bloger</th><th>E’lon</th><th>Biznes</th><th>Holat</th><th>Xabar</th></tr></thead>
+        <thead><tr><th>Sana</th><th>Bloger</th><th>Vazifa</th><th>Biznes</th><th>Holat</th><th>Xabar</th></tr></thead>
         <tbody>${rows}</tbody></table></div>` : '<div class="card empty">So‘rov topilmadi.</div>'}
       ${pager(data, 'requests')}`;
   }
@@ -643,7 +643,7 @@
     const KINDS = [
       ['blogger', 'Yangi blogerlar', '/ulash bloger'],
       ['business', 'Yangi bizneslar', '/ulash biznes'],
-      ['ads', 'Reklama e’lonlari', '/ulash elon']
+      ['ads', 'Reklama vazifalari', '/ulash elon']
     ];
     const rows = KINDS.map(([kind, label, cmd]) => {
       const g = s.groups[kind];
@@ -698,21 +698,21 @@
       if (u.registered && u.moderation === 'approved') actions.push(`<button type="button" class="btn btn-danger" data-act="user-mod" data-id="${u.id}" data-action="block">Bloklash</button>`);
       if (u.role === 'business' && u.registered && u.moderation === 'approved') {
         if (u.managed) actions.unshift(`<button type="button" class="btn btn-soft" data-act="biz-claim" data-id="${u.id}">Biznesga topshirish</button>`);
-        actions.unshift(`<button type="button" class="btn btn-primary" data-act="ad-new" data-id="${u.id}">${icon('megaphone')}<span>E’lon qo‘shish</span></button>`);
+        actions.unshift(`<button type="button" class="btn btn-primary" data-act="ad-new" data-id="${u.id}">${icon('megaphone')}<span>Vazifa qo‘shish</span></button>`);
       }
       if (u.managed) {
         actions.push(`<button type="button" class="btn btn-soft" data-act="biz-edit" data-id="${u.id}">${icon('pencil')}<span>Tahrirlash</span></button>`);
       }
       actions.push(`<button type="button" class="btn btn-danger" data-act="user-delete" data-id="${u.id}">O‘chirish</button>`);
       const related = campaigns
-        ? `<h3 class="section-title" style="margin:6px 0 0">Reklama e’lonlari (${campaigns.length})</h3><div class="related">${
+        ? `<h3 class="section-title" style="margin:6px 0 0">Reklama vazifalari (${campaigns.length})</h3><div class="related">${
             campaigns.map((c) => `<a class="row" href="#" data-act="open-ad" data-id="${c.id}"><span>${esc(c.title)}</span>${adPill(c)}</a>`).join('') || '<p class="muted small">Yo‘q</p>'
           }</div>`
         : `<h3 class="section-title" style="margin:6px 0 0">So‘rovlari (${applications.length})</h3><div class="related">${
             applications.map((a) => `<a class="row" href="#" data-act="open-ad" data-id="${a.campaign.id}"><span>${esc(a.campaign.title)} <span class="sub">${esc(a.business.company)}</span></span>${pill(a.status, APP_STATUS[a.status])}</a>`).join('') || '<p class="muted small">Yo‘q</p>'
           }</div>`;
       openDrawer(`${drawerHead(u.role === 'business' ? u.company || u.name : u.name, `${esc(ROLE[u.role] || '—')} · ${u.managed ? '' : `ID ${u.id} · `}${date(u.registeredAt || u.createdAt)}`, `${userPill(u)}${teamPill(u)}`)}
-        ${u.managed ? '<p class="notice">Bu biznesni jamoa boshqaradi: blogerlarning so‘rovlari e’lonlar guruhiga va “So‘rovlar” bo‘limiga keladi.</p>' : ''}
+        ${u.managed ? '<p class="notice">Bu biznesni jamoa boshqaradi: blogerlarning so‘rovlari vazifalar guruhiga va “So‘rovlar” bo‘limiga keladi.</p>' : ''}
         <section class="card"><dl class="facts">${userFacts(u)}${fact('Til', u.lang === 'ru' ? 'Ruscha' : 'O‘zbekcha')}</dl></section>
         ${u.role === 'business' && u.moderation === 'approved' ? accessCard(u) : ''}
         ${photo(u.statsImage, 'Statistika')}
@@ -745,7 +745,7 @@
     }
   }
 
-  /* ---------- E'lonni tahrirlash ---------- */
+  /* ---------- Vazifani tahrirlash ---------- */
   const FIELD_ERRORS = {
     title: 'Nomi 3–80 belgi bo‘lsin',
     category: 'Toifani tanlang',
@@ -781,7 +781,7 @@
     return state.options;
   }
 
-  // id — mavjud e'lonni tahrirlash; businessId — shu biznes nomidan yangi e'lon
+  // id — mavjud vazifani tahrirlash; businessId — shu biznes nomidan yangi vazifa
   async function editAd(id, businessId = null) {
     openDrawer(loading);
     try {
@@ -808,14 +808,14 @@
         .map((pl) => `<label class="check"><input type="checkbox" name="platforms" value="${esc(pl)}" ${c.platforms.includes(pl) ? 'checked' : ''}><span>${esc(pl)}</span></label>`)
         .join('');
       const notice = businessId
-        ? `E’lon darhol tasdiqlangan holda chiqadi, mos blogerlarga botda xabar boradi.${c.managed ? '' : ' Biznesga ham “nomingizdan e’lon joylandi” degan xabar boradi, so‘rovlar uning o‘ziga keladi. Avval u bilan kelishing.'}`
+        ? `Vazifa darhol tasdiqlangan holda chiqadi, mos blogerlarga botda xabar boradi.${c.managed ? '' : ' Biznesga ham “nomingizdan vazifa joylandi” degan xabar boradi, so‘rovlar uning o‘ziga keladi. Avval u bilan kelishing.'}`
         : c.managed
           ? 'Holat va so‘rovlar o‘zgarmaydi, blogerlarga qayta xabar yuborilmaydi.'
-          : 'Saqlangach, biznesga botda “e’loningiz tahrirlandi” degan xabar boradi. Rasm, holat va so‘rovlar o‘zgarmaydi.';
-      openDrawer(`${drawerHead(businessId ? 'Yangi e’lon' : 'E’lonni tahrirlash', `${businessId ? '' : `ID ${c.id} · `}${esc(c.business.company)}`, '')}
+          : 'Saqlangach, biznesga botda “vazifangiz tahrirlandi” degan xabar boradi. Rasm, holat va so‘rovlar o‘zgarmaydi.';
+      openDrawer(`${drawerHead(businessId ? 'Yangi vazifa' : 'Vazifani tahrirlash', `${businessId ? '' : `ID ${c.id} · `}${esc(c.business.company)}`, '')}
         <p class="notice">${notice}</p>
         <form class="edit-form" data-edit-ad="${c.id || ''}" data-business="${c.business.id}" data-managed="${c.managed ? 1 : ''}" novalidate>
-          ${field('dealType', 'E’lon turi', `<select class="control" name="dealType"><option value="barter" ${c.dealType === 'money' ? '' : 'selected'}>🤝 Barter (mahsulot yoki xizmat evaziga)</option><option value="money" ${c.dealType === 'money' ? 'selected' : ''}>💵 Pul (blogerga to‘lanadi)</option></select>`)}
+          ${field('dealType', 'Vazifa turi', `<select class="control" name="dealType"><option value="barter" ${c.dealType === 'money' ? '' : 'selected'}>🤝 Barter (mahsulot yoki xizmat evaziga)</option><option value="money" ${c.dealType === 'money' ? 'selected' : ''}>💵 Pul (blogerga to‘lanadi)</option></select>`)}
           ${businessId ? field('contentMode', 'Kontent turi', `<select class="control" name="contentMode"><option value="post">Post: bloger o‘z sahifasida chiqaradi</option><option value="ugc">🎬 UGC video: bloger videoni biznesga topshiradi</option></select>`, 'Yaratilgandan keyin o‘zgartirib bo‘lmaydi. UGC’da obunachi va ko‘rish talabi yo‘q') : ''}
           ${businessId || c.contentMode === 'ugc' ? `<div class="two">${field('usageMonths', 'UGC: ishlatish muddati', `<select class="control" name="usageMonths">${[1, 3, 6, 12].map((n) => `<option value="${n}" ${Number(c.usageMonths || 3) === n ? 'selected' : ''}>${n} oy</option>`).join('')}</select>`, 'Faqat UGC video uchun')}
             ${field('adsAllowed', 'UGC: pullik reklamada ishlatish', `<select class="control" name="adsAllowed"><option value="" ${c.adsAllowed ? '' : 'selected'}>Yo‘q</option><option value="1" ${c.adsAllowed ? 'selected' : ''}>Ha</option></select>`)}</div>
@@ -838,10 +838,10 @@
           <div class="field" data-field="region" role="group" aria-label="Hudud"><span>Hudud</span><div class="checks">${regions}</div><small class="muted">Bir nechta hududni belgilash mumkin</small><em class="err" hidden></em></div>
           ${field('city', 'Shahar yoki manzil', input('city', c.city, `maxlength="${L.cityMax}" placeholder="Ixtiyoriy"`))}
           ${field('description', 'Tavsif', `<textarea class="control" name="description" rows="5" maxlength="${L.descriptionMax}" placeholder="Ixtiyoriy">${esc(c.description)}</textarea>`)}
-          ${c.managed || businessId ? field('image', c.image ? 'Rasmni almashtirish' : 'Rasm', '<input class="control" name="image" type="file" accept="image/*">', 'Ixtiyoriy, lekin rasmli e’lon yaxshiroq ko‘rinadi') : ''}
+          ${c.managed || businessId ? field('image', c.image ? 'Rasmni almashtirish' : 'Rasm', '<input class="control" name="image" type="file" accept="image/*">', 'Ixtiyoriy, lekin rasmli vazifa yaxshiroq ko‘rinadi') : ''}
           <div class="btn-row sticky-actions">
             <button type="button" class="btn btn-soft" data-act="${businessId ? 'open-user' : 'open-ad'}" data-id="${businessId || c.id}">Bekor qilish</button>
-            <button type="submit" class="btn btn-primary">${icon('check')}<span>${businessId ? 'E’lonni joylash' : 'Saqlash'}</span></button>
+            <button type="submit" class="btn btn-primary">${icon('check')}<span>${businessId ? 'Vazifani joylash' : 'Saqlash'}</span></button>
           </div>
         </form>`);
       document.querySelector('.edit-form [name="title"]')?.focus();
@@ -927,7 +927,7 @@
       title: String(fd.get('title') || '').trim(),
       category: fd.get('category'),
       dealType: fd.get('dealType'),
-      // Tahrirda tur o'zgarmaydi (server joriy qiymatni oladi); faqat yangi e'londa yuboriladi
+      // Tahrirda tur o'zgarmaydi (server joriy qiymatni oladi); faqat yangi vazifada yuboriladi
       contentMode: fd.get('contentMode') || undefined,
       usageMonths: fd.get('usageMonths') ? Number(fd.get('usageMonths')) : undefined,
       adsAllowed: fd.get('adsAllowed') === '1',
@@ -947,18 +947,18 @@
     const { editAd: editId, business, managed } = form.dataset;
     const file = fd.get('image');
     await submitForm(form, async () => {
-      // Rasm avval tekshiriladi: yaroqsiz bo'lsa, e'lon ham yaratilmaydi
+      // Rasm avval tekshiriladi: yaroqsiz bo'lsa, vazifa ham yaratilmaydi
       const image = file?.size ? await shrinkImage(file) : null;
       let id = Number(editId);
       if (id) await api(`/api/admin/campaigns/${id}`, { method: 'PATCH', body });
       else {
         id = (await api(`/api/admin/businesses/${business}/campaigns`, { method: 'POST', body })).id;
-        // Rasm yuklanmay qolsa, qayta bosilganda ikkinchi e'lon yaratilmasin
+        // Rasm yuklanmay qolsa, qayta bosilganda ikkinchi vazifa yaratilmasin
         form.dataset.editAd = id;
       }
       if (image) await api(`/api/admin/campaigns/${id}/image`, { method: 'PUT', raw: image });
-      toast(!editId ? (managed ? 'E’lon joylandi. Mos blogerlarga xabar boradi.' : 'E’lon joylandi. Biznesga va mos blogerlarga xabar boradi.') : managed ? 'Saqlandi' : 'Saqlandi. Biznesga botda xabar bordi.');
-      // Orqadagi ro'yxat ham yangilanadi, keyin e'lon oynasi qayta ochiladi
+      toast(!editId ? (managed ? 'Vazifa joylandi. Mos blogerlarga xabar boradi.' : 'Vazifa joylandi. Biznesga va mos blogerlarga xabar boradi.') : managed ? 'Saqlandi' : 'Saqlandi. Biznesga botda xabar bordi.');
+      // Orqadagi ro'yxat ham yangilanadi, keyin vazifa oynasi qayta ochiladi
       return () => openAd(id);
     });
   }
@@ -977,7 +977,7 @@
         <p class="notice">${
           id
             ? 'Telefon so‘rov qabul qilingan blogerlarga ko‘rinadi.'
-            : 'Biznes darhol tasdiqlanadi. Keyin uning nomidan e’lon qo‘shasiz. So‘rovlarga jamoa javob beradi, so‘ng biznesni havola orqali egasiga topshirasiz.'
+            : 'Biznes darhol tasdiqlanadi. Keyin uning nomidan vazifa qo‘shasiz. So‘rovlarga jamoa javob beradi, so‘ng biznesni havola orqali egasiga topshirasiz.'
         }</p>
         <form class="edit-form" data-edit-biz="${id || ''}" novalidate>
           ${field('company', 'Biznes nomi', input('company', u.company, 'maxlength="80"'))}
@@ -1004,7 +1004,7 @@
     return submitForm(form, async () => {
       if (id) await api(`/api/admin/businesses/${id}`, { method: 'PATCH', body });
       const newId = id || (await api('/api/admin/businesses', { method: 'POST', body: { ...body, consent: fd.get('consent') === '1' } })).id;
-      toast(id ? 'Saqlandi' : 'Biznes qo‘shildi. Endi e’lon qo‘shing.');
+      toast(id ? 'Saqlandi' : 'Biznes qo‘shildi. Endi vazifa qo‘shing.');
       return () => openUser(newId);
     });
   }
@@ -1044,10 +1044,10 @@
     return `<section class="card"><h3 class="section-title" style="margin:0 0 8px">Ta’rif ${status}</h3><dl class="facts">
         ${a ? fact('Turi', esc(PLAN[a.plan] || a.plan)) : ''}
         ${a ? fact('Muddati', `${esc(dmy(a.from))} – ${esc(dmy(a.until))}`) : ''}
-        ${a?.adsLimit ? fact('E’lonlar', `${a.adsUsed} / ${a.adsLimit}`) : ''}
+        ${a?.adsLimit ? fact('Vazifalar', `${a.adsUsed} / ${a.adsLimit}`) : ''}
         ${a?.note ? fact('Izoh', esc(a.note)) : ''}
       </dl>
-      <p class="muted small">Tugash kuni soat 00:00 da bot faol e’lonlarni o‘zi yopadi va biznesga xabar beradi. Bir kun oldin eslatma boradi.</p>
+      <p class="muted small">Tugash kuni soat 00:00 da bot faol vazifalarni o‘zi yopadi va biznesga xabar beradi. Bir kun oldin eslatma boradi.</p>
       <div class="btn-row"><button type="button" class="btn btn-primary" data-act="biz-access" data-id="${u.id}">${a?.plan === 'paid' ? 'Ta’rifni uzaytirish' : 'Pullik ta’rif ochish'}</button></div>
     </section>`;
   }
@@ -1061,10 +1061,10 @@
       // Uzaytirishda yangi davr eski tugash sanasidan boshlanadi (agar u hali kelmagan bo'lsa)
       const from = a?.plan === 'paid' && a.active ? a.until : today;
       openDrawer(`${drawerHead('Ta’rif', esc(u.company || u.name), '')}
-        <p class="notice">Biznes shu sanalar oralig‘ida e’lon joylay oladi (pullik ta’rifda e’lonlar soni cheklanmaydi). Tugash kuni bot dostupni o‘zi yopadi.</p>
+        <p class="notice">Biznes shu sanalar oralig‘ida vazifa joylay oladi (pullik ta’rifda vazifalar soni cheklanmaydi). Tugash kuni bot dostupni o‘zi yopadi.</p>
         <form class="edit-form" data-access="${id}" novalidate>
           ${field('package', 'Paket', `<select class="control" name="package">${options([...Object.entries(PACKAGES).map(([k, p]) => [k, p.label]), ['', 'Boshqa (qo‘lda)']], 'm1')}</select>`, 'Aksiya: birinchi 30 ta biznesga, 15-dekabrgacha to‘laganlarga, 3 oygacha')}
-          ${field('plan', 'Turi', `<select class="control" name="plan">${options([['paid', 'Pullik ta’rif'], ['trial', 'Bepul sinov (2 ta e’lon)']], 'paid')}</select>`)}
+          ${field('plan', 'Turi', `<select class="control" name="plan">${options([['paid', 'Pullik ta’rif'], ['trial', 'Bepul sinov (2 ta vazifa)']], 'paid')}</select>`)}
           ${field('from', 'Ochilgan sana', input('from', from, 'type="date"'))}
           ${field('until', 'Tugash sanasi', input('until', addMonths(from, 1), 'type="date"'), 'Shu kuni soat 00:00 da dostup yopiladi')}
           ${field('note', 'Izoh', input('note', PACKAGES.m1.label, 'maxlength="200" placeholder="Masalan: 1 oy — 199 000 so‘m, Click"'), 'Faqat jamoaga ko‘rinadi')}
@@ -1094,7 +1094,7 @@
     try {
       const { link: url, expiresAt } = await api(`/api/admin/businesses/${id}/claim`, { method: 'POST' });
       openDrawer(`${drawerHead('Biznesga topshirish', `${date(expiresAt)} gacha amal qiladi`, '')}
-        <p class="notice">Havolani faqat biznes egasiga yuboring. Uni birinchi bo‘lib tasdiqlagan odam biznesni, e’lonlarni va so‘rovlarni oladi.</p>
+        <p class="notice">Havolani faqat biznes egasiga yuboring. Uni birinchi bo‘lib tasdiqlagan odam biznesni, vazifalarni va so‘rovlarni oladi.</p>
         <div class="field"><span>Bir martalik havola</span><input class="control" id="claim-link" readonly value="${esc(url)}"></div>
         <div class="btn-row"><button type="button" class="btn btn-primary" data-act="copy-claim">Nusxa olish</button>
           <button type="button" class="btn btn-soft" data-act="open-user" data-id="${id}">Biznes profili</button></div>
@@ -1135,7 +1135,7 @@
   }
 
   /* ---------- Excel'ga yuklab olish ---------- */
-  // Hamma ma'lumot: blogerlar, bizneslar, reklama e'lonlari va so'rovlar — to'rt varaqli bitta fayl.
+  // Hamma ma'lumot: blogerlar, bizneslar, reklama vazifalari va so'rovlar — to'rt varaqli bitta fayl.
   // Server 500 tadan beradi, fayl brauzerda yasaladi (xlsx.js).
   const exportButton = `<button type="button" class="btn btn-soft" data-act="export">${icon('download')}<span>Excel’ga yuklab olish</span></button>`;
 
@@ -1167,7 +1167,7 @@
         ['Auditoriya hududi', (r) => r.region, 20],
         ['Statistika skrinshoti', (r) => yesNo(r.stats, 'bor', 'yo‘q'), 12],
         ['Holat', (r) => MODERATION[r.moderation] || r.moderation, 14],
-        ['Yangi e’lonlar haqida xabar', (r) => yesNo(r.notifyAds, 'yoqilgan', 'o‘chirilgan'), 14],
+        ['Yangi vazifalar haqida xabar', (r) => yesNo(r.notifyAds, 'yoqilgan', 'o‘chirilgan'), 14],
         ['Til', (r) => LANG[r.lang] || r.lang, 11],
         ['Ro‘yxatdan o‘tgan', (r) => dateCell(r.registeredAt), 17],
         ['So‘rovlar', (r) => r.applications, 10]
@@ -1188,11 +1188,11 @@
         ['Holat', (r) => MODERATION[r.moderation] || r.moderation, 14],
         ['Til', (r) => LANG[r.lang] || r.lang, 11],
         ['Ro‘yxatdan o‘tgan', (r) => dateCell(r.registeredAt), 17],
-        ['E’lonlar', (r) => r.campaigns, 10]
+        ['Vazifalar', (r) => r.campaigns, 10]
       ]
     },
     {
-      name: 'E’lonlar',
+      name: 'Vazifalar',
       kind: 'campaigns',
       columns: [
         ['ID', (r) => r.id, 7],
@@ -1207,7 +1207,7 @@
         ['Format', (r) => r.format, 26],
         ['Kerakli obunachilar', (r) => r.minFollowers, 12],
         ['Kerakli ko‘rish', (r) => r.minViews, 12],
-        ['E’lon turi', (r) => r.dealType, 10],
+        ['Vazifa turi', (r) => r.dealType, 10],
         ['Kontent', (r) => r.contentMode, 11],
         ['UGC muddati (oy)', (r) => r.usageMonths, 11],
         ['UGC reklama', (r) => r.adsAllowed, 10],
@@ -1229,8 +1229,8 @@
         ['ID', (r) => r.id, 7],
         ['Holat', (r) => APP_STATUS[r.status] || r.status, 14],
         ['Sana', (r) => dateCell(r.createdAt), 17],
-        ['E’lon ID', (r) => r.campaignId, 9],
-        ['E’lon', (r) => r.title, 28],
+        ['Vazifa ID', (r) => r.campaignId, 9],
+        ['Vazifa', (r) => r.title, 28],
         ['Biznes', (r) => r.company, 24],
         ['Bloger ID', (r) => r.bloggerId, 13],
         ['Bloger', (r) => r.bloggerName, 20],
@@ -1285,7 +1285,7 @@
     };
     try {
       const data = {};
-      for (const [kind, title] of [['users', 'Foydalanuvchilar'], ['campaigns', 'E’lonlar'], ['applications', 'So‘rovlar']]) {
+      for (const [kind, title] of [['users', 'Foydalanuvchilar'], ['campaigns', 'Vazifalar'], ['applications', 'So‘rovlar']]) {
         data[kind] = await fetchAllRows(kind, (n) => progress(`${title}: ${fmt(n)}`));
       }
       progress('Fayl tayyorlanmoqda…');
@@ -1301,7 +1301,7 @@
       const d = new Date();
       saveFile(window.OvozaXlsx.build(sheets), `miqyos-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.xlsx`);
       const count = (name) => sheets.find((s) => s.name === name).rows.length;
-      toast(`Yuklab olindi: ${fmt(count('Blogerlar'))} bloger, ${fmt(count('Bizneslar'))} biznes, ${fmt(count('E’lonlar'))} e’lon`);
+      toast(`Yuklab olindi: ${fmt(count('Blogerlar'))} bloger, ${fmt(count('Bizneslar'))} biznes, ${fmt(count('Vazifalar'))} vazifa`);
     } catch (e) {
       if (!e.silent) toast(errorText(e));
     } finally {
@@ -1374,7 +1374,7 @@
   const MOD_TEXT = {
     approve: ['', 'Tasdiqlandi. Foydalanuvchiga botda xabar bordi.'],
     reject: ['Profil rad etilsinmi? Foydalanuvchiga xabar boradi.', 'Rad etildi'],
-    block: ['Foydalanuvchi bloklansinmi? U ilovadan foydalana olmaydi, biznes bo‘lsa e’lonlari yopiladi.', 'Bloklandi']
+    block: ['Foydalanuvchi bloklansinmi? U ilovadan foydalana olmaydi, biznes bo‘lsa vazifalari yopiladi.', 'Bloklandi']
   };
 
   document.addEventListener('click', (event) => {
@@ -1415,13 +1415,13 @@
         break;
       }
       case 'user-delete':
-        if (!window.confirm('Foydalanuvchi va uning barcha ma’lumotlari (e’lonlari, so‘rovlari) butunlay o‘chirilsinmi? Buni qaytarib bo‘lmaydi.')) return;
+        if (!window.confirm('Foydalanuvchi va uning barcha ma’lumotlari (vazifalari, so‘rovlari) butunlay o‘chirilsinmi? Buni qaytarib bo‘lmaydi.')) return;
         act(el, () => api(`/api/admin/users/${id}`, { method: 'DELETE' }), 'O‘chirildi');
         break;
       case 'ad-mod': {
         const approve = el.dataset.action === 'approve';
-        if (!approve && !window.confirm('E’lon rad etilsinmi? U yopiladi va biznesga xabar boradi.')) return;
-        act(el, () => api(`/api/admin/campaigns/${id}/moderation`, { method: 'POST', body: { action: el.dataset.action } }), approve ? 'E’lon tasdiqlandi: blogerlarga ko‘rinadi' : 'E’lon rad etildi');
+        if (!approve && !window.confirm('Vazifa rad etilsinmi? U yopiladi va biznesga xabar boradi.')) return;
+        act(el, () => api(`/api/admin/campaigns/${id}/moderation`, { method: 'POST', body: { action: el.dataset.action } }), approve ? 'Vazifa tasdiqlandi: blogerlarga ko‘rinadi' : 'Vazifa rad etildi');
         break;
       }
       case 'ad-edit':
@@ -1461,8 +1461,8 @@
         openResult(id);
         break;
       case 'ad-close':
-        if (!window.confirm(el.dataset.managed ? 'E’lon yopilsinmi? Blogerlar uni ko‘rmaydi.' : 'E’lon yopilsinmi? Blogerlar uni ko‘rmaydi, biznesga xabar boradi.')) return;
-        act(el, () => api(`/api/admin/campaigns/${id}/close`, { method: 'POST' }), 'E’lon yopildi');
+        if (!window.confirm(el.dataset.managed ? 'Vazifa yopilsinmi? Blogerlar uni ko‘rmaydi.' : 'Vazifa yopilsinmi? Blogerlar uni ko‘rmaydi, biznesga xabar boradi.')) return;
+        act(el, () => api(`/api/admin/campaigns/${id}/close`, { method: 'POST' }), 'Vazifa yopildi');
         break;
       case 'unbind':
         if (!window.confirm('Guruh uzilsinmi? Xabarlar boshqa guruhga yoki adminlarga shaxsan keladi.')) return;
@@ -1532,7 +1532,7 @@
 
   // Filtr tanlansa darhol qo'llanadi
   document.addEventListener('change', (event) => {
-    // E'lon hududi: "Butun O'zbekiston" va alohida hududlar birga tanlanmaydi
+    // Vazifa hududi: "Butun O'zbekiston" va alohida hududlar birga tanlanmaydi
     const box = event.target;
     if (box.name === 'region' && box.type === 'checkbox' && box.checked) {
       box.closest('.checks').querySelectorAll('input[name="region"]').forEach((x) => {

@@ -12,7 +12,7 @@ test('pastki menyuda video tugmasi faqat biznesda', () => {
   assert.ok(!labels('blogger').includes(tr('uz').menu.video));
 });
 
-test('tasdiqlangan biznes "🎬 E’lon qanday joylanadi?" tugmasi bilan video qo‘llanmani oladi', async (t) => {
+test('tasdiqlangan biznes "🎬 Vazifa qanday joylanadi?" tugmasi bilan video qo‘llanmani oladi', async (t) => {
   const tg = fakeTelegram();
   t.after(() => tg.restore());
   const env = createEnv();
@@ -23,14 +23,14 @@ test('tasdiqlangan biznes "🎬 E’lon qanday joylanadi?" tugmasi bilan video q
   // Tasdiq xabarining tugmalari qatorida video tugmasi bor
   const home = tg.sent(31).findLast((c) => c.body.reply_markup?.inline_keyboard).body.reply_markup.inline_keyboard.flat();
   const button = home.find((b) => b.callback_data === 'guide:elon');
-  assert.equal(button.text, '🎬 E’lon qanday joylanadi?');
+  assert.equal(button.text, '🎬 Vazifa qanday joylanadi?');
 
   // Birinchi marta havola bo'yicha yuboriladi
   await press(env, biz, 'guide:elon');
   const first = videos(tg, 31).at(-1).body;
   assert.equal(first.video, `${ORIGIN}/elon-joylash-qollanma.mp4`);
   assert.equal(first.supports_streaming, true);
-  assert.match(first.caption, /E’lon/);
+  assert.match(first.caption, /Vazifa/);
 
   // Telegram bergan file_id saqlanadi, keyingi safar shu bilan yuboriladi (qayta yuklanmaydi)
   const saved = () => env.DB.prepare('SELECT value FROM settings WHERE key = ?1').bind('guide_video_file_id_v2').first('value');

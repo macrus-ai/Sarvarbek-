@@ -1,5 +1,5 @@
-/* Miqyos mini ilovasi: blogerlar reklama e'lonlarini ko'radi va so'rov yuboradi,
-   bizneslar reklama e'loni joylaydi va so'rovlarga javob beradi. */
+/* Miqyos mini ilovasi: blogerlar reklama vazifalarini ko'radi va so'rov yuboradi,
+   bizneslar reklama vazifasi joylaydi va so'rovlarga javob beradi. */
 (() => {
   'use strict';
 
@@ -19,13 +19,13 @@
       roleBlogger: 'Bloger',
       nav: 'Bo‘limlar',
       back: 'Orqaga',
-      tabBrowse: 'E’lonlar',
+      tabBrowse: 'Vazifalar',
       tabMine: 'So‘rovlarim',
-      tabMyCampaigns: 'E’lonlarim',
+      tabMyCampaigns: 'Vazifalarim',
       tabRequests: 'So‘rovlar',
-      browseTitle: 'Reklama e’lonlari',
+      browseTitle: 'Reklama vazifalari',
       mineTitle: 'Mening so‘rovlarim',
-      myCampaignsTitle: 'Reklama e’lonlarim',
+      myCampaignsTitle: 'Reklama vazifalarim',
       requestsTitle: 'So‘rovlar',
       search: 'Qidiruv',
       searchPh: 'Mahsulot, do‘kon yoki shahar',
@@ -33,15 +33,15 @@
       allCats: 'Hammasi',
       platform: 'Platforma',
       allPlatforms: 'Barcha platformalar',
-      emptyBrowse: 'Hozircha faol reklama e’loni yo‘q. Yangilari paydo bo‘lishi bilan shu yerda ko‘rinadi.',
-      emptyFiltered: 'Bu filtr bo‘yicha reklama e’loni topilmadi.',
+      emptyBrowse: 'Hozircha faol reklama vazifasi yo‘q. Yangilari paydo bo‘lishi bilan shu yerda ko‘rinadi.',
+      emptyFiltered: 'Bu filtr bo‘yicha reklama vazifasi topilmadi.',
       slotsLeft: (n) => `${n} ta o‘rin bor`,
       full: 'O‘rinlar to‘lgan',
       value: 'Mahsulot qiymati',
       valueMoney: 'To‘lov (har bir blogerga)',
       dealBarter: '🤝 Barter',
       dealMoney: '💵 Pul',
-      fDeal: 'E’lon turi',
+      fDeal: 'Vazifa turi',
       fDealBarter: 'Blogerga mahsulot yoki xizmat berasiz',
       fDealMoney: 'Blogerga pul to‘laysiz',
       fContent: 'Video qayerda chiqadi?',
@@ -79,7 +79,7 @@
       ugcAdsYes: 'Pullik reklamada ham ishlatiladi',
       ugcAdsNo: 'Faqat o‘z sahifasida',
       ugcBoxTitle: '🎬 UGC video: shartlar',
-      ugcBoxText: 'Siz videoni tayyorlab biznesga topshirasiz, o‘z sahifangizga joylamaysiz. Biznes uni belgilangan muddat ichida o‘z sahifasida ishlatadi. Muddat tugagach, biznes videoni reklamadan olib tashlaydi. Bepul tuzatishlar soni va video talablari e’londa yozilgan, video shularga mos bo‘lsin. So‘rov yuborib, shu shartlarga rozilik bildirasiz.',
+      ugcBoxText: 'Siz videoni tayyorlab biznesga topshirasiz, o‘z sahifangizga joylamaysiz. Biznes uni belgilangan muddat ichida o‘z sahifasida ishlatadi. Muddat tugagach, biznes videoni reklamadan olib tashlaydi. Bepul tuzatishlar soni va video talablari vazifada yozilgan, video shularga mos bo‘lsin. So‘rov yuborib, shu shartlarga rozilik bildirasiz.',
       ugcResultTitle: 'Videoni topshirish',
       ugcResultHint: 'Video tayyor bo‘lgach, pastdagi tugmani bosing va videoni bot chatiga yuboring. Biznes tekshirib, «Bajarildi» deydi yoki tuzatish so‘raydi. Bu video saytdagi keyslarda chiqmaydi.',
       videoUrl: 'Video havolasi',
@@ -97,9 +97,9 @@
       editResultUgc: 'Videoni almashtirish',
       resultDisputedUgc: 'Biznes tuzatish so‘radi. Biznes bilan gaplashib, tuzatgach videoni qayta yuboring.',
       err_bot_chat: 'Bot sizga yoza olmadi. Botni ochib /start yuboring va qayta urinib ko‘ring.',
-      err_not_ugc: 'Bu UGC e’lon emas.',
+      err_not_ugc: 'Bu UGC vazifa emas.',
       e_usageMonths: 'Muddatni tanlang',
-      err_ugc_ack: 'Ilovani yangilang: bu UGC e’lon. Ilovani yopib qayta oching.',
+      err_ugc_ack: 'Ilovani yangilang: bu UGC vazifa. Ilovani yopib qayta oching.',
       moneyNote: 'To‘lov biznes va bloger o‘rtasida bevosita amalga oshadi. Miqyos pulni ushlamaydi va komissiya olmaydi.',
       fTitleMoney: 'Nimani reklama qilamiz',
       fTitleMoneyPh: 'Masalan, Yangi ochilgan kafe',
@@ -118,12 +118,12 @@
       notFit: 'Talabga mos emas',
       unmetTitle: 'Nega so‘rov yubora olmaysiz',
       unmetFix: 'Nima qilish kerak:',
-      // Har bir talab: why — sabab (e'lon talabi va blogerda qancha), fix — so'rov yuborish uchun nima qilish kerak
+      // Har bir talab: why — sabab (vazifa talabi va blogerda qancha), fix — so'rov yuborish uchun nima qilish kerak
       unmet_ugc_only: () => ({
         why: 'Siz hozir faqat UGC video uchun qabul qilingansiz. Pullik va barter reklama Instagramda 500 obunachidan ochiladi.',
         fix: 'Obunachingiz 500 dan oshganda botda “Ma’lumotlarni yangilash” orqali ma’lumotlaringizni yangilang.'
       }),
-      err_ugc_only: 'Siz hozir faqat UGC video e’lonlariga so‘rov yubora olasiz.',
+      err_ugc_only: 'Siz hozir faqat UGC video vazifalariga so‘rov yubora olasiz.',
       unmet_followers: (d) => ({
         why: `Kamida ${fmt(d.min)} obunachi kerak. Profilingizda: ${d.have}.`,
         fix: `Obunachilaringiz ${fmt(d.min)} dan oshganda botda “Ma’lumotlarni yangilash” tugmasi orqali obunachilar sonini yangilang. Shundan keyin so‘rov yubora olasiz.`
@@ -137,14 +137,14 @@
         fix: 'Botda “Ma’lumotlarni yangilash” tugmasi orqali o‘rtacha ko‘rishlaringizni kiriting.'
       }),
       unmet_region: (d) => ({
-        why: `E’lon faqat ${d.need} auditoriyasi uchun. Sizning auditoriyangiz: ${d.have}.`,
-        fix: `Obunachilaringizning asosiy qismi ${d.need.includes(', ') ? 'shu hududlardan birida' : `${d.need} hududida`} bo‘lsa, botda “Ma’lumotlarni yangilash” orqali hududni o‘zgartiring. Aks holda ${d.have} yoki butun O‘zbekiston uchun e’lonlarni tanlang.`
+        why: `Vazifa faqat ${d.need} auditoriyasi uchun. Sizning auditoriyangiz: ${d.have}.`,
+        fix: `Obunachilaringizning asosiy qismi ${d.need.includes(', ') ? 'shu hududlardan birida' : `${d.need} hududida`} bo‘lsa, botda “Ma’lumotlarni yangilash” orqali hududni o‘zgartiring. Aks holda ${d.have} yoki butun O‘zbekiston uchun vazifalarni tanlang.`
       }),
       unmet_region_unknown: (d) => ({
-        why: `E’lon faqat ${d.need} auditoriyasi uchun, profilingizda esa hudud kiritilmagan.`,
-        fix: 'E’lonlar ro‘yxatining tepasida auditoriyangiz hududini tanlang.'
+        why: `Vazifa faqat ${d.need} auditoriyasi uchun, profilingizda esa hudud kiritilmagan.`,
+        fix: 'Vazifalar ro‘yxatining tepasida auditoriyangiz hududini tanlang.'
       }),
-      err_region_mismatch: (d) => `Bu e’lon faqat ${d.region} auditoriyasi uchun.`,
+      err_region_mismatch: (d) => `Bu vazifa faqat ${d.region} auditoriyasi uchun.`,
       days: (n) => `${n} kun`,
       slotsOf: (left, total) => `${left} / ${total}`,
       statusPending: 'Kutilmoqda',
@@ -158,28 +158,28 @@
       applied: 'So‘rov yuborilgan',
       unavailable: 'So‘rov qabul qilinmaydi',
       applySent: 'So‘rov yuborildi. Javob botga keladi.',
-      emptyMine: 'Siz hali so‘rov yubormagansiz. E’lonlar bo‘limidan yoqqanini tanlang.',
-      toBrowse: 'Reklama e’lonlarini ko‘rish',
+      emptyMine: 'Siz hali so‘rov yubormagansiz. Vazifalar bo‘limidan yoqqanini tanlang.',
+      toBrowse: 'Reklama vazifalarini ko‘rish',
       waiting: 'Biznes javobini kutyapmiz. Javob botga keladi.',
-      rejectedNote: 'Bu safar rad etildi. Boshqa e’lonlarni ko‘ring.',
+      rejectedNote: 'Bu safar rad etildi. Boshqa vazifalarni ko‘ring.',
       contactBusiness: 'Biznes bilan bog‘laning',
       contactBlogger: 'Bloger bilan bog‘laning',
-      newCampaign: 'Yangi reklama e’loni',
+      newCampaign: 'Yangi reklama vazifasi',
       newShort: 'Yangi',
-      emptyMyCampaigns: 'Hali reklama e’loni joylamagansiz. Birinchisini joylang: blogerlar uni ko‘rib, so‘rov yuboradi.',
+      emptyMyCampaigns: 'Hali reklama vazifasi joylamagansiz. Birinchisini joylang: blogerlar uni ko‘rib, so‘rov yuboradi.',
       active: 'Faol',
       closed: 'Yopiq',
       acceptedOf: (a, s) => `Qabul qilingan: ${a} / ${s}`,
       pendingN: (n) => `${n} ta yangi so‘rov`,
       closeCampaign: 'Yopish',
       viewRequests: 'So‘rovlar',
-      closeConfirm: 'E’lon yopilsa, blogerlar uni ko‘rmaydi va uni qayta ochib bo‘lmaydi. Yopilsinmi?',
+      closeConfirm: 'Vazifa yopilsa, blogerlar uni ko‘rmaydi va uni qayta ochib bo‘lmaydi. Yopilsinmi?',
       deleteBusiness: 'Biznesni o‘chirish',
-      deleteBusinessConfirm: 'Biznesingiz, barcha reklama e’lonlaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi. Keyin qaytadan ro‘yxatdan o‘tasiz. Davom etilsinmi?',
-      campaignClosed: 'E’lon yopildi',
-      reopenBlockedNote: 'Yopilgan e’lon qayta ochilmaydi. Yangi e’lon joylang.',
-      err_campaign_reopen_blocked: 'Yopilgan e’lonni qayta ochib bo‘lmaydi. Yangisini joylang.',
-      offerNote: '🤝 Bu savdo e’loni emas, blogerga taklif. Barterda yozgan mahsulot yoki xizmatingizni bloger bepul oladi, pullik e’londa unga pul to‘laysiz. Evaziga u sizni reklama qiladi.',
+      deleteBusinessConfirm: 'Biznesingiz, barcha reklama vazifalaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi. Keyin qaytadan ro‘yxatdan o‘tasiz. Davom etilsinmi?',
+      campaignClosed: 'Vazifa yopildi',
+      reopenBlockedNote: 'Yopilgan vazifa qayta ochilmaydi. Yangi vazifa joylang.',
+      err_campaign_reopen_blocked: 'Yopilgan vazifani qayta ochib bo‘lmaydi. Yangisini joylang.',
+      offerNote: '🤝 Bu mahsulot sotish uchun emas, blogerga taklif. Barterda yozgan mahsulot yoki xizmatingizni bloger bepul oladi, pullik vazifada unga pul to‘laysiz. Evaziga u sizni reklama qiladi.',
       fTitle: 'Blogerga nima berasiz?',
       fTitlePh: 'Masalan, Tabiiy yuz kremi',
       fCategory: 'Toifa',
@@ -216,13 +216,13 @@
       briefSample: 'Namuna',
       fImage: 'Rasm',
       imageAdd: 'Rasm qo‘shish',
-      imageHint: 'Rasmli e’lon ko‘proq e’tibor tortadi',
+      imageHint: 'Rasmli vazifa ko‘proq e’tibor tortadi',
       imageChange: 'Almashtirish',
       imageRemove: 'Olib tashlash',
-      imageAfterFail: 'E’lon joylandi, lekin rasm yuklanmadi. E’lon sahifasida qayta qo‘shib ko‘ring.',
+      imageAfterFail: 'Vazifa joylandi, lekin rasm yuklanmadi. Vazifa sahifasida qayta qo‘shib ko‘ring.',
       publishing: 'Joylanmoqda…',
-      publish: 'E’lonni joylash',
-      published: 'Reklama e’loni joylandi. Blogerlar uni hozir ko‘ra oladi.',
+      publish: 'Vazifani joylash',
+      published: 'Reklama vazifasi joylandi. Blogerlar uni hozir ko‘ra oladi.',
       e_title: '3–80 belgi yozing',
       e_category: 'Toifani tanlang',
       e_value: '1 000 so‘mdan 1 mlrd so‘mgacha',
@@ -254,10 +254,10 @@
       audienceRegion: 'Auditoriya hududi',
       adPending: 'Moderatsiyada',
       adRejected: 'Rad etilgan',
-      adLockedNote: 'Joylangan e’lonni o‘zgartirib bo‘lmaydi. Xato bo‘lsa, botga yozing: moderator tuzatib beradi. Yoki e’lonni yopib, yangisini joylang.',
-      adPendingNote: 'E’lon moderatsiyada. Jamoamiz tasdiqlagach blogerlar uni ko‘radi va botga xabar keladi.',
-      adRejectedNote: 'E’lon tasdiqlanmadi. Shartlar va rasmni tekshirib, yangi e’lon joylashingiz mumkin.',
-      publishedPending: 'E’lon moderatsiyaga yuborildi. Tasdiqlangach blogerlar ko‘radi.',
+      adLockedNote: 'Joylangan vazifani o‘zgartirib bo‘lmaydi. Xato bo‘lsa, botga yozing: moderator tuzatib beradi. Yoki vazifani yopib, yangisini joylang.',
+      adPendingNote: 'Vazifa moderatsiyada. Jamoamiz tasdiqlagach blogerlar uni ko‘radi va botga xabar keladi.',
+      adRejectedNote: 'Vazifa tasdiqlanmadi. Shartlar va rasmni tekshirib, yangi vazifa joylashingiz mumkin.',
+      publishedPending: 'Vazifa moderatsiyaga yuborildi. Tasdiqlangach blogerlar ko‘radi.',
       viewsReels: 'Reels (o‘rtacha)',
       viewsPosts: 'Postlar (o‘rtacha)',
       viewsStories: 'Istoriya (o‘rtacha)',
@@ -272,11 +272,11 @@
       historyDone: (n) => `Miqyosda ${n} ta ish bajargan`,
       contactHidden: 'Telegram va telefon raqami so‘rovni qabul qilgach ko‘rinadi.',
       close: 'Yopish',
-      err_campaign_rejected: 'Rad etilgan e’lonni qayta ochib bo‘lmaydi. Yangisini joylang.',
-      err_campaign_locked: 'Joylangan e’lonni o‘zgartirib bo‘lmaydi. Xato bo‘lsa, botga yozing.',
+      err_campaign_rejected: 'Rad etilgan vazifani qayta ochib bo‘lmaydi. Yangisini joylang.',
+      err_campaign_locked: 'Joylangan vazifani o‘zgartirib bo‘lmaydi. Xato bo‘lsa, botga yozing.',
       regionSaved: 'Hudud saqlandi',
-      campaignFilter: 'E’lon',
-      allCampaigns: 'Barcha e’lonlar',
+      campaignFilter: 'Vazifa',
+      allCampaigns: 'Barcha vazifalar',
       emptyRequestsFiltered: 'Bu filtr bo‘yicha so‘rov yo‘q.',
       emptyRequests: 'Hozircha so‘rov yo‘q. Blogerlar so‘rov yuborsa, shu yerda va botda ko‘rinadi.',
       emptyRequestsNew: 'Yangi so‘rov yo‘q. Ko‘rib chiqilganlari “Hammasi” bo‘limida.',
@@ -338,7 +338,7 @@
       complaintReason: 'Nima bo‘ldi?',
       cr_no_product: 'Mahsulot yoki pul berilmadi',
       cr_no_answer: 'Javob bermayapti',
-      cr_extra_demand: 'E’londa yo‘q narsa so‘radi',
+      cr_extra_demand: 'Vazifada yo‘q narsa so‘radi',
       cr_other: 'Boshqa',
       complaintNote: 'Izoh',
       complaintNotePh: 'Masalan: 3 kundan beri mahsulot jo‘natilmadi',
@@ -370,20 +370,20 @@
       err_forbidden: 'Bu amal siz uchun emas.',
       err_not_found: 'Topilmadi. Ehtimol, yopilgan.',
       err_invalid: 'Ma’lumotlarni tekshiring.',
-      err_campaign_closed: 'E’lon yopilgan.',
+      err_campaign_closed: 'Vazifa yopilgan.',
       err_campaign_full: 'O‘rinlar to‘lgan.',
-      err_already_applied: 'Bu e’longa allaqachon so‘rov yuborgansiz.',
+      err_already_applied: 'Bu vazifaga allaqachon so‘rov yuborgansiz.',
       err_already_decided: 'Bu so‘rov bo‘yicha qaror allaqachon qabul qilingan.',
-      err_followers_low: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} obunachi kerak.`,
-      err_views_low: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak.`,
-      err_views_unknown: (d) => `Bu e’lon uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak. Avval profilingizga ko‘rishlarni kiriting.`,
-      err_too_many_campaigns: (d) => `Bir vaqtda ${d.limit} tadan ortiq faol e’lon bo‘lmaydi. Eskisini yoping.`,
-      err_access_expired: (d) => `${d.plan === 'paid' ? 'Ta’rifingiz muddati tugagan.' : 'Bepul sinov muddati tugagan.'} E’lon joylash uchun pullik ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
-      err_trial_ads_used: (d) => `Bepul sinovdagi ${d.limit || 3} ta e’lon ishlatildi. Yana e’lon joylash uchun pullik ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
-      accessTrial: (a) => `🎁 Bepul sinov: ${a.daysLeft} kun qoldi · e’lonlar ${a.adsUsed}/${a.adsLimit}`,
+      err_followers_low: (d) => `Bu vazifa uchun kamida ${fmt(d.min)} obunachi kerak.`,
+      err_views_low: (d) => `Bu vazifa uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak.`,
+      err_views_unknown: (d) => `Bu vazifa uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak. Avval profilingizga ko‘rishlarni kiriting.`,
+      err_too_many_campaigns: (d) => `Bir vaqtda ${d.limit} tadan ortiq faol vazifa bo‘lmaydi. Eskisini yoping.`,
+      err_access_expired: (d) => `${d.plan === 'paid' ? 'Ta’rifingiz muddati tugagan.' : 'Bepul sinov muddati tugagan.'} Vazifa joylash uchun pullik ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
+      err_trial_ads_used: (d) => `Bepul sinovdagi ${d.limit || 3} ta vazifa ishlatildi. Yana vazifa joylash uchun pullik ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
+      accessTrial: (a) => `🎁 Bepul sinov: ${a.daysLeft} kun qoldi · vazifalar ${a.adsUsed}/${a.adsLimit}`,
       accessPaid: (a) => `✅ Ta’rif: ${dmy(a.from)} – ${dmy(a.until)} (${a.daysLeft} kun qoldi)`,
       accessExpired: (a) => `🔒 ${a.plan === 'paid' ? 'Ta’rif' : 'Bepul sinov'} muddati tugagan. Davom ettirish uchun: @Miqyos_menejer`,
-      accessTrialFull: '🔒 Bepul sinovdagi e’lonlar ishlatildi. Davom ettirish uchun pullik ta’rif: @Miqyos_menejer',
+      accessTrialFull: '🔒 Bepul sinovdagi vazifalar ishlatildi. Davom ettirish uchun pullik ta’rif: @Miqyos_menejer',
       priceList: 'Ta’riflar: 1 oy — 199 000 so‘m · 3 oy — 499 000 so‘m · 6 oy — 899 000 so‘m',
       pricePromo: '🎁 Birinchi 30 ta biznesga aksiya: oyiga 99 000 so‘m (3 oygacha), 15-dekabrgacha to‘laganlar uchun.',
       err_image_invalid: 'Bu fayl rasm emas yoki buzilgan. JPG yoki PNG rasm tanlang.',
@@ -398,13 +398,13 @@
       roleBlogger: 'Блогер',
       nav: 'Разделы',
       back: 'Назад',
-      tabBrowse: 'Объявления',
+      tabBrowse: 'Задания',
       tabMine: 'Мои отклики',
-      tabMyCampaigns: 'Мои объявления',
+      tabMyCampaigns: 'Мои задания',
       tabRequests: 'Отклики',
-      browseTitle: 'Рекламные объявления',
+      browseTitle: 'Рекламные задания',
       mineTitle: 'Мои отклики',
-      myCampaignsTitle: 'Мои объявления',
+      myCampaignsTitle: 'Мои задания',
       requestsTitle: 'Отклики',
       search: 'Поиск',
       searchPh: 'Товар, магазин или город',
@@ -412,15 +412,15 @@
       allCats: 'Все',
       platform: 'Платформа',
       allPlatforms: 'Все платформы',
-      emptyBrowse: 'Пока нет активных объявлений. Новые появятся здесь.',
-      emptyFiltered: 'По этим фильтрам объявлений нет.',
+      emptyBrowse: 'Пока нет активных заданий. Новые появятся здесь.',
+      emptyFiltered: 'По этим фильтрам заданий нет.',
       slotsLeft: (n) => `Осталось мест: ${n}`,
       full: 'Мест нет',
       value: 'Стоимость продукта',
       valueMoney: 'Оплата (каждому блогеру)',
       dealBarter: '🤝 Бартер',
       dealMoney: '💵 Деньги',
-      fDeal: 'Тип объявления',
+      fDeal: 'Тип задания',
       fDealBarter: 'Вы даёте блогеру товар или услугу',
       fDealMoney: 'Вы платите блогеру деньгами',
       fContent: 'Где выйдет видео?',
@@ -458,7 +458,7 @@
       ugcAdsYes: 'Можно и в платной рекламе',
       ugcAdsNo: 'Только на своей странице',
       ugcBoxTitle: '🎬 UGC-видео: условия',
-      ugcBoxText: 'Вы снимаете видео и передаёте его бизнесу, у себя не публикуете. Бизнес использует его на своей странице в указанный срок. По окончании срока бизнес снимает видео с рекламы. Число бесплатных правок и требования к видео указаны в объявлении, видео должно им соответствовать. Отправляя отклик, вы соглашаетесь с этими условиями.',
+      ugcBoxText: 'Вы снимаете видео и передаёте его бизнесу, у себя не публикуете. Бизнес использует его на своей странице в указанный срок. По окончании срока бизнес снимает видео с рекламы. Число бесплатных правок и требования к видео указаны в задании, видео должно им соответствовать. Отправляя отклик, вы соглашаетесь с этими условиями.',
       ugcResultTitle: 'Передача видео',
       ugcResultHint: 'Когда видео готово, нажмите кнопку ниже и пришлите видео в чат бота. Бизнес проверит и подтвердит «Выполнено» или попросит правки. Это видео не появится в кейсах на сайте.',
       videoUrl: 'Ссылка на видео',
@@ -476,9 +476,9 @@
       editResultUgc: 'Заменить видео',
       resultDisputedUgc: 'Бизнес попросил правки. Свяжитесь с бизнесом и после исправления отправьте видео снова.',
       err_bot_chat: 'Бот не смог вам написать. Откройте бот, отправьте /start и попробуйте снова.',
-      err_not_ugc: 'Это не UGC-объявление.',
+      err_not_ugc: 'Это не UGC-задание.',
       e_usageMonths: 'Выберите срок',
-      err_ugc_ack: 'Обновите приложение: это UGC-объявление. Закройте и откройте приложение заново.',
+      err_ugc_ack: 'Обновите приложение: это UGC-задание. Закройте и откройте приложение заново.',
       moneyNote: 'Оплата проходит напрямую между бизнесом и блогером. Miqyos деньги не удерживает и комиссию не берёт.',
       fTitleMoney: 'Что рекламируем',
       fTitleMoneyPh: 'Например, новое кафе',
@@ -501,7 +501,7 @@
         why: 'Сейчас вы приняты только для UGC-видео. Платная и бартерная реклама открывается от 500 подписчиков в Instagram.',
         fix: 'Когда наберёте 500 подписчиков, обновите данные в боте через «Обновить данные».'
       }),
-      err_ugc_only: 'Сейчас вы можете откликаться только на объявления UGC-видео.',
+      err_ugc_only: 'Сейчас вы можете откликаться только на задания UGC-видео.',
       unmet_followers: (d) => ({
         why: `Нужно от ${fmt(d.min)} подписчиков. В вашем профиле: ${d.have}.`,
         fix: `Когда подписчиков станет больше ${fmt(d.min)}, обновите их число в боте кнопкой «Обновить данные». После этого сможете откликнуться.`
@@ -515,14 +515,14 @@
         fix: 'Укажите средние просмотры в боте кнопкой «Обновить данные».'
       }),
       unmet_region: (d) => ({
-        why: `Объявление только для аудитории: ${d.need}. Ваша аудитория: ${d.have}.`,
-        fix: `Если большая часть ваших подписчиков — ${d.need.includes(', ') ? 'в одном из этих регионов' : d.need}, измените регион в боте кнопкой «Обновить данные». Иначе выбирайте объявления для региона ${d.have} или всего Узбекистана.`
+        why: `Задание только для аудитории: ${d.need}. Ваша аудитория: ${d.have}.`,
+        fix: `Если большая часть ваших подписчиков — ${d.need.includes(', ') ? 'в одном из этих регионов' : d.need}, измените регион в боте кнопкой «Обновить данные». Иначе выбирайте задания для региона ${d.have} или всего Узбекистана.`
       }),
       unmet_region_unknown: (d) => ({
-        why: `Объявление только для аудитории: ${d.need}, а в вашем профиле регион не указан.`,
-        fix: 'Выберите регион аудитории вверху списка объявлений.'
+        why: `Задание только для аудитории: ${d.need}, а в вашем профиле регион не указан.`,
+        fix: 'Выберите регион аудитории вверху списка заданий.'
       }),
-      err_region_mismatch: (d) => `Это объявление только для аудитории: ${d.region}.`,
+      err_region_mismatch: (d) => `Это задание только для аудитории: ${d.region}.`,
       days: (n) => {
         const m10 = n % 10;
         const m100 = n % 100;
@@ -541,28 +541,28 @@
       applied: 'Отклик отправлен',
       unavailable: 'Отклики не принимаются',
       applySent: 'Отклик отправлен. Ответ придёт в бот.',
-      emptyMine: 'Вы ещё не отправляли отклики. Выберите объявление в разделе «Объявления».',
-      toBrowse: 'Смотреть объявления',
+      emptyMine: 'Вы ещё не отправляли отклики. Выберите задание в разделе «Задания».',
+      toBrowse: 'Смотреть задания',
       waiting: 'Ждём ответа бизнеса. Ответ придёт в бот.',
-      rejectedNote: 'В этот раз отклонено. Посмотрите другие объявления.',
+      rejectedNote: 'В этот раз отклонено. Посмотрите другие задания.',
       contactBusiness: 'Свяжитесь с бизнесом',
       contactBlogger: 'Свяжитесь с блогером',
-      newCampaign: 'Новое объявление',
+      newCampaign: 'Новое задание',
       newShort: 'Создать',
-      emptyMyCampaigns: 'У вас ещё нет объявлений. Разместите первое: блогеры увидят его и откликнутся.',
+      emptyMyCampaigns: 'У вас ещё нет заданий. Разместите первое: блогеры увидят его и откликнутся.',
       active: 'Активно',
       closed: 'Закрыто',
       acceptedOf: (a, s) => `Принято: ${a} / ${s}`,
       pendingN: (n) => `Новых откликов: ${n}`,
       closeCampaign: 'Закрыть',
       viewRequests: 'Отклики',
-      closeConfirm: 'Закрытое объявление блогеры не увидят, и открыть его снова будет нельзя. Закрыть?',
+      closeConfirm: 'Закрытое задание блогеры не увидят, и открыть его снова будет нельзя. Закрыть?',
       deleteBusiness: 'Удалить бизнес',
-      deleteBusinessConfirm: 'Бизнес, все ваши объявления и отклики на них будут удалены безвозвратно. Затем вы зарегистрируетесь заново. Продолжить?',
-      campaignClosed: 'Объявление закрыто',
-      reopenBlockedNote: 'Закрытое объявление снова не открывается. Разместите новое.',
-      err_campaign_reopen_blocked: 'Закрытое объявление нельзя открыть снова. Разместите новое.',
-      offerNote: '🤝 Это не объявление о продаже, а предложение блогеру. В бартере блогер получает указанный товар или услугу бесплатно, в платном объявлении вы платите ему деньгами. Взамен он рекламирует вас.',
+      deleteBusinessConfirm: 'Бизнес, все ваши задания и отклики на них будут удалены безвозвратно. Затем вы зарегистрируетесь заново. Продолжить?',
+      campaignClosed: 'Задание закрыто',
+      reopenBlockedNote: 'Закрытое задание снова не открывается. Разместите новое.',
+      err_campaign_reopen_blocked: 'Закрытое задание нельзя открыть снова. Разместите новое.',
+      offerNote: '🤝 Это не продажа товара, а предложение блогеру. В бартере блогер получает указанный товар или услугу бесплатно, в платном задании вы платите ему деньгами. Взамен он рекламирует вас.',
       fTitle: 'Что вы даёте блогеру?',
       fTitlePh: 'Например, натуральный крем для лица',
       fCategory: 'Категория',
@@ -587,8 +587,8 @@
       e_region: 'Выберите хотя бы один регион',
       fDesc: 'Дополнительные условия',
       fDescPh: 'О товаре, условиях и доставке',
-      fBrief: 'Задание для блогера',
-      fBriefHint: 'С чётким заданием блогер сделает именно ту рекламу, которую вы хотите',
+      fBrief: 'Что сделать блогеру',
+      fBriefHint: 'С чёткой инструкцией блогер сделает именно ту рекламу, которую вы хотите',
       fShow: 'Что показать в видео?',
       fShowPh: 'Например, распаковку и нанесение крема',
       fSay: 'Что сказать?',
@@ -599,13 +599,13 @@
       briefSample: 'Пример',
       fImage: 'Фото',
       imageAdd: 'Добавить фото',
-      imageHint: 'Объявления с фото привлекают больше внимания',
+      imageHint: 'Задания с фото привлекают больше внимания',
       imageChange: 'Заменить',
       imageRemove: 'Удалить',
-      imageAfterFail: 'Объявление размещено, но фото не загрузилось. Добавьте его снова на странице объявления.',
+      imageAfterFail: 'Задание размещено, но фото не загрузилось. Добавьте его снова на странице задания.',
       publishing: 'Размещаем…',
-      publish: 'Разместить объявление',
-      published: 'Объявление размещено. Блогеры уже видят его.',
+      publish: 'Разместить задание',
+      published: 'Задание размещено. Блогеры уже видят его.',
       e_title: 'От 3 до 80 символов',
       e_category: 'Выберите категорию',
       e_value: 'От 1 000 сум до 1 млрд сум',
@@ -637,10 +637,10 @@
       audienceRegion: 'Регион аудитории',
       adPending: 'На модерации',
       adRejected: 'Отклонено',
-      adLockedNote: 'Опубликованное объявление нельзя изменить. Если есть ошибка, напишите в бот: модератор исправит. Или закройте объявление и разместите новое.',
-      adPendingNote: 'Объявление на модерации. После одобрения блогеры увидят его, а бот пришлёт сообщение.',
-      adRejectedNote: 'Объявление не одобрено. Проверьте условия и фото и разместите новое.',
-      publishedPending: 'Объявление отправлено на модерацию. После одобрения его увидят блогеры.',
+      adLockedNote: 'Опубликованное задание нельзя изменить. Если есть ошибка, напишите в бот: модератор исправит. Или закройте задание и разместите новое.',
+      adPendingNote: 'Задание на модерации. После одобрения блогеры увидят его, а бот пришлёт сообщение.',
+      adRejectedNote: 'Задание не одобрено. Проверьте условия и фото и разместите новое.',
+      publishedPending: 'Задание отправлено на модерацию. После одобрения его увидят блогеры.',
       viewsReels: 'Reels (в среднем)',
       viewsPosts: 'Посты (в среднем)',
       viewsStories: 'Сторис (в среднем)',
@@ -655,11 +655,11 @@
       historyDone: (n) => `Выполнено работ в Miqyos: ${n}`,
       contactHidden: 'Telegram и телефон будут видны после того, как вы примете отклик.',
       close: 'Закрыть',
-      err_campaign_rejected: 'Отклонённое объявление нельзя открыть снова. Разместите новое.',
-      err_campaign_locked: 'Опубликованное объявление нельзя изменить. Если есть ошибка, напишите в бот.',
+      err_campaign_rejected: 'Отклонённое задание нельзя открыть снова. Разместите новое.',
+      err_campaign_locked: 'Опубликованное задание нельзя изменить. Если есть ошибка, напишите в бот.',
       regionSaved: 'Регион сохранён',
-      campaignFilter: 'Объявление',
-      allCampaigns: 'Все объявления',
+      campaignFilter: 'Задание',
+      allCampaigns: 'Все задания',
       emptyRequestsFiltered: 'По этому фильтру откликов нет.',
       emptyRequests: 'Пока откликов нет. Когда блогеры откликнутся, они появятся здесь и в боте.',
       emptyRequestsNew: 'Новых откликов нет. Просмотренные — во вкладке «Все».',
@@ -721,7 +721,7 @@
       complaintReason: 'Что случилось?',
       cr_no_product: 'Не передали товар или оплату',
       cr_no_answer: 'Не отвечает',
-      cr_extra_demand: 'Просит то, чего нет в объявлении',
+      cr_extra_demand: 'Просит то, чего нет в задании',
       cr_other: 'Другое',
       complaintNote: 'Комментарий',
       complaintNotePh: 'Например: товар не отправляют уже 3 дня',
@@ -751,22 +751,22 @@
       err_unauthorized: 'Сессия устарела. Закройте и снова откройте приложение.',
       err_not_registered: 'Сначала пройдите регистрацию в боте.',
       err_forbidden: 'Это действие вам недоступно.',
-      err_not_found: 'Не найдено. Возможно, объявление закрыто.',
+      err_not_found: 'Не найдено. Возможно, задание закрыто.',
       err_invalid: 'Проверьте данные.',
-      err_campaign_closed: 'Объявление закрыто.',
+      err_campaign_closed: 'Задание закрыто.',
       err_campaign_full: 'Мест не осталось.',
-      err_already_applied: 'Вы уже откликнулись на это объявление.',
+      err_already_applied: 'Вы уже откликнулись на это задание.',
       err_already_decided: 'По этому отклику решение уже принято.',
-      err_followers_low: (d) => `Для этого объявления нужно от ${fmt(d.min)} подписчиков.`,
-      err_views_low: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем.`,
-      err_views_unknown: (d) => `Для этого объявления нужно от ${fmt(d.min)} просмотров в среднем. Сначала укажите просмотры в профиле.`,
-      err_too_many_campaigns: (d) => `Одновременно можно держать не больше ${d.limit} активных объявлений. Закройте старое.`,
-      err_access_expired: (d) => `${d.plan === 'paid' ? 'Срок вашего тарифа закончился.' : 'Пробный период закончился.'} Чтобы размещать объявления, подключите платный тариф: ${d.contact || '@Miqyos_menejer'}`,
-      err_trial_ads_used: (d) => `${d.limit || 3} объявления пробного периода использованы. Чтобы размещать ещё, подключите платный тариф: ${d.contact || '@Miqyos_menejer'}`,
-      accessTrial: (a) => `🎁 Пробный период: осталось ${a.daysLeft} дн. · объявления ${a.adsUsed}/${a.adsLimit}`,
+      err_followers_low: (d) => `Для этого задания нужно от ${fmt(d.min)} подписчиков.`,
+      err_views_low: (d) => `Для этого задания нужно от ${fmt(d.min)} просмотров в среднем.`,
+      err_views_unknown: (d) => `Для этого задания нужно от ${fmt(d.min)} просмотров в среднем. Сначала укажите просмотры в профиле.`,
+      err_too_many_campaigns: (d) => `Одновременно можно держать не больше ${d.limit} активных заданий. Закройте старое.`,
+      err_access_expired: (d) => `${d.plan === 'paid' ? 'Срок вашего тарифа закончился.' : 'Пробный период закончился.'} Чтобы размещать задания, подключите платный тариф: ${d.contact || '@Miqyos_menejer'}`,
+      err_trial_ads_used: (d) => `${d.limit || 3} задания пробного периода использованы. Чтобы размещать ещё, подключите платный тариф: ${d.contact || '@Miqyos_menejer'}`,
+      accessTrial: (a) => `🎁 Пробный период: осталось ${a.daysLeft} дн. · задания ${a.adsUsed}/${a.adsLimit}`,
       accessPaid: (a) => `✅ Тариф: ${dmy(a.from)} – ${dmy(a.until)} (осталось ${a.daysLeft} дн.)`,
       accessExpired: (a) => `🔒 Срок ${a.plan === 'paid' ? 'тарифа' : 'пробного периода'} закончился. Чтобы продолжить: @Miqyos_menejer`,
-      accessTrialFull: '🔒 Объявления пробного периода использованы. Чтобы продолжить, подключите платный тариф: @Miqyos_menejer',
+      accessTrialFull: '🔒 Задания пробного периода использованы. Чтобы продолжить, подключите платный тариф: @Miqyos_menejer',
       priceList: 'Тарифы: 1 месяц — 199 000 сум · 3 месяца — 499 000 сум · 6 месяцев — 899 000 сум',
       pricePromo: '🎁 Акция для первых 30 бизнесов: 99 000 сум в месяц (до 3 месяцев), при оплате до 15 декабря.',
       err_image_invalid: 'Файл не похож на изображение. Выберите фото JPG или PNG.',
@@ -791,7 +791,7 @@
     detail: null,
     form: null,
     errors: {},
-    // Biznes: so'rovlar filtri (status: pending | accepted | all, campaign: e'lon id yoki 0)
+    // Biznes: so'rovlar filtri (status: pending | accepted | all, campaign: vazifa id yoki 0)
     req: { status: 'pending', campaign: 0, region: '', sort: 'new' },
     scroll: {},
     // Xavfsiz hamkorlik: bloger havolani o'zgartiryapti (so'rov id → true), biznes tanlagan baho (so'rov id → 1..5)
@@ -815,7 +815,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
   const money = (n) => `${fmt(n)} ${t('currency')}`;
   const catName = (id) => state.meta?.categories.find((c) => c.id === id)?.[state.lang] ?? id ?? '';
-  // E'londa bir nechta hudud bo'lishi mumkin ("andijan,namangan"). max — ko'pi bilan nechta nom ko'rsatiladi (kartochkada)
+  // Vazifada bir nechta hudud bo'lishi mumkin ("andijan,namangan"). max — ko'pi bilan nechta nom ko'rsatiladi (kartochkada)
   const splitRegions = (v) => String(v || '').split(',').filter(Boolean);
   const regionName = (v, max = Infinity) => {
     if (v === 'all') return t('regionAll');
@@ -834,7 +834,7 @@
   const nicheName = (id) => state.meta?.niches?.find((n) => n.id === id)?.[state.lang] ?? catName(id);
   const initial = (name) => (String(name || '?').trim()[0] || '?').toUpperCase();
 
-  // E'lon holati egasi uchun: moderatsiyada / rad etilgan / faol / yopiq
+  // Vazifa holati egasi uchun: moderatsiyada / rad etilgan / faol / yopiq
   function adStatusPill(c) {
     if (c.moderation === 'pending') return `<span class="pill pill-pending">${esc(t('adPending'))}</span>`;
     if (c.moderation === 'rejected') return `<span class="pill pill-rejected">${esc(t('adRejected'))}</span>`;
@@ -964,7 +964,7 @@
     }
   }
 
-  // Saqlangan filtrlar. Standart holatda hamma e'lonlar ko'rinadi (hudud filtri yo'q): mos kelmaganlari
+  // Saqlangan filtrlar. Standart holatda hamma vazifalar ko'rinadi (hudud filtri yo'q): mos kelmaganlari
   // "Talabga mos emas" belgisi bilan chiqadi. v: 2 dan oldin saqlangan hudud e'tiborga olinmaydi
   // (ilgari standart hudud blogerning o'z hududi edi).
   function restoreFilters() {
@@ -1026,7 +1026,7 @@
     }
   }
 
-  // target: 'form' (yangi e'lon) yoki 'detail' (mavjud e'lon)
+  // target: 'form' (yangi vazifa) yoki 'detail' (mavjud vazifa)
   const fileInput = (target) =>
     `<input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp,image/*" data-image="${target}">`;
 
@@ -1034,7 +1034,7 @@
     return `<label class="img-pick">${fileInput(target)}${icon('image')}<span>${esc(t('imageAdd'))}</span><small>${esc(t('imageHint'))}</small></label>`;
   }
 
-  // Faqat yangi e'lon formasida: joylangan e'lonni biznes o'zgartira olmaydi (rasmni ham)
+  // Faqat yangi vazifa formasida: joylangan vazifani biznes o'zgartira olmaydi (rasmni ham)
   function imageEditorHTML(target, src, alt) {
     return `<figure class="img-figure">
       <img class="detail-img" src="${esc(src)}" alt="${esc(alt)}">
@@ -1113,9 +1113,9 @@
     return `<nav class="tabbar" aria-label="${esc(t('nav'))}"><div class="tabbar-inner">${buttons}</div></nav>`;
   }
 
-  // Bloger: reklama e'lonlari ro'yxati
+  // Bloger: reklama vazifalari ro'yxati
   function browseHTML() {
-    // Filtr: katta sohalar (har birida e'lonning aniq turi bo'yicha hamma e'lonlar chiqadi)
+    // Filtr: katta sohalar (har birida vazifaning aniq turi bo'yicha hamma vazifalar chiqadi)
     const cats = [{ id: '', label: t('allCats') }, ...state.meta.sectors.map((s) => ({ id: s.id, label: s[state.lang] }))];
     const count = activeFilterCount();
     return `
@@ -1191,7 +1191,7 @@
   const cardImage = (c) =>
     c.image ? `<img class="card-img" src="${esc(c.image.thumb)}" alt="" loading="lazy" decoding="async">` : '';
 
-  // E'lon turi belgisi: barter yoki pul
+  // Vazifa turi belgisi: barter yoki pul
   const dealTag = (c) => `<span class="deal deal-${c.dealType === 'money' ? 'money' : 'barter'}">${esc(t(c.dealType === 'money' ? 'dealMoney' : 'dealBarter'))}</span>`;
   // UGC video talablari: bitta qator ("30 soniya · vertikal · yuz ko'rinadi · 1 ta tuzatish")
   const specSummary = (s) =>
@@ -1203,7 +1203,7 @@
       s.subtitles ? t('specSubsLine') : '',
       t('specRevLine', s.revisions)
     ].filter(Boolean).join(' · ');
-  // E'lon shaklida bir tanlov qatori (chip'lar)
+  // Vazifa shaklida bir tanlov qatori (chip'lar)
   const specChips = (key, values, label, spec) => {
     const names = { seconds: 'specSeconds', orientation: 'specOrient', face: 'specFace', lang: 'specLang', revisions: 'specRev' };
     return `<div class="spec-row"><span class="muted small">${esc(t(names[key]))}</span><div class="toggles" role="group">${values
@@ -1401,8 +1401,8 @@
     }).join('');
   }
 
-  // Biznes: o'z reklama e'lonlari
-  // Biznesning ta'rifi: bepul sinov (kun va e'lonlar), pullik ta'rif muddati yoki "tugagan"
+  // Biznes: o'z reklama vazifalari
+  // Biznesning ta'rifi: bepul sinov (kun va vazifalar), pullik ta'rif muddati yoki "tugagan"
   function accessHTML() {
     const a = state.user?.access;
     if (!a) return '';
@@ -1469,7 +1469,7 @@
       ${segBtn('all', esc(t('filterAll')))}
     </div>`;
 
-    // Filtrlar faqat kerak bo'lganda: bir nechta e'lon yoki turli hududdagi blogerlar bo'lsa
+    // Filtrlar faqat kerak bo'lganda: bir nechta vazifa yoki turli hududdagi blogerlar bo'lsa
     const campaigns = [...new Map(list.map((x) => [x.campaign.id, x.campaign.title])).entries()];
     const regions = [...new Set(list.map((x) => x.blogger.region).filter(Boolean))];
     const campaignSelect = campaigns.length > 1 || r.campaign
@@ -1550,7 +1550,7 @@
     </article>`;
   }
 
-  // Reklama e'loni sahifasi
+  // Reklama vazifasi sahifasi
   function detailHTML() {
     const c = state.detail;
     if (!c) return skeleton(1);
@@ -1599,7 +1599,7 @@
 
     const ugcBox = c.contentMode === 'ugc' ? `<section class="card"><h2 class="card-title">${esc(t('ugcBoxTitle'))}</h2><p class="pre">${esc(t('ugcBoxText'))}</p></section>` : '';
     const image = c.image ? `<img class="detail-img" src="${esc(c.image.url)}" alt="${esc(c.title)}">` : '';
-    // Biznes joylangan e'lonni o'zgartira olmaydi: faqat yopish mumkin
+    // Biznes joylangan vazifani o'zgartira olmaydi: faqat yopish mumkin
     if (c.own && c.status !== 'active' && c.moderation !== 'rejected') ownStats += `<div class="notice notice-warn">${esc(t('reopenBlockedNote'))}</div>`;
     if (c.own && c.moderation !== 'rejected') ownStats += `<p class="muted small locked-note">${esc(t('adLockedNote'))}</p>`;
 
@@ -1620,7 +1620,7 @@
     const c = state.detail;
     if (!c) return '';
     if (c.own) {
-      // Yopilgan e'lon qayta ochilmaydi, faqat yopish tugmasi bor
+      // Yopilgan vazifa qayta ochilmaydi, faqat yopish tugmasi bor
       const toggle =
         c.status === 'active'
           ? `<button type="button" class="btn btn-quiet" data-act="campaign-status" data-status="closed">${esc(t('closeCampaign'))}</button>`
@@ -1634,7 +1634,7 @@
     return `<button type="button" class="btn btn-primary" data-act="apply">${esc(t('apply'))}</button>`;
   }
 
-  // Yangi reklama e'loni formasi
+  // Yangi reklama vazifasi formasi
   function newHTML() {
     const f = state.form;
     const e = state.errors;
@@ -1896,7 +1896,7 @@
     state.view = { name: 'new' };
     state.form = state.form || {
       dealType: 'barter', contentMode: 'post', usageMonths: '3', adsAllowed: false, spec: { seconds: 30, orientation: 'vertical', face: 'any', lang: 'any', subtitles: false, revisions: 1 }, title: '', category: '', value: '', platforms: ['Instagram'], format: '', minFollowers: '', minViews: '', days: '7', slots: '3', city: '', description: '',
-      // Hududlar: oxirgi e'londagidek (ko'pincha biznes bir joyda ishlaydi)
+      // Hududlar: oxirgi vazifadagidek (ko'pincha biznes bir joyda ishlaydi)
       regions: splitRegions(state.data.myCampaigns?.[0]?.region)
     };
     state.errors = {};
@@ -1923,7 +1923,7 @@
     });
   }
 
-  // Topshiriq savollari alohida maydon emas: e'lon tavsifiga sarlavhali qatorlar bo'lib qo'shiladi
+  // Topshiriq savollari alohida maydon emas: vazifa tavsifiga sarlavhali qatorlar bo'lib qo'shiladi
   function fullDescription(f) {
     let sample = f.briefSample || '';
     if (sample && !/^https?:\/\//i.test(sample) && /^[\w-]+(\.[\w-]+)+\//.test(sample)) sample = `https://${sample}`;
@@ -2011,9 +2011,9 @@
           description: fullDescription(f)
         }
       });
-      // Bepul sinovdagi e'lonlar hisobi
+      // Bepul sinovdagi vazifalar hisobi
       if (state.user?.access?.plan === 'trial') state.user.access.adsUsed += 1;
-      // Rasm alohida yuklanadi. U yuklanmasa ham e'lon joylangan bo'ladi.
+      // Rasm alohida yuklanadi. U yuklanmasa ham vazifa joylangan bo'ladi.
       let imageFailed = false;
       if (f.image) {
         try {
@@ -2050,7 +2050,7 @@
     }
   }
 
-  // Rasm tanlandi: yangi e'lon formasida saqlab turiladi, mavjud e'longa darhol yuklanadi
+  // Rasm tanlandi: yangi vazifa formasida saqlab turiladi, mavjud vazifaga darhol yuklanadi
   async function onImagePicked(input) {
     const file = input.files?.[0];
     const target = input.dataset.image;
@@ -2460,7 +2460,7 @@
         render();
         break;
       case 'campaign-requests': {
-        // E'lon sahifasidan: faqat shu e'londagi so'rovlar
+        // Vazifa sahifasidan: faqat shu vazifadagi so'rovlar
         const c = state.detail;
         state.req = { status: c?.pending ? 'pending' : 'all', campaign: c?.id || 0, region: '', sort: 'new' };
         switchTab('requests');
@@ -2613,7 +2613,7 @@
       render();
       await loadTab();
       if (state.role === 'business' && state.tab !== 'requests') loadRequestsBadge();
-      // Botdagi "yangi e'lon" xabaridan kelgan bloger: ?c=ID — e'lon darhol ochiladi
+      // Botdagi "yangi vazifa" xabaridan kelgan bloger: ?c=ID — vazifa darhol ochiladi
       const campaignId = Number(params.get('c'));
       if (state.role === 'blogger' && Number.isSafeInteger(campaignId) && campaignId > 0) openDetail(campaignId);
     } catch (e) {

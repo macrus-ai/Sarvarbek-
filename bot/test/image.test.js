@@ -49,7 +49,7 @@ test('o‘lchamlarni tanlash: katta va kartalar uchun kichigi', () => {
   assert.equal(pickSizes(undefined), null);
 });
 
-test('biznes e’longa rasm qo‘yadi, bloger uni ko‘radi', async () => {
+test('biznes vazifaga rasm qo‘yadi, bloger uni ko‘radi', async () => {
   const { business, blogger, id } = await setup();
   tg.clear();
 
@@ -64,15 +64,15 @@ test('biznes e’longa rasm qo‘yadi, bloger uni ko‘radi', async () => {
   assert.equal(upload.body.photo.type, 'image/jpeg');
   assert.equal(upload.body.photo.size, JPEG.length);
   assert.equal(upload.body.disable_notification, 'true');
-  assert.match(upload.body.caption, /«Tabiiy yuz kremi» reklama e’loniga rasm qo‘shildi/);
+  assert.match(upload.body.caption, /«Tabiiy yuz kremi» reklama vazifasiga rasm qo‘shildi/);
 
   // Admin rasmni file_id bilan va "yopish" tugmasi bilan oldi
   const [note] = photosTo(ADMIN);
   assert.equal(note.body.photo, 'photo1-l');
-  assert.match(note.body.caption, /Reklama e’loniga rasm qo‘shildi/);
+  assert.match(note.body.caption, /Reklama vazifasiga rasm qo‘shildi/);
   assert.equal(note.body.reply_markup.inline_keyboard[0][0].callback_data, `adm:close:${id}`);
 
-  // Bloger ro'yxatda ham, e'lon sahifasida ham rasmni ko'radi
+  // Bloger ro'yxatda ham, vazifa sahifasida ham rasmni ko'radi
   const list = await api(env, blogger, '/api/campaigns');
   assert.deepEqual(list.data.campaigns[0].image, image);
   const detail = await api(env, blogger, `/api/campaigns/${id}`);
@@ -116,7 +116,7 @@ test('rasm manzili kalitsiz yoki noto‘g‘ri kalit bilan ochilmaydi', async ()
   assert.equal(broken.status, 502);
 });
 
-test('biznes joylangan e’lon rasmini almashtira olmaydi va olib tashlay olmaydi', async () => {
+test('biznes joylangan vazifa rasmini almashtira olmaydi va olib tashlay olmaydi', async () => {
   const { business, blogger, id } = await setup();
   const first = (await putImage(env, business, id, JPEG)).data.campaign.image;
 
@@ -132,7 +132,7 @@ test('biznes joylangan e’lon rasmini almashtira olmaydi va olib tashlay olmayd
   assert.equal((await getImage(env, first.url)).status, 200);
 });
 
-test('rasmsiz e’longa vaqt o‘tgach rasm qo‘yib bo‘lmaydi', async () => {
+test('rasmsiz vazifaga vaqt o‘tgach rasm qo‘yib bo‘lmaydi', async () => {
   const { business, id } = await setup();
   await env.DB.prepare('UPDATE campaigns SET created_at = created_at - 3600 WHERE id = ?1').bind(id).run();
   const late = await putImage(env, business, id, JPEG);
@@ -172,7 +172,7 @@ test('rasm yuklash: tekshiruvlar va huquqlar', async () => {
   assert.equal((await api(env, business, `/api/campaigns/${id}`)).data.campaign.image, null);
 });
 
-test('admin rasmli xabardan e’lonni yopadi', async () => {
+test('admin rasmli xabardan vazifani yopadi', async () => {
   const { business, id } = await setup();
   await putImage(env, business, id, JPEG);
   tg.clear();
@@ -188,7 +188,7 @@ test('admin rasmli xabardan e’lonni yopadi', async () => {
         date: 0,
         chat: { id: ADMIN, type: 'private' },
         photo: [{ file_id: 'photo1-l', width: 1280, height: 960 }],
-        caption: 'Reklama e’loniga rasm qo‘shildi\n«Tabiiy yuz kremi»'
+        caption: 'Reklama vazifasiga rasm qo‘shildi\n«Tabiiy yuz kremi»'
       }
     }
   });
@@ -208,5 +208,5 @@ test('ruscha: biznesga va adminga ruscha matn', async () => {
   const { data } = await createCampaign(env, business);
   tg.clear();
   await putImage(env, business, data.campaign.id, JPEG);
-  assert.match(photosTo(510)[0].body.caption, /Фото добавлено к рекламному объявлению/);
+  assert.match(photosTo(510)[0].body.caption, /Фото добавлено к рекламному заданию/);
 });

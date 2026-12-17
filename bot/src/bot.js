@@ -390,12 +390,12 @@ async function sendHome(ctx, user) {
   return ctx.tg.send(id, T.home(user.name || user.first_name || ''), { reply_markup: homeKeyboard(T, ctx, user.role, user) });
 }
 
-// Yangi e'lonlar haqidagi xabarlar: tugma qarama-qarshi amalni ko'rsatadi
+// Yangi vazifalar haqidagi xabarlar: tugma qarama-qarshi amalni ko'rsatadi
 const notifyKeyboard = (T, on) => ({
   inline_keyboard: [[on ? { text: T.notifyOffButton, callback_data: 'ntf:off' } : { text: T.notifyOnButton, callback_data: 'ntf:on' }]]
 });
 
-// /xabarlar: yangi e'lonlar haqidagi xabarlarni yoqish yoki o'chirish (faqat blogerlar)
+// /xabarlar: yangi vazifalar haqidagi xabarlarni yoqish yoki o'chirish (faqat blogerlar)
 function notifySettings(ctx, user) {
   const T = tr(user.lang);
   if (!isRegistered(user)) return ctx.tg.send(user.tg_id, T.notRegistered);
@@ -404,7 +404,7 @@ function notifySettings(ctx, user) {
   return ctx.tg.send(user.tg_id, T.notifyStatus(on), { reply_markup: notifyKeyboard(T, on) });
 }
 
-// Biznes uchun video qo'llanma: e'lon qanday joylanadi (public/elon-joylash-qollanma.mp4, 1080x1920, 115 s).
+// Biznes uchun video qo'llanma: vazifa qanday joylanadi (public/elon-joylash-qollanma.mp4, 1080x1920, 115 s).
 // Birinchi marta Telegram videoni havola bo'yicha yuklab oladi (20 MB gacha), keyin file_id bilan tez yuboriladi.
 // Video almashsa: faylni yangilang va GUIDE_VIDEO_KEY dagi versiyani oshiring.
 const GUIDE_VIDEO_KEY = 'guide_video_file_id_v2';
@@ -432,7 +432,7 @@ function sendRules(ctx, user) {
   return ctx.tg.send(user.tg_id, rulesText(user.role, user.lang));
 }
 
-// Biznes ma'lumotlarini yangilamaydi: hammasini o'chirib, qaytadan ro'yxatdan o'tadi (eski e'lonlar qolmaydi)
+// Biznes ma'lumotlarini yangilamaydi: hammasini o'chirib, qaytadan ro'yxatdan o'tadi (eski vazifalar qolmaydi)
 function askDeleteBusiness(ctx, user) {
   const T = tr(user.lang);
   return ctx.tg.send(user.tg_id, T.bizDeleteConfirm, {
@@ -454,16 +454,16 @@ async function bindModerationChat(ctx, chatId, which) {
   }
 }
 
-// "/ulash bloger", "/ulash biznes", "/ulash elon" (e'lon, reklama), argumentsiz — hammasi
+// "/ulash bloger", "/ulash biznes", "/ulash vazifa" (elon, reklama), argumentsiz — hammasi
 function parseBindTarget(arg) {
   const a = String(arg || '').toLowerCase().replace(/[‘’'ʻʼ`]/g, '');
   if (a.startsWith('blog')) return 'blogger';
   if (a.startsWith('biz') || a.startsWith('brend')) return 'business';
-  if (a.startsWith('elon') || a.startsWith('rek') || a.startsWith('ads') || a.startsWith('объяв')) return 'ads';
+  if (a.startsWith('elon') || a.startsWith('vaz') || a.startsWith('rek') || a.startsWith('ads') || a.startsWith('объяв') || a.startsWith('задан')) return 'ads';
   return 'all';
 }
 
-// Tasdiq kutayotgan profillar va reklama e'lonlari: eng eskilari, kartalari bilan.
+// Tasdiq kutayotgan profillar va reklama vazifalari: eng eskilari, kartalari bilan.
 // what: { users, ads } — shu chatga qaysilari kerak (alohida guruhlar bo'lsa, har biriga o'zinikilari).
 async function sendPendingList(ctx, chatId, lang = 'uz', what = { users: true, ads: true }) {
   const T = tr(lang);
@@ -496,7 +496,7 @@ async function sendPendingList(ctx, chatId, lang = 'uz', what = { users: true, a
   return undefined;
 }
 
-// Guruh qaysi oqimlarga ulangan: profillar (bloger/biznes) va e'lonlar
+// Guruh qaysi oqimlarga ulangan: profillar (bloger/biznes) va vazifalar
 async function chatKinds(ctx, chatId) {
   const value = async (key) => Number(await getSetting(ctx.db, key)) || null;
   const [blogger, business, ads] = await Promise.all([
@@ -506,7 +506,7 @@ async function chatKinds(ctx, chatId) {
   ]);
   return {
     users: chatId === blogger || chatId === business,
-    // E'lonlar guruhi bo'lmasa, e'lonlar bizneslar guruhiga keladi
+    // Vazifalar guruhi bo'lmasa, vazifalar bizneslar guruhiga keladi
     ads: chatId === ads || (!ads && chatId === business)
   };
 }
@@ -818,7 +818,7 @@ async function onCallback(cq, ctx) {
   };
 
   switch (kind) {
-    // Yangi e'lon xabaridagi yoki /xabarlar dagi tugma
+    // Yangi vazifa xabaridagi yoki /xabarlar dagi tugma
     case 'ntf': {
       if ((value !== 'on' && value !== 'off') || user.role !== 'blogger') return stale();
       const on = value === 'on';
@@ -831,7 +831,7 @@ async function onCallback(cq, ctx) {
       await ack();
       return sendRules(ctx, user);
     }
-    // "🎬 E'lon qanday joylanadi?": biznes uchun video qo'llanma
+    // "🎬 Vazifa qanday joylanadi?": biznes uchun video qo'llanma
     case 'guide': {
       await ack();
       return sendGuideVideo(ctx, user.tg_id, T);
@@ -905,7 +905,7 @@ async function onCallback(cq, ctx) {
       if (user.reg_step !== 'role' || (value !== 'business' && value !== 'blogger')) return stale();
       await ack();
       await markChosen(value === 'business' ? T.roleBusiness : T.roleBlogger);
-      // Biznesdan blogerga o'tganda eski e'lonlar yopiladi
+      // Biznesdan blogerga o'tganda eski vazifalar yopiladi
       if (user.role === 'business' && value === 'blogger') await closeBusinessCampaigns(ctx.db, user.tg_id);
       // Boshqa rol — boshqa ariza: eski tasdiq yangi rolga o'tmaydi
       const switched = user.role && user.role !== value ? { moderation: null, ugc_only: 0 } : {};
@@ -994,7 +994,7 @@ async function onCallback(cq, ctx) {
       }
       if (value !== 'yes') return stale();
       await ack();
-      // Profil, e'lonlar va ularga kelgan so'rovlar o'chadi; til saqlanib, rol savolidan boshlanadi
+      // Profil, vazifalar va ularga kelgan so'rovlar o'chadi; til saqlanib, rol savolidan boshlanadi
       await deleteUserData(ctx.db, user.tg_id);
       try {
         await ctx.tg.edit(chatId, messageId, T.bizDeleted);
@@ -1110,7 +1110,7 @@ ${line}`, {
       }
       return undefined;
     }
-    // UGC video fayli (ugcvideo.js): s — bloger videoni yuborishni boshlaydi, p — video qaysi e'lon uchunligini tanlaydi,
+    // UGC video fayli (ugcvideo.js): s — bloger videoni yuborishni boshlaydi, p — video qaysi vazifa uchunligini tanlaydi,
     // g — biznes (jamoa boshqaradigan biznesda jamoa) videoni shu chatga qayta oladi
     case 'uv': {
       const appId = Number(extra);
@@ -1242,7 +1242,7 @@ ${line}`, {
       return undefined;
     }
     case 'cm': {
-      // Reklama e'lonini tasdiqlash yoki rad etish: adminlar va jamoa guruhi a'zolari
+      // Reklama vazifasini tasdiqlash yoki rad etish: adminlar va jamoa guruhi a'zolari
       const campaignId = Number(extra);
       if (!['a', 'r'].includes(value) || !Number.isSafeInteger(campaignId)) return stale();
       if (!(await canModerate(ctx, user.tg_id, chatId))) return ack(T.modNoRights, true);
@@ -1257,7 +1257,7 @@ ${line}`, {
       await ack();
       const who = user.name || user.first_name || '';
       const line = value === 'a' ? TM.adApproved(who) : TM.adRejected(who);
-      // Tasdiqlansa "E'lonni yopish" tugmasi qoladi, rad etilsa tugma kerak emas
+      // Tasdiqlansa "Vazifani yopish" tugmasi qoladi, rad etilsa tugma kerak emas
       const keyboard = value === 'a' ? adKeyboard(TM, result.campaign) : { inline_keyboard: [] };
       try {
         const original = esc(cq.message.text || cq.message.caption || '');
@@ -1268,14 +1268,14 @@ ${line}`, {
       return undefined;
     }
     case 'adm': {
-      // E'lonni yopish: adminlar va moderatsiya guruhi a'zolari
+      // Vazifani yopish: adminlar va moderatsiya guruhi a'zolari
       if (value !== 'close' || !(await canModerate(ctx, user.tg_id, chatId))) return stale();
       const { changed, campaign } = await closeCampaignByAdmin(ctx.db, Number(extra));
       if (!campaign) return stale();
       if (!changed) return ack(T.adminAlreadyClosed, true);
       await ack();
       try {
-        // Xabar matnli yoki rasmli (e'lon rasmi) bo'lishi mumkin
+        // Xabar matnli yoki rasmli (vazifa rasmi) bo'lishi mumkin
         const closedMarkup = { reply_markup: { inline_keyboard: [] } };
         if (cq.message.photo) {
           await ctx.tg.editCaption(chatId, messageId, `${esc(cq.message.caption || '')}\n\n${T.adminClosed}`, closedMarkup);

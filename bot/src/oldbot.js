@@ -18,7 +18,7 @@ import { adminIds, botIdOf, guessLang } from './util.js';
 
 // Sozlamalardagi kalitlar
 export const BOT_USERNAME = 'bot_username'; // yangi botning username'i (/setup saqlaydi)
-export const FILES_MOVED = 'old_files_moved'; // 'done' yoki {"u": oxirgi bloger, "c": oxirgi e'lon}; -1 — bosqich tugadi
+export const FILES_MOVED = 'old_files_moved'; // 'done' yoki {"u": oxirgi bloger, "c": oxirgi vazifa}; -1 — bosqich tugadi
 export const OLD_NOTICE = 'old_bot_notice'; // 'go' — xabarni boshlash, {"after": ID} — davomi, 'done' — tugadi
 
 // Eski bot sozlangan bo'lsa (va u yangisining o'zi bo'lmasa) — uning Telegram mijozi
@@ -136,7 +136,7 @@ const FILE_JOBS = [
       db.prepare('UPDATE users SET stats_file_id = ?1 WHERE tg_id = ?2 AND stats_file_id = ?3').bind(sizes.fileId, id, oldId).run()
   },
   {
-    key: 'c', // reklama e'lonlarining rasmlari (katta va kichik o'lcham)
+    key: 'c', // reklama vazifalarining rasmlari (katta va kichik o'lcham)
     list: (db, after, limit) =>
       db
         .prepare('SELECT id, image_file_id AS file_id FROM campaigns WHERE image_file_id IS NOT NULL AND id > ?1 ORDER BY id LIMIT ?2')

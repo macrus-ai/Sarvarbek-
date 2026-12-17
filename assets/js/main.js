@@ -178,13 +178,13 @@
     });
   }
 
-  /* ---------- Reklama e'lonlari katalogi ---------- */
+  /* ---------- Reklama vazifalari katalogi ---------- */
   function catName(id, l = lang) {
     const cat = DATA.categories.find((c) => c.id === id);
     return cat ? cat[l] : id;
   }
 
-  // E'lon turi: 'barter' (mahsulot/xizmat evaziga) yoki 'money' (pul to'lanadi)
+  // Vazifa turi: 'barter' (mahsulot/xizmat evaziga) yoki 'money' (pul to'lanadi)
   function dealOf(c) {
     return c.deal === 'money' ? 'money' : 'barter';
   }
@@ -242,7 +242,7 @@
     </article>`;
   }
 
-  // Sahifa uzayib ketmasligi uchun avval bir nechta e'lon ko'rinadi (telefonda 3 ta, kompyuterda 6 ta),
+  // Sahifa uzayib ketmasligi uchun avval bir nechta vazifa ko'rinadi (telefonda 3 ta, kompyuterda 6 ta),
   // qolgani "Yana ko'rsatish" tugmasi bilan ochiladi.
   let showAll = false;
   // bloger.html da filtrlar yo'q: data-limit nechta karta ko'rinishini aytadi.

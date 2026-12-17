@@ -25,7 +25,7 @@ const getPublic = async (path, init = {}) => {
   return { status: res.status, headers: res.headers, data: res.status === 204 ? null : await res.json() };
 };
 
-// Biznes, bloger, tasdiqlangan e'lon va qabul qilingan so'rov
+// Biznes, bloger, tasdiqlangan vazifa va qabul qilingan so'rov
 async function accepted({ who = blogger } = {}) {
   await registerBusiness(env, business);
   await registerBlogger(env, who);
@@ -135,7 +135,7 @@ test('biznes botda "Bajarildi" bosadi: keys saytda chiqadi, jamoaga va blogerga 
   // Telegram ID, telefon yo'q
   assert.doesNotMatch(JSON.stringify(list.data), /998\d{9}|\+998|"100"|"200"/);
 
-  // Ochiq API: biznes sahifasi, har bir e'lon bo'yicha natijalar
+  // Ochiq API: biznes sahifasi, har bir vazifa bo'yicha natijalar
   const page = await getPublic(`/public/cases/${publicId}`);
   assert.equal(page.status, 200);
   assert.equal(page.data.business.cases, 1);
@@ -227,7 +227,7 @@ test('jamoa keysni saytdan yashiradi va qaytaradi', async () => {
   assert.equal((await getPublic('/public/cases')).data.businesses.length, 1);
 });
 
-test('biznes sahifasida natijasi yo‘q e’lonlar ham bor, rasm to‘liq manzil bilan', async () => {
+test('biznes sahifasida natijasi yo‘q vazifalar ham bor, rasm to‘liq manzil bilan', async () => {
   const { appId } = await accepted();
   const second = (await createCampaign(env, business, { title: 'Soch uchun moy' })).data.campaign;
   await putImage(env, business, second.id, JPEG);
@@ -237,7 +237,7 @@ test('biznes sahifasida natijasi yo‘q e’lonlar ham bor, rasm to‘liq manzil
   const id = (await getPublic('/public/cases')).data.businesses[0].id;
   const page = await getPublic(`/public/cases/${id}`);
   assert.equal(page.data.campaigns.length, 2);
-  // Natijasi bor e'lon birinchi
+  // Natijasi bor vazifa birinchi
   assert.equal(page.data.campaigns[0].results.length, 1);
   assert.equal(page.data.campaigns[1].title, 'Soch uchun moy');
   assert.equal(page.data.campaigns[1].results.length, 0);

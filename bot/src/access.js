@@ -1,11 +1,11 @@
 // Biznesning platformadan foydalanish muddati (dostup).
 //
-// - Bepul sinov (plan 'trial'): biznes tasdiqlangan paytdan 10 kun va shu davrda 3 ta reklama e'loni
-//   (rad etilgan e'lon hisoblanmaydi). E'lonlar tugasa, yangisini joylab bo'lmaydi, joylanganlari muddat oxirigacha turadi.
-// - Pullik ta'rif (plan 'paid'): admin paneldan ochiladi: boshlanish va tugash sanasi, izoh. E'lon soni cheklanmaydi
-//   (faqat bir vaqtdagi faol e'lonlar chegarasi, LIMITS.activeCampaigns).
+// - Bepul sinov (plan 'trial'): biznes tasdiqlangan paytdan 10 kun va shu davrda 3 ta reklama vazifasi
+//   (rad etilgan vazifa hisoblanmaydi). Vazifalar tugasa, yangisini joylab bo'lmaydi, joylanganlari muddat oxirigacha turadi.
+// - Pullik ta'rif (plan 'paid'): admin paneldan ochiladi: boshlanish va tugash sanasi, izoh. Vazifa soni cheklanmaydi
+//   (faqat bir vaqtdagi faol vazifalar chegarasi, LIMITS.activeCampaigns).
 // - Muddat tugash sanasining boshida (Toshkent vaqti bilan 00:00) cron (index.js dagi scheduled) dostupni yopadi:
-//   faol e'lonlar yopiladi, biznesga va jamoaga xabar boradi. Bir kun oldin biznesga eslatma boradi.
+//   faol vazifalar yopiladi, biznesga va jamoaga xabar boradi. Bir kun oldin biznesga eslatma boradi.
 //   Adminlar esidan chiqsa ham, bot o'zi yopadi.
 // - Jamoa kiritgan biznes (managed.js, Telegrami yo'q): biznesga xabar yuborilmaydi, faqat jamoaga.
 
@@ -85,7 +85,7 @@ export async function ensureAccess(db, user) {
   return { ...user, access_plan: 'trial', access_from: ts, access_until: until, access_warned_at: null, access_closed_at: null };
 }
 
-// Bepul sinovda joylangan e'lonlar soni (rad etilganlari hisoblanmaydi)
+// Bepul sinovda joylangan vazifalar soni (rad etilganlari hisoblanmaydi)
 export function trialAdsUsed(db, user) {
   return db
     .prepare("SELECT COUNT(*) AS n FROM campaigns WHERE business_id = ?1 AND created_at >= ?2 AND moderation IS NOT 'rejected'")
@@ -113,7 +113,7 @@ export async function accessOut(db, user) {
   };
 }
 
-// Yangi e'lon joylashdan oldin: muddat ochiqmi va bepul sinovdagi e'lonlar tugamaganmi.
+// Yangi vazifa joylashdan oldin: muddat ochiqmi va bepul sinovdagi vazifalar tugamaganmi.
 export async function assertCanPost(db, user) {
   const u = await ensureAccess(db, user);
   if (!u || u.role !== 'business') return u;
@@ -166,7 +166,7 @@ export async function runAccessCron(ctx) {
   const ts = now();
   const result = { warned: 0, closed: 0 };
 
-  // Muddat tugadi: faol e'lonlar yopiladi, biznesga va jamoaga xabar
+  // Muddat tugadi: faol vazifalar yopiladi, biznesga va jamoaga xabar
   const { results: expired = [] } = await ctx.db
     .prepare(
       `SELECT * FROM users WHERE access_until IS NOT NULL AND access_until <= ?1 AND access_closed_at IS NULL
@@ -226,31 +226,31 @@ const TEXT = {
   uz: {
     warn: (plan, date, prices) =>
       `⏳ <b>${plan === 'trial' ? 'Bepul sinov muddati' : 'Ta’rifingiz muddati'} ${date} kuni tugaydi.</b>\n\n` +
-      `Shundan keyin faol e’lonlaringiz yopiladi va yangi e’lon joylab bo‘lmaydi.\n\n` +
+      `Shundan keyin faol vazifalaringiz yopiladi va yangi vazifa joylab bo‘lmaydi.\n\n` +
       `${prices}\n\nDavom ettirish uchun pullik ta’rif ulang: ${CONTACT}`,
     closed: (plan, n, prices) =>
       `🔒 <b>${plan === 'trial' ? 'Bepul sinov muddati tugadi.' : 'Ta’rifingiz muddati tugadi.'}</b>\n\n` +
-      `${n ? `Faol e’lonlaringiz (${n} ta) yopildi.\n\n` : ''}${prices}\n\nYangi e’lon joylash uchun pullik ta’rif ulang: ${CONTACT}`,
+      `${n ? `Faol vazifalaringiz (${n} ta) yopildi.\n\n` : ''}${prices}\n\nYangi vazifa joylash uchun pullik ta’rif ulang: ${CONTACT}`,
     opened: (plan, from, until) =>
       `✅ <b>${plan === 'trial' ? 'Bepul sinov' : 'Pullik ta’rif'} ochildi: ${from} – ${until}.</b>\n\n` +
-      `Endi reklama e’loni joylashingiz mumkin. Yopilgan e’lonlar qayta ochilmaydi: yangi e’lon joylang. ` +
+      `Endi reklama vazifasi joylashingiz mumkin. Yopilgan vazifalar qayta ochilmaydi: yangi vazifa joylang. ` +
       `Muddat ${until} kuni tugaydi.`,
     adminClosed: (u, n) =>
       `🔒 <b>Dostup yopildi</b>: ${esc(u.company || u.name || u.tg_id)}${u.name && u.company ? ` (${esc(u.name)})` : ''}\n` +
-      `${u.access_plan === 'trial' ? 'Bepul sinov' : 'Pullik ta’rif'} ${fmtDate(u.access_until)} kuni tugadi. Yopilgan faol e’lonlar: ${n} ta.\n` +
+      `${u.access_plan === 'trial' ? 'Bepul sinov' : 'Pullik ta’rif'} ${fmtDate(u.access_until)} kuni tugadi. Yopilgan faol vazifalar: ${n} ta.\n` +
       `Ta’rifni admin panelda, biznes kartasida uzaytirish mumkin.`
   },
   ru: {
     warn: (plan, date, prices) =>
       `⏳ <b>${plan === 'trial' ? 'Бесплатный пробный период' : 'Срок вашего тарифа'} заканчивается ${date}.</b>\n\n` +
-      `После этого активные объявления закроются, и разместить новое будет нельзя.\n\n` +
+      `После этого активные задания закроются, и разместить новое будет нельзя.\n\n` +
       `${prices}\n\nЧтобы продолжить, подключите платный тариф: ${CONTACT}`,
     closed: (plan, n, prices) =>
       `🔒 <b>${plan === 'trial' ? 'Бесплатный пробный период закончился.' : 'Срок вашего тарифа закончился.'}</b>\n\n` +
-      `${n ? `Активные объявления (${n}) закрыты.\n\n` : ''}${prices}\n\nЧтобы размещать объявления, подключите платный тариф: ${CONTACT}`,
+      `${n ? `Активные задания (${n}) закрыты.\n\n` : ''}${prices}\n\nЧтобы размещать задания, подключите платный тариф: ${CONTACT}`,
     opened: (plan, from, until) =>
       `✅ <b>${plan === 'trial' ? 'Пробный период' : 'Платный тариф'} открыт: ${from} – ${until}.</b>\n\n` +
-      `Теперь можно размещать объявления. Закрытые объявления снова не открываются: разместите новое. ` +
+      `Теперь можно размещать задания. Закрытые задания снова не открываются: разместите новое. ` +
       `Срок заканчивается ${until}.`
   }
 };

@@ -1,4 +1,4 @@
-// Yangi reklama e'loni haqida mos blogerlarga xabar (src/broadcast.js, cron orqali)
+// Yangi reklama vazifasi haqida mos blogerlarga xabar (src/broadcast.js, cron orqali)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import worker from '../src/index.js';
@@ -18,8 +18,8 @@ beforeEach(() => {
 });
 afterEach(() => tg.restore());
 
-const NOTICE = /Sizga mos yangi reklama e’loni|Новое подходящее вам объявление/;
-// Blogerga "yangi e'lon" xabarini yuborishga urinishlar (Telegram xato qaytarganlari ham)
+const NOTICE = /Sizga mos yangi reklama vazifasi|Новое подходящее вам задание/;
+// Blogerga "yangi vazifa" xabarini yuborishga urinishlar (Telegram xato qaytarganlari ham)
 const adNotices = (chatId) =>
   tg.calls.filter(
     (c) =>
@@ -32,7 +32,7 @@ const broadcast = () => env.DB.prepare('SELECT * FROM ad_broadcasts ORDER BY cam
 
 const business = tgUser(100);
 
-test('tasdiqlangan e’lon mos blogerlarga cron orqali boradi, mos kelmaganlarga bormaydi', async () => {
+test('tasdiqlangan vazifa mos blogerlarga cron orqali boradi, mos kelmaganlarga bormaydi', async () => {
   await registerBusiness(env, business);
   await registerBlogger(env, tgUser(201)); // Toshkent shahri, 10 000 – 50 000
   await registerBlogger(env, tgUser(202), { region: 'samarkand' });
@@ -41,7 +41,7 @@ test('tasdiqlangan e’lon mos blogerlarga cron orqali boradi, mos kelmaganlarga
   const { data } = await createCampaign(env, business, { region: 'tashkent_city', minFollowers: 10000 });
   const id = data.campaign.id;
 
-  // Tasdiqlanganda hali hech kimga yuborilmaydi: e'lon navbatga tushadi
+  // Tasdiqlanganda hali hech kimga yuborilmaydi: vazifa navbatga tushadi
   assert.equal(adNotices(201).length, 0);
   assert.equal((await broadcast()).campaign_id, id);
 
@@ -58,7 +58,7 @@ test('tasdiqlangan e’lon mos blogerlarga cron orqali boradi, mos kelmaganlarga
 
   assert.equal(adNotices(202).length, 0, 'boshqa hudud');
   assert.equal(adNotices(203).length, 0, 'obunachilari kam');
-  assert.match(adNotices(204)[0].body.text, /Новое подходящее вам объявление/);
+  assert.match(adNotices(204)[0].body.text, /Новое подходящее вам задание/);
   assert.equal(adNotices(100).length, 0, 'biznesga emas');
 
   // Takrorlanmaydi
@@ -69,7 +69,7 @@ test('tasdiqlangan e’lon mos blogerlarga cron orqali boradi, mos kelmaganlarga
   assert.equal(job.sent, 2);
 });
 
-test('butun O‘zbekiston uchun e’lon hamma hududdagi blogerlarga boradi', async () => {
+test('butun O‘zbekiston uchun vazifa hamma hududdagi blogerlarga boradi', async () => {
   await registerBusiness(env, business);
   await registerBlogger(env, tgUser(201));
   await registerBlogger(env, tgUser(202), { region: 'samarkand' });
@@ -79,7 +79,7 @@ test('butun O‘zbekiston uchun e’lon hamma hududdagi blogerlarga boradi', asy
   assert.equal(adNotices(202).length, 1);
 });
 
-test('moderatsiyadagi, rad etilgan va yopilgan e’lon haqida xabar bormaydi', async () => {
+test('moderatsiyadagi, rad etilgan va yopilgan vazifa haqida xabar bormaydi', async () => {
   await registerBusiness(env, business);
   await registerBlogger(env, tgUser(201));
 
@@ -90,7 +90,7 @@ test('moderatsiyadagi, rad etilgan va yopilgan e’lon haqida xabar bormaydi', a
   await runCron(env);
   assert.equal(adNotices(201).length, 0);
 
-  const closed = (await createCampaign(env, business, { title: 'Yopiladigan e’lon' })).data.campaign;
+  const closed = (await createCampaign(env, business, { title: 'Yopiladigan vazifa' })).data.campaign;
   await press(env, tgUser(ADMIN), `adm:close:${closed.id}`, '#Yangi_elon');
   await runCron(env);
   assert.equal(adNotices(201).length, 0);
@@ -119,7 +119,7 @@ test('bloger xabarlarni o‘chiradi va /xabarlar bilan qayta yoqadi', async () =
   await press(env, blogger, 'ntf:off');
   assert.equal(await notifyAds(201), 0);
   assert.match(tg.sent(201).at(-1).body.text, /xabarlar o‘chirildi/);
-  await createCampaign(env, business, { title: 'Ikkinchi e’lon' });
+  await createCampaign(env, business, { title: 'Ikkinchi vazifa' });
   await runCron(env);
   assert.equal(adNotices(201).length, 1);
 
@@ -129,10 +129,10 @@ test('bloger xabarlarni o‘chiradi va /xabarlar bilan qayta yoqadi', async () =
   assert.equal(status.reply_markup.inline_keyboard[0][0].callback_data, 'ntf:on');
   await press(env, blogger, 'ntf:on');
   assert.equal(await notifyAds(201), 1);
-  await createCampaign(env, business, { title: 'Uchinchi e’lon' });
+  await createCampaign(env, business, { title: 'Uchinchi vazifa' });
   await runCron(env);
   assert.equal(adNotices(201).length, 2);
-  assert.match(adNotices(201).at(-1).body.text, /Uchinchi e’lon/);
+  assert.match(adNotices(201).at(-1).body.text, /Uchinchi vazifa/);
 });
 
 test('/xabarlar biznes uchun emas', async () => {
@@ -191,7 +191,7 @@ test('xabarlar har daqiqada bo‘lib-bo‘lib yuboriladi (AD_NOTIFY_BATCH)', asy
   assert.equal(job.sent, 3);
 });
 
-test('rasmli e’lon haqida xabar rasm bilan boradi', async () => {
+test('rasmli vazifa haqida xabar rasm bilan boradi', async () => {
   await registerBusiness(env, business);
   await registerBlogger(env, tgUser(201));
   const { data } = await createCampaign(env, business, { approve: false });
@@ -222,7 +222,7 @@ test('cron mini ilova manzilini /setup dan oladi', async () => {
   assert.equal(adNotices(201)[0].body.reply_markup.inline_keyboard[0][0].web_app.url.startsWith(`${ORIGIN}/?c=`), true);
 });
 
-test('biznes o‘chirilsa, uning e’lonlari navbatdan ham o‘chadi', async () => {
+test('biznes o‘chirilsa, uning vazifalari navbatdan ham o‘chadi', async () => {
   await registerBusiness(env, business);
   await registerBlogger(env, tgUser(201));
   await createCampaign(env, business);
