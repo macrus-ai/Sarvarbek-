@@ -14,8 +14,10 @@
 
 var SHEETS = {
   'Blogerlar': { lines: ['Nomi (@handle)', 'Platforma', 'Soha', 'Shahar', 'Obunachilar', 'Engagement', 'Havola', 'Nega Ovoza\'ga mos', 'Ochiq aloqa', 'Manba'] },
-  'Brendlar':  { lines: ['Nomi', 'Soha', 'Shahar', 'Havola', 'Blogerlarga nima bera oladi', 'Aloqa', 'Manba'] }
+  'Brendlar':  { lines: ['Nomi', 'Soha', 'Viloyat', 'Havola', 'Blogerlarga nima bera oladi', 'Aloqa', 'Manba'] }
 };
+// Bir ustunning eski va yangi nomlari: jadvalda qaysi biri bo'lsa, ikkinchisidagi qiymat ham shunga yoziladi.
+var ALIASES = { 'Viloyat': 'Shahar', 'Shahar': 'Viloyat' };
 var MAIN_WEBHOOK = 'https://ovoza-bot.axborotmarkazi-uz.workers.dev/telegram/webhook';
 
 function props_() { return PropertiesService.getScriptProperties(); }
@@ -66,11 +68,18 @@ function checkNewRows() {
   } finally { lock.releaseLock(); }
 }
 
+function value_(o, h) {
+  if (o[h] !== undefined && o[h] !== '') return o[h];
+  var alt = ALIASES[h];
+  return alt && o[alt] !== undefined ? o[alt] : '';
+}
+
 function format_(sheetName, o) {
   var title = sheetName === 'Blogerlar' ? '🆕 Yangi bloger' : '🆕 Yangi biznes';
   var out = [title];
   SHEETS[sheetName].lines.forEach(function (h) {
-    if (o[h]) out.push(h + ': ' + o[h]);
+    var v = value_(o, h);
+    if (v) out.push(h + ': ' + v);
   });
   return out.join('\n');
 }
@@ -102,7 +111,7 @@ function appendRow_(sheetName, data) {
       if (h === 'Sana') return Utilities.formatDate(new Date(), 'Asia/Tashkent', 'yyyy-MM-dd');
       if (h === 'Holat') return 'Yangi';
       if (h === 'Manba') return data['Manba'] || 'Telegram bot';
-      return data[h] !== undefined ? data[h] : '';
+      return value_(data, h);
     });
     sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
   } finally { lock.releaseLock(); }

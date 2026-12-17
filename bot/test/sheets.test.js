@@ -44,6 +44,7 @@ test('yangi bloger jadvalning "Blogerlar" varag‘iga yoziladi', async () => {
   assert.equal(post.row.Izoh, 'Telegram ID: 1700');
   assert.ok(post.row.Soha);
   assert.ok(post.row.Shahar);
+  assert.equal(post.row.Viloyat, post.row.Shahar);
   // Sana va Holat ni jadval (Apps Script) o'zi qo'yadi
   assert.equal(post.row.Holat, undefined);
 });
@@ -66,6 +67,7 @@ test('yangi biznes "Brendlar" varag‘iga yoziladi', async () => {
   assert.deepEqual(posts[0].row, {
     Nomi: 'Zaytun osh markazi',
     Soha: posts[0].row.Soha,
+    Viloyat: 'Toshkent shahri',
     Shahar: 'Toshkent shahri',
     Aloqa: 'Aziz; +998 90 111 22 33',
     Manba: 'Telegram bot',
@@ -117,4 +119,23 @@ test('Cloudflare’da jadvalga yozish fonda (waitUntil) bajariladi', async () =>
   await waited[0];
   assert.equal(posts.length, 1);
   assert.equal(posts[0].row.Nomi, 'Kafe');
+});
+
+// Apps Script (Code.gs) qatorni varaqdagi sarlavhalar bo'yicha joylaydi: data[sarlavha].
+// Bot yuborgan qator haqiqiy jadval sarlavhalariga qo'yilganda hudud bo'sh qolmasligi kerak.
+const BRENDLAR = ['Sana', 'Nomi', 'Soha', 'Viloyat', 'Havola', 'Blogerlarga nima bera oladi', 'Aloqa', 'Manba', 'Holat', 'Izoh', 'Oxirgi aloqa sanasi', 'Manzil', 'Telefon', 'Instagram', 'Telegram'];
+const BLOGERLAR = ['Sana', 'Nomi (@handle)', 'Platforma', 'Soha', 'Shahar', 'Obunachilar', 'Engagement', 'Havola', "Nega Miqyos'ga mos", 'Ochiq aloqa', 'Manba', 'Holat', 'Izoh', 'Oxirgi aloqa sanasi'];
+const place = (headers, row) => Object.fromEntries(headers.map((h) => [h, row[h] ?? '']));
+
+test('botdan kelgan biznesning viloyati jadvalning "Viloyat" ustuniga tushadi', async () => {
+  await registerBusiness(env, tgUser(1760), { company: 'Viloyat kafe' });
+  const cells = place(BRENDLAR, posts[0].row);
+  assert.equal(cells.Viloyat, 'Toshkent shahri');
+  assert.equal(cells.Nomi, 'Viloyat kafe');
+});
+
+test('botdan kelgan blogerning hududi eski "Shahar" ustuniga ham tushadi', async () => {
+  await registerBlogger(env, tgUser(1770), { approve: false });
+  const cells = place(BLOGERLAR, posts[0].row);
+  assert.ok(cells.Shahar);
 });
