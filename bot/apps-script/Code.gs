@@ -13,11 +13,11 @@
  */
 
 var SHEETS = {
-  'Blogerlar': { lines: ['Nomi (@handle)', 'Platforma', 'Soha', 'Shahar', 'Obunachilar', 'Engagement', 'Havola', 'Nega Ovoza\'ga mos', 'Ochiq aloqa', 'Manba'] },
+  'Blogerlar': { lines: ['Nomi (@handle)', 'Platforma', 'Soha', 'Shahar', 'Obunachilar', 'Engagement', 'Havola', 'Nega Miqyos\'ga mos', 'Ochiq aloqa', 'Manba'] },
   'Brendlar':  { lines: ['Nomi', 'Soha', 'Viloyat', 'Havola', 'Blogerlarga nima bera oladi', 'Aloqa', 'Manba'] }
 };
 // Bir ustunning eski va yangi nomlari: jadvalda qaysi biri bo'lsa, ikkinchisidagi qiymat ham shunga yoziladi.
-var ALIASES = { 'Viloyat': 'Shahar', 'Shahar': 'Viloyat' };
+var ALIASES = { 'Viloyat': 'Shahar', 'Shahar': 'Viloyat', 'Nega Miqyos\'ga mos': 'Nega Ovoza\'ga mos' };
 var MAIN_WEBHOOK = 'https://ovoza-bot.axborotmarkazi-uz.workers.dev/telegram/webhook';
 
 function props_() { return PropertiesService.getScriptProperties(); }
