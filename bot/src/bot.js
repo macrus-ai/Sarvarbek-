@@ -672,7 +672,7 @@ async function onMessage(msg, ctx) {
 
   // Tahrir paytida boshqa savolga rasm kelsa, u statistika rasmi deb olinadi (pastdagi default)
   const view = editView(user);
-  const answering = msg.photo && !STATS_STEPS.has(view.reg_step) ? user : view;
+  let answering = msg.photo && !STATS_STEPS.has(view.reg_step) ? user : view;
   switch (answering.reg_step) {
     case 'name':
       if (text.length < 2 || text.length > 60 || text.startsWith('/')) return ctx.tg.send(id, T.errName);
@@ -691,10 +691,21 @@ async function onMessage(msg, ctx) {
       // Statistika skrinshoti: rasm (Telegram file_id saqlanadi). AI namunaga mos ekranmi deb tekshiradi:
       // mos kelmasa qabul qilinmaydi. Tekshirib bo'lmasa (kalit yo'q, xato) — qabul qilinadi.
       const photo = Array.isArray(msg.photo) ? msg.photo[msg.photo.length - 1] : null;
-      if (!photo?.file_id) return ctx.tg.send(id, T.errStats, { reply_markup: statsKeyboard(T) });
-      const expect = expectOf(answering.reg_step, answering.platform);
+      if (!photo?.file_id) {
+        // Rasm "fayl" bo'lib kelsa (siqilmagan), uni saqlab bo'lmaydi: kartalar sendPhoto bilan yuboriladi
+        const asFile = String(msg.document?.mime_type || '').startsWith('image/');
+        return ctx.tg.send(id, asFile ? T.errStatsFile : T.errStats, { reply_markup: statsKeyboard(T) });
+      }
       const check = await checkShot(ctx, id, photo.file_id);
+      // Ikki rasm birga (albom) kelsa, ikkala xabar parallel ishlaydi: AI tekshiruvi davomida
+      // birinchisi qadamni o'zgartirgan bo'lishi mumkin, shuning uchun holat bazadan qayta o'qiladi
+      if (!answering.editing) {
+        const fresh = await getUser(ctx.db, id);
+        if (fresh && STATS_STEPS.has(fresh.reg_step)) answering = fresh;
+      }
+      const expect = expectOf(answering.reg_step, answering.platform);
       if (check && !accepts(expect, check.kind)) {
+        console.log('stats rejected:', JSON.stringify({ expect, kind: check.kind, note: check.note }));
         // To'g'ri rasm, faqat tartibi teskari (masalan, ikkalasi albom bo'lib keldi): o'z joyiga saqlanadi
         const swapped = (expect === 'overview' && check.kind === 'geo') || (expect === 'geo' && check.kind === 'overview');
         if (swapped) {

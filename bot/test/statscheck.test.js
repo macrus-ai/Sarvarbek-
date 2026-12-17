@@ -148,6 +148,36 @@ test('rasmlar teskari tartibda kelsa: ikkalasi ham o‘z joyiga saqlanadi', asyn
   assert.match(lastText(906), /hududlar rasmini yuboring/);
 });
 
+test('Instagramning boshqa statistika ekrani rad etilmaydi (aniq noto‘g‘ri rasmgina rad etiladi)', async () => {
+  const env = env0();
+  const user = tgUser(910);
+  await untilStats(env, user);
+  await sendPhoto(env, user, 'tt-10'); // other_stats: masalan «Обзор» sahifasi
+  let r = await row(env, 910);
+  assert.deepEqual([r.reg_step, r.stats_file_id], ['stats_geo', 'tt-10']);
+  await sendPhoto(env, user, 'tt-11');
+  r = await row(env, 910);
+  assert.deepEqual([r.reg_step, r.stats2_file_id], ['niche', 'tt-11']);
+});
+
+test('rasm fayl (hujjat) bo‘lib kelsa: aniq tushuntiriladi, qadam o‘zgarmaydi', async () => {
+  const env = env0();
+  const user = tgUser(911);
+  await untilStats(env, user);
+  await say(env, user, undefined, { document: { file_id: 'ov-doc', mime_type: 'image/png', file_name: 'IMG_1.png' } });
+  assert.match(lastText(911), /fayl \(hujjat\)/);
+  assert.equal((await row(env, 911)).reg_step, 'stats');
+});
+
+test('ikki rasm albom bo‘lib bir vaqtda kelsa: ikkalasi saqlanadi, ortiqcha savol yo‘q', async () => {
+  const env = env0();
+  const user = tgUser(912);
+  await untilStats(env, user);
+  await Promise.all([sendPhoto(env, user, 'ov-12'), sendPhoto(env, user, 'geo-12')]);
+  const r = await row(env, 912);
+  assert.deepEqual([r.stats_file_id, r.stats2_file_id, r.reg_step], ['ov-12', 'geo-12', 'niche']);
+});
+
 test('boshqa platforma: bitta rasm, istalgan statistika ekrani bo‘lsa bo‘ldi', async () => {
   const env = env0();
   const user = tgUser(902);

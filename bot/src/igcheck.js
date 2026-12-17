@@ -54,9 +54,11 @@ export async function fetchInstagram(env, url) {
     if (data?.error?.code === NOT_FOUND_CODE) return { state: 'missing' };
     // Token muddati o'tgan, limit tugagan, Meta ishlamayapti va hokazo
     console.warn('instagram lookup failed:', data?.error?.code, data?.error?.message);
-    return { state: 'unknown' };
+    // Kod jamoa kartasida ko'rinadi: 190 — token muddati o'tgan, 4/17/32 — limit tugagan
+    const code = data?.error?.code ?? res.status;
+    return { state: 'unknown', error: `kod ${code}${data?.error?.code === 190 ? ', Meta tokeni eskirgan' : ''}` };
   } catch (e) {
     console.warn('instagram lookup failed:', e.message);
-    return { state: 'unknown' };
+    return { state: 'unknown', error: 'javob kelmadi' };
   }
 }
