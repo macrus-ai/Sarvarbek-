@@ -4,12 +4,12 @@
 //   POST /telegram/old-webhook — eski botga (@Ovozauz_bot) kelgan xabarlar: yangi botga yo'naltirish (oldbot.js)
 //   POST /setup             — webhook, menyu tugmasi va buyruqlarni sozlash (deploydan keyin)
 //   /api/*                  — mini ilova API'si
-//   GET /img/c/...          — reklama e'lonlarining rasmlari (Telegramdan olib beriladi)
+//   GET /img/c/...          — reklama vazifalarining rasmlari (Telegramdan olib beriladi)
 //   /admin/login, /api/admin/* — admin panel (sahifasi public/admin/ da)
 //   GET /public/cases[/<id>] — saytdagi "Real keyslar" uchun ochiq ma'lumot (results.js)
 //   qolganlari              — mini ilova fayllari (public/)
 //
-//   scheduled (cron, har daqiqada, wrangler.toml) — yangi e'lonlar haqida blogerlarga xabar (broadcast.js),
+//   scheduled (cron, har daqiqada, wrangler.toml) — yangi vazifalar haqida blogerlarga xabar (broadcast.js),
 //                 eski botdagi rasmlarni ko'chirish va eski foydalanuvchilarga xabar (oldbot.js),
 //                 biznes ta'rifi muddati tugaganda dostupni yopish (access.js),
 //                 avtomatik eslatmalar (reminders.js), yangi blogerni tekshiruvchi agent (review.js)
@@ -79,7 +79,7 @@ export default {
     return new Response('Not found', { status: 404 });
   },
 
-  // Cron: navbatdagi blogerlarga yangi e'lon haqida xabar. Manzil (mini ilova havolasi uchun) /setup da saqlanadi.
+  // Cron: navbatdagi blogerlarga yangi vazifa haqida xabar. Manzil (mini ilova havolasi uchun) /setup da saqlanadi.
   async scheduled(event, env) {
     if (!env.BOT_TOKEN || !env.DB) return;
     const origin = await getSetting(env.DB, APP_ORIGIN);
@@ -88,7 +88,7 @@ export default {
       return;
     }
     const ctx = { env, db: env.DB, tg: createTelegram(env.BOT_TOKEN), oldTg: oldTelegram(env), origin };
-    let broadcasting = false; // e'lon xabarlari ketayotgan daqiqada eslatmalar kutadi (so'rovlar chegarasi)
+    let broadcasting = false; // vazifa xabarlari ketayotgan daqiqada eslatmalar kutadi (so'rovlar chegarasi)
     try {
       const r = await sendAdBroadcasts(ctx);
       broadcasting = r.sent > 0;
@@ -109,7 +109,7 @@ export default {
     } catch (e) {
       console.error('old bot notice failed:', e);
     }
-    // Biznes ta'rifi: muddati tugaganlarning e'lonlarini yopish, ertaga tugaydiganlarga eslatma (access.js)
+    // Biznes ta'rifi: muddati tugaganlarning vazifalarini yopish, ertaga tugaydiganlarga eslatma (access.js)
     try {
       const r = await runAccessCron(ctx);
       if (r) console.log('business access:', JSON.stringify(r));
@@ -130,7 +130,7 @@ export default {
     } catch (e) {
       console.error('blogger review failed:', e);
     }
-    // Yopilgan e'lonlarda javobsiz qolgan so'rovlar: daqiqada bitta blogerga (services.js)
+    // Yopilgan vazifalarda javobsiz qolgan so'rovlar: daqiqada bitta blogerga (services.js)
     try {
       const r = broadcasting ? null : await runAutoClose(ctx);
       if (r) console.log('unanswered closed:', JSON.stringify(r));

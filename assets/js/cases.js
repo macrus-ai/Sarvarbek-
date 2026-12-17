@@ -1,7 +1,7 @@
 /* Miqyos — "Real keyslar": biznes tasdiqlagan barter hamkorliklari.
    Ma'lumot botning ochiq API'sidan keladi (config.js dagi apiBase):
      GET /public/cases        — keyslari bor bizneslar
-     GET /public/cases/<id>   — biznesning reklama e'lonlari va har biri bo'yicha blogerlar natijasi
+     GET /public/cases/<id>   — biznesning reklama vazifalari va har biri bo'yicha blogerlar natijasi
    Bosh sahifada (#cases-section) — so'nggi bizneslar, keyslar.html da — to'liq ro'yxat yoki bitta biznes (?b=<id>). */
 (() => {
   'use strict';
@@ -25,7 +25,7 @@
       statBusinesses: 'Biznes',
       statViews: 'Ko‘rishlar',
       statBloggers: 'Bloger',
-      statCampaigns: 'Reklama e’loni',
+      statCampaigns: 'Reklama vazifasi',
       statRating: 'O‘rtacha baho',
       open: 'Keyslarni ko‘rish',
       allCases: 'Barcha keyslar',
@@ -34,10 +34,10 @@
       value: 'Mahsulot qiymati',
       valueMoney: 'To‘lov',
       format: 'Format',
-      active: 'Faol e’lon',
+      active: 'Faol vazifa',
       closed: 'Yopilgan',
       resultsTitle: (n) => (n ? `Blogerlar natijasi · ${n}` : 'Blogerlar natijasi'),
-      noResults: 'Bu e’lon bo‘yicha natijalar hali tasdiqlanmagan.',
+      noResults: 'Bu vazifa bo‘yicha natijalar hali tasdiqlanmagan.',
       watchPost: 'Postni ko‘rish',
       profile: 'Profil',
       followers: (r) => `${r} obunachi`,
@@ -65,7 +65,7 @@
       statBusinesses: 'Бизнесов',
       statViews: 'Просмотров',
       statBloggers: 'Блогеров',
-      statCampaigns: 'Объявлений',
+      statCampaigns: 'Заданий',
       statRating: 'Средняя оценка',
       open: 'Смотреть кейсы',
       allCases: 'Все кейсы',
@@ -74,10 +74,10 @@
       value: 'Стоимость продукта',
       valueMoney: 'Оплата',
       format: 'Формат',
-      active: 'Активное объявление',
+      active: 'Активное задание',
       closed: 'Закрыто',
       resultsTitle: (n) => (n ? `Результаты блогеров · ${n}` : 'Результаты блогеров'),
-      noResults: 'Результаты по этому объявлению ещё не подтверждены.',
+      noResults: 'Результаты по этому заданию ещё не подтверждены.',
       watchPost: 'Смотреть пост',
       profile: 'Профиль',
       followers: (r) => `${r} подписчиков`,

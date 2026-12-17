@@ -22,7 +22,7 @@ const getPublic = async (path) => {
   return { status: res.status, data: await res.json() };
 };
 
-test('kontent turi yuborilmasa e’lon oddiy post bo‘ladi', async () => {
+test('kontent turi yuborilmasa vazifa oddiy post bo‘ladi', async () => {
   await registerBusiness(env, business);
   const res = await createCampaign(env, business);
   assert.equal(res.data.campaign.contentMode, 'post');
@@ -53,7 +53,7 @@ test('UGC: muddat noto‘g‘ri yoki yo‘q bo‘lsa rad etiladi, noma’lum tur
   assert.deepEqual(weird.data.fields, ['contentMode']);
 });
 
-test('UGC e’londa platforma filtri yo‘q: boshqa platformadagi blogerga ham xabar boradi', async () => {
+test('UGC vazifada platforma filtri yo‘q: boshqa platformadagi blogerga ham xabar boradi', async () => {
   await registerBusiness(env, business);
   await registerBlogger(env, blogger);
   await createCampaign(env, business, { ...ugc, platforms: ['YouTube'] });
@@ -103,7 +103,7 @@ test('UGC to‘liq oqim: qabul, video havolasi, tuzatish tugmasi, tasdiq; ochiq 
   assert.doesNotMatch(texts(999), /drive\.google\.com/);
   // Blogerga saytdagi keys havolasi yo'q
   assert.doesNotMatch(texts(200), /keyslar\.html/);
-  // Ochiq API'da UGC natija ham, e'lon ham, biznes ham yo'q
+  // Ochiq API'da UGC natija ham, vazifa ham, biznes ham yo'q
   const list = await getPublic('/public/cases');
   assert.deepEqual(list.data.businesses, []);
 });
@@ -146,7 +146,7 @@ test('UGC: "Tuzatish kerak" jamoa guruhiga nizo kartasini yubormaydi, bloger xab
   assert.match(texts(100), /Bloger natijani qayta yubordi/);
 });
 
-test('UGC video talablari: standart, o‘zgartirilgan, noto‘g‘ri qiymat; post e’londa yo‘q', async () => {
+test('UGC video talablari: standart, o‘zgartirilgan, noto‘g‘ri qiymat; post vazifada yo‘q', async () => {
   await registerBusiness(env, business);
   await registerBlogger(env, blogger);
   const def = (await createCampaign(env, business, ugc)).data.campaign;

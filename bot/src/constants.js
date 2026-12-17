@@ -1,10 +1,10 @@
 // Miqyos: toifalar, platformalar va obunachilar oraliqlari.
-// Saytdagi (assets/js/campaigns.js) ro'yxat faqat namuna e'lonlar uchun: bo'sh toifa chiplari chiqmasligi uchun
+// Saytdagi (assets/js/campaigns.js) ro'yxat faqat namuna vazifalar uchun: bo'sh toifa chiplari chiqmasligi uchun
 // u ataylab qisqa qoldirilgan. Bot va mini ilova shu fayldagi ro'yxatdan foydalanadi.
 
 // Biznes sohalari: ikki bosqich. Avval katta soha (SECTORS), keyin uning ichidan aniq tur.
 // Bazada (users.category, campaigns.category) faqat tur id'si saqlanadi. Eski id'lar (beauty, food, clothes, kids,
-// tech, home, services) tur sifatida saqlab qolingan, shuning uchun eski biznes va e'lonlar buzilmaydi.
+// tech, home, services) tur sifatida saqlab qolingan, shuning uchun eski biznes va vazifalar buzilmaydi.
 // Soha id'lari "g_" bilan boshlanadi: ular tur id'lari bilan aralashmaydi (filtrda ikkalasi ham ishlaydi).
 export const SECTORS = [
   {
@@ -208,7 +208,7 @@ export const NICHES = [
   { id: 'other', uz: 'Boshqa', ru: 'Другое' }
 ];
 
-// O'zbekiston hududlari: bloger qayerda yashaydi va reklama e'loni qaysi hudud uchun.
+// O'zbekiston hududlari: bloger qayerda yashaydi va reklama vazifasi qaysi hudud uchun.
 export const REGIONS = [
   { id: 'tashkent_city', uz: 'Toshkent shahri', ru: 'г. Ташкент' },
   { id: 'tashkent', uz: 'Toshkent viloyati', ru: 'Ташкентская обл.' },
@@ -226,10 +226,10 @@ export const REGIONS = [
   { id: 'khorezm', uz: 'Xorazm', ru: 'Хорезм' }
 ];
 
-// E'lon butun O'zbekiston uchun (mahsulot yetkazib beriladi yoki onlayn xizmat)
+// Vazifa butun O'zbekiston uchun (mahsulot yetkazib beriladi yoki onlayn xizmat)
 export const ALL_REGIONS = 'all';
 
-// Ro'yxatdan o'tishda va e'lonlarda tanlanadigan platformalar.
+// Ro'yxatdan o'tishda va vazifalarda tanlanadigan platformalar.
 // TikTok O'zbekistonda 2021-yildan bloklangan, shuning uchun 2026-11 da ro'yxatdan olindi.
 // Blokdan chiqarilsa, uni shu ro'yxatga qaytaring: qolgan kod (havolalar, ko'rishlar, matnlar) TikTok'ni biladi.
 export const PLATFORMS = ['Instagram', 'Telegram', 'YouTube'];
@@ -286,7 +286,7 @@ export const FOLLOWERS = [
 ];
 
 export const LIMITS = {
-  activeCampaigns: 20, // bitta biznesning bir vaqtdagi faol reklama e'lonlari
+  activeCampaigns: 20, // bitta biznesning bir vaqtdagi faol reklama vazifalari
   titleMin: 3,
   titleMax: 80,
   formatMax: 80,
@@ -298,10 +298,10 @@ export const LIMITS = {
   followersMax: 10000000,
   daysMax: 90,
   slotsMax: 100,
-  // E'lon joylangandan keyin rasm qo'yish mumkin bo'lgan vaqt (soniya); keyin e'lonni biznes o'zgartira olmaydi
+  // Vazifa joylangandan keyin rasm qo'yish mumkin bo'lgan vaqt (soniya); keyin vazifani biznes o'zgartira olmaydi
   imageUploadWindow: 30 * 60,
   imageMaxBytes: 5 * 1024 * 1024, // yuklanadigan rasm hajmi (mini ilova uni oldindan kichraytiradi)
-  // Yangi e'lon haqida bitta cron ishga tushishida nechta blogerga xabar yuboriladi (har daqiqada).
+  // Yangi vazifa haqida bitta cron ishga tushishida nechta blogerga xabar yuboriladi (har daqiqada).
   // Cloudflare bepul tarifida bitta ishga tushishda 50 ta tashqi so'rov (Telegram + D1) mumkin:
   // rasmli xabar ikki urinish olishi mumkin, shuning uchun 15 ta. Pullik tarifda wrangler.toml dagi AD_NOTIFY_BATCH bilan oshiring.
   adNotifyBatch: 15,
@@ -326,7 +326,7 @@ export const DEFAULT_PRIVACY_URL = 'https://miqyos.uz/privacy.html';
 export const isCategory = (id) => CATEGORIES.some((c) => c.id === id);
 export const isNiche = (id) => NICHES.some((n) => n.id === id);
 export const isRegion = (id) => REGIONS.some((r) => r.id === id);
-// E'lon hududlari bazada bitta qatorda: 'all' yoki vergul bilan ajratilgan id'lar ("andijan,namangan").
+// Vazifa hududlari bazada bitta qatorda: 'all' yoki vergul bilan ajratilgan id'lar ("andijan,namangan").
 export const splitRegions = (v) => String(v || '').split(',').filter(Boolean);
 // Ro'yxat yoki qatorni shu ko'rinishga keltiradi (takrorlarsiz, REGIONS tartibida). Noto'g'ri yoki bo'sh bo'lsa — null.
 // 'all' yoki hamma hudud tanlansa — 'all'.
@@ -342,7 +342,7 @@ export const findReach = (id) => REACH.find((r) => r.id === id) || null;
 export const findReelsReach = (id) => REELS_REACH.find((r) => r.id === id) || null;
 export const findAccountsReached = (id) => ACCOUNTS_REACHED.find((r) => r.id === id) || null;
 
-// Reklama e'loni turi: barter (mahsulot/xizmat evaziga) yoki money (pul to'lanadi)
+// Reklama vazifasi turi: barter (mahsulot/xizmat evaziga) yoki money (pul to'lanadi)
 export const DEAL_TYPES = ['barter', 'money'];
 export const dealTypeOf = (c) => (c?.deal_type === 'money' ? 'money' : 'barter');
 
@@ -354,7 +354,7 @@ export const isUgc = (c) => c?.content_mode === 'ugc';
 // UGC video biznesda necha oy ishlatilishi mumkin
 export const USAGE_MONTHS = [1, 3, 6, 12];
 
-// UGC video talablari (e'lon shartlari; bloger so'rov yuborib, shularga rozilik bildiradi)
+// UGC video talablari (vazifa shartlari; bloger so'rov yuborib, shularga rozilik bildiradi)
 export const VIDEO_SPEC_OPTIONS = {
   seconds: [15, 30, 60, 90],
   orientation: ['vertical', 'horizontal'],

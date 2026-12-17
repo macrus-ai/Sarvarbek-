@@ -1,8 +1,8 @@
 // Jamoa admin paneldan kiritgan bizneslar (botga hali yozmagan, uni jamoa boshqaradi):
-//   1. Admin biznesni va uning e'lonini kiritadi (tasdiqlangan holda; biznesning roziligi majburiy).
-//   2. Blogerning so'rovi va natijasi e'lonlar guruhiga (yoki adminlarga) keladi. Guruhdagi tugma yoki
+//   1. Admin biznesni va uning vazifasini kiritadi (tasdiqlangan holda; biznesning roziligi majburiy).
+//   2. Blogerning so'rovi va natijasi vazifalar guruhiga (yoki adminlarga) keladi. Guruhdagi tugma yoki
 //      admin panel orqali jamoa biznes nomidan javob beradi.
-//   3. Admin bir martalik havola beradi. Biznes uni botda ochib tasdiqlasa, profil, e'lonlar va so'rovlar
+//   3. Admin bir martalik havola beradi. Biznes uni botda ochib tasdiqlasa, profil, vazifalar va so'rovlar
 //      uning Telegramiga o'tadi va oddiy biznesga aylanadi.
 
 import { isCategory } from './constants.js';
@@ -153,7 +153,7 @@ export async function previewClaim(ctx, user, token, privacy) {
   });
 }
 
-// Profil, e'lonlar, so'rovlar va keys sahifasi manzili Telegram akkauntga o'tadi.
+// Profil, vazifalar, so'rovlar va keys sahifasi manzili Telegram akkauntga o'tadi.
 // Qaytaradi: { error } yoki { user }
 export async function acceptClaim(ctx, user, token) {
   const refused = claimRefused(user);
@@ -171,7 +171,7 @@ export async function acceptClaim(ctx, user, token) {
   const ts = now();
   const from = business.tg_id;
   const to = user.tg_id;
-  // O'zi ro'yxatdan o'tgan biznesning ma'lumotlari saqlanadi, faqat e'lonlar qo'shiladi
+  // O'zi ro'yxatdan o'tgan biznesning ma'lumotlari saqlanadi, faqat vazifalar qo'shiladi
   const own = user.role === 'business' && user.reg_step === 'done' && user.registered_at;
   const profile = own
     ? db

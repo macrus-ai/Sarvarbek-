@@ -31,7 +31,7 @@ async function panel(cookie, path) {
   return { status: res.status, data: await res.json() };
 }
 
-test('eksport: faqat admin uchun, blogerlar, bizneslar, e’lonlar va so‘rovlar to‘liq', async () => {
+test('eksport: faqat admin uchun, blogerlar, bizneslar, vazifalar va so‘rovlar to‘liq', async () => {
   const business = tgUser(100, { username: 'kosmetika_uz' });
   const blogger = tgUser(201, { username: 'dilnoza' });
   await registerBusiness(env, business);
@@ -152,7 +152,7 @@ test('xlsx: varaqlar, sarlavha, son va matn kataklari, maxsus belgilar', () => {
         [203, 'Emoji 📸', 'boshqaruv\u0001belgisi']
       ]
     },
-    { name: 'E’lonlar', header: ['Nomi'], rows: [] },
+    { name: 'Vazifalar', header: ['Nomi'], rows: [] },
     { name: 'Yomon/nom*[1]', header: ['A'], rows: [['x']] }
   ]);
   const files = unzip(bytes);
@@ -163,7 +163,7 @@ test('xlsx: varaqlar, sarlavha, son va matn kataklari, maxsus belgilar', () => {
 
   const wb = files['xl/workbook.xml'];
   assert.match(wb, /<sheet name="Blogerlar" sheetId="1" r:id="rId1"\/>/);
-  assert.match(wb, /<sheet name="E’lonlar" sheetId="2" r:id="rId2"\/>/);
+  assert.match(wb, /<sheet name="Vazifalar" sheetId="2" r:id="rId2"\/>/);
   assert.match(wb, /<sheet name="Yomon nom  1" sheetId="3"/); // Excel taqiqlagan belgilar almashtirildi
   assert.match(wb, /localSheetId="0" hidden="1">'Blogerlar'!\$A\$1:\$C\$4</);
   assert.match(files['[Content_Types].xml'], /\/xl\/worksheets\/sheet3\.xml/);

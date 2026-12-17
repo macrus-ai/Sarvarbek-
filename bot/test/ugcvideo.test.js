@@ -28,7 +28,7 @@ const buttonsOf = (call) => (call?.body.reply_markup?.inline_keyboard || []).fla
 const row = (appId) => env.DB.prepare('SELECT * FROM applications WHERE id = ?1').bind(appId).first();
 const waitApp = async (id = blogger.id) => (await env.DB.prepare('SELECT ugc_wait_app FROM users WHERE tg_id = ?1').bind(id).first()).ugc_wait_app;
 
-// Biznes va bloger ro'yxatdan o'tadi, UGC e'lon ochiladi, bloger so'rov yuboradi; accept — biznes qabul qiladi
+// Biznes va bloger ro'yxatdan o'tadi, UGC vazifa ochiladi, bloger so'rov yuboradi; accept — biznes qabul qiladi
 async function ugcApp({ accept = true, campaign = {}, who = blogger } = {}) {
   const c = (await createCampaign(env, business, { ...ugc, ...campaign })).data.campaign;
   const app = (await api(env, who, `/api/campaigns/${c.id}/apply`, { method: 'POST', body: { ugcAck: true } })).data.application;
@@ -153,7 +153,7 @@ test('video fayl sifatida va ovozsiz video ham qabul qilinadi; video bo‘lmagan
 test('UGC so‘rovi yo‘q bloger: videoga tushuntirish, boshqa fayl va rasm odatdagidek', async () => {
   await registerBusiness(env, business);
   await registerBlogger(env, blogger);
-  // Oddiy (post) e'londagi qabul qilingan so'rov video kutmaydi
+  // Oddiy (post) vazifadagi qabul qilingan so'rov video kutmaydi
   const c = (await createCampaign(env, business, { minFollowers: 0 })).data.campaign;
   const app = (await api(env, blogger, `/api/campaigns/${c.id}/apply`, { method: 'POST', body: {} })).data.application;
   await api(env, business, `/api/applications/${app.id}/decision`, { method: 'POST', body: { decision: 'accept' } });
@@ -176,13 +176,13 @@ test('UGC so‘rovi yo‘q bloger: videoga tushuntirish, boshqa fayl va rasm oda
   assert.doesNotMatch(lastText(business.id), /UGC/);
 });
 
-test('bir nechta UGC so‘rov: bot video qaysi e’lon uchunligini so‘raydi, video qayta yuborilmaydi', async () => {
+test('bir nechta UGC so‘rov: bot video qaysi vazifa uchunligini so‘raydi, video qayta yuborilmaydi', async () => {
   const first = await setup({ campaign: { title: 'Kofe haqida video' } });
   const second = await ugcApp({ campaign: { title: 'Non haqida video' } });
   tg.clear();
   await sendVideo(env, blogger, 'VID-A', { message_id: 5001, caption: 'non uchun' });
   const ask = tg.sent(blogger.id).at(-1);
-  assert.match(ask.body.text, /qaysi e’lon uchun/);
+  assert.match(ask.body.text, /qaysi vazifa uchun/);
   assert.equal(ask.body.reply_parameters.message_id, 5001);
   assert.deepEqual(buttonsOf(ask).map((b) => b.callback_data).sort(), [`uv:p:${first}`, `uv:p:${second}`].sort());
   assert.ok(buttonsOf(ask).some((b) => /Non haqida video/.test(b.text)));
@@ -191,7 +191,7 @@ test('bir nechta UGC so‘rov: bot video qaysi e’lon uchunligini so‘raydi, v
   assert.deepEqual(media(business.id), []);
 
   // Tanlov: video tugma javob bergan xabardan olinadi
-  await press(env, blogger, `uv:p:${second}`, 'Bu video qaysi e’lon uchun?', {
+  await press(env, blogger, `uv:p:${second}`, 'Bu video qaysi vazifa uchun?', {
     reply_to_message: { message_id: 5001, video: { file_id: 'VID-A' }, caption: 'non uchun' }
   });
   assert.equal((await row(second)).result_file_id, 'VID-A');
@@ -203,7 +203,7 @@ test('bir nechta UGC so‘rov: bot video qaysi e’lon uchunligini so‘raydi, v
 
   // Tugma ikki marta bosilsa, biznesga ikkinchi marta yuborilmaydi
   tg.clear();
-  await press(env, blogger, `uv:p:${second}`, 'Bu video qaysi e’lon uchun?', {
+  await press(env, blogger, `uv:p:${second}`, 'Bu video qaysi vazifa uchun?', {
     reply_to_message: { message_id: 5001, video: { file_id: 'VID-A' }, caption: 'non uchun' }
   });
   assert.deepEqual(media(business.id), []);
@@ -213,22 +213,22 @@ test('bir nechta UGC so‘rov: bot video qaysi e’lon uchunligini so‘raydi, v
   tg.clear();
   await sendVideo(env, blogger, 'VID-B', { message_id: 5002 });
   const again = tg.sent(blogger.id).at(-1);
-  assert.match(again.body.text, /qaysi e’lon uchun/);
+  assert.match(again.body.text, /qaysi vazifa uchun/);
   // Video kutayotgani birinchi, tekshiruvdagisi keyin
   assert.deepEqual(buttonsOf(again).map((b) => b.callback_data), [`uv:p:${first}`, `uv:p:${second}`]);
   assert.equal((await row(first)).result_status, null);
   assert.equal((await row(second)).result_file_id, 'VID-A');
   assert.deepEqual(media(business.id), []);
-  await press(env, blogger, `uv:p:${first}`, 'Bu video qaysi e’lon uchun?', { reply_to_message: { message_id: 5002, video: { file_id: 'VID-B' } } });
+  await press(env, blogger, `uv:p:${first}`, 'Bu video qaysi vazifa uchun?', { reply_to_message: { message_id: 5002, video: { file_id: 'VID-B' } } });
   assert.equal((await row(first)).result_file_id, 'VID-B');
   assert.match(lastText(business.id), /Bloger videoni topshirdi[\s\S]*Kofe haqida video|Kofe haqida video[\s\S]*Bloger videoni topshirdi/);
 
   // Ikkalasi ham tekshiruvda: yangi variant qaysi biri uchunligi yana so'raladi
   tg.clear();
   await sendVideo(env, blogger, 'VID-C');
-  assert.match(lastText(blogger.id), /qaysi e’lon uchun/);
+  assert.match(lastText(blogger.id), /qaysi vazifa uchun/);
   // Asl xabar topilmasa (o'chirilgan): so'rov eslab qolinadi, bloger videoni qayta yuboradi
-  await press(env, blogger, `uv:p:${first}`, 'Bu video qaysi e’lon uchun?');
+  await press(env, blogger, `uv:p:${first}`, 'Bu video qaysi vazifa uchun?');
   assert.equal(await waitApp(), first);
   assert.match(lastText(blogger.id), /Kofe haqida video[\s\S]*shu chatga yuboring/);
   await sendVideo(env, blogger, 'VID-C');
@@ -252,7 +252,7 @@ test('ikki biznes: bir biznes uchun video so‘ralmasdan boshqasiga ketmaydi', a
   assert.equal((await row(a)).result_file_id, 'KOFE-1');
   tg.clear();
   await sendVideo(env, blogger, 'KOFE-2');
-  assert.match(lastText(blogger.id), /qaysi e’lon uchun/);
+  assert.match(lastText(blogger.id), /qaysi vazifa uchun/);
   assert.equal((await row(a)).result_file_id, 'KOFE-1');
   assert.equal((await row(b)).result_status, null);
   assert.deepEqual(media(other.id).concat(media(business.id)), []);
@@ -260,7 +260,7 @@ test('ikki biznes: bir biznes uchun video so‘ralmasdan boshqasiga ketmaydi', a
 });
 
 test('ko‘p UGC so‘rov: tugmasi bosilgan so‘rov ro‘yxat chegarasidan chiqib qolmaydi', async () => {
-  const oldest = await setup({ campaign: { title: 'Eng eski e’lon' } });
+  const oldest = await setup({ campaign: { title: 'Eng eski vazifa' } });
   await env.DB.prepare('UPDATE applications SET accepted_at = accepted_at - 1000 WHERE id = ?1').bind(oldest).run();
   for (let i = 1; i <= 7; i += 1) await ugcApp({ campaign: { title: `Video ${i}` } });
   await press(env, blogger, `uv:s:${oldest}`);
@@ -290,7 +290,7 @@ test('"Videoni yuborish" tugmasi va mini ilova: keyingi video aynan shu so‘rov
   await env.DB.prepare('UPDATE users SET ugc_wait_at = ugc_wait_at - 90000 WHERE tg_id = 200').run();
   tg.clear();
   await sendVideo(env, blogger, 'VID-OLD');
-  assert.match(lastText(blogger.id), /qaysi e’lon uchun/);
+  assert.match(lastText(blogger.id), /qaysi vazifa uchun/);
   assert.equal((await row(third)).result_status, null);
   assert.equal((await row(first)).result_status, null);
   // Yangi bosish ishlaydi
@@ -410,7 +410,7 @@ test('eski tugma: begona yoki tasdiqlangan so‘rovga video biriktirilmaydi', as
   assert.equal(await waitApp(stranger.id), null);
   assert.match(tg.calls.find((c) => c.method === 'answerCallbackQuery').body.text, /video yuborib bo‘lmaydi/);
   // Begona bloger videoni boshqaning so'roviga "tanlab" biriktira olmaydi
-  await press(env, stranger, `uv:p:${appId}`, 'Bu video qaysi e’lon uchun?', { reply_to_message: { message_id: 1, video: { file_id: 'EVIL' } } });
+  await press(env, stranger, `uv:p:${appId}`, 'Bu video qaysi vazifa uchun?', { reply_to_message: { message_id: 1, video: { file_id: 'EVIL' } } });
   assert.equal((await row(appId)).result_status, null);
   assert.deepEqual(media(business.id), []);
   // Noto'g'ri tugma ma'lumoti

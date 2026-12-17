@@ -152,7 +152,7 @@ test('bloger yo‘nalishi: 20 ta yo‘nalish va "Boshqa", biznes toifalari alohi
   const regions = tg.last('sendMessage').body.reply_markup.inline_keyboard.flat().filter((b) => !b.callback_data.startsWith('back:'));
   assert.equal(regions.length, 14);
   assert.deepEqual(regions[0], { text: 'Toshkent shahri', callback_data: 'rgn:tashkent_city' });
-  await press(env, user, 'rgn:all'); // e'lon uchun bor, bloger uchun yo'q
+  await press(env, user, 'rgn:all'); // vazifa uchun bor, bloger uchun yo'q
   assert.match(tg.last('answerCallbackQuery').body.text, /eskirgan/);
   await press(env, user, 'rgn:bukhara');
   await shareContact(env, user, '998901234567');
@@ -284,7 +284,7 @@ test('/stats faqat admin uchun', async () => {
   assert.match(lastText(999), /Bizneslar: 1/);
 });
 
-test('biznes o‘chirib, bloger bo‘lib qayta ro‘yxatdan o‘tsa, e’lonlari qolmaydi', async () => {
+test('biznes o‘chirib, bloger bo‘lib qayta ro‘yxatdan o‘tsa, vazifalari qolmaydi', async () => {
   const user = tgUser(70);
   await registerBusiness(env, user);
   assert.equal((await createCampaign(env, user)).status, 201);
@@ -453,7 +453,7 @@ test('saytdagi havola: ro‘yxatdan o‘tgan foydalanuvchiga bosh menyu chiqadi'
   assert.equal(me.data.user.role, 'business');
 });
 
-test('TikTok tanlanmaydi (O‘zbekistonda bloklangan): ro‘yxatda yo‘q, eski tugma va e’lon rad etiladi', async () => {
+test('TikTok tanlanmaydi (O‘zbekistonda bloklangan): ro‘yxatda yo‘q, eski tugma va vazifa rad etiladi', async () => {
   const user = tgUser(140);
   await say(env, user, '/start');
   await press(env, user, 'lang:uz');

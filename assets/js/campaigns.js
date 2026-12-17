@@ -1,5 +1,5 @@
-/* Miqyos — namuna reklama e'lonlari va toifalar.
-   Haqiqiy e'lonlar paydo bo'lganda shu ro'yxatni yangilang (yoki serverdan yuklang). */
+/* Miqyos — namuna reklama vazifalari va toifalar.
+   Haqiqiy vazifalar paydo bo'lganda shu ro'yxatni yangilang (yoki serverdan yuklang). */
 window.OVOZA_DATA = {
   categories: [
     { id: 'beauty', uz: 'Go‘zallik', ru: 'Красота' },

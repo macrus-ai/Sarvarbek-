@@ -1,4 +1,4 @@
-// E'lon turi: barter yoki pul (campaigns.deal_type)
+// Vazifa turi: barter yoki pul (campaigns.deal_type)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { api, createCampaign, createEnv, fakeTelegram, registerBlogger, registerBusiness, runCron, tgUser } from './helpers.js';
@@ -15,13 +15,13 @@ const business = tgUser(100);
 const blogger = tgUser(200);
 const texts = (id) => tg.calls.filter((c) => Number(c.body?.chat_id) === id).map((c) => c.body.text || c.body.caption || '').join('\n');
 
-test('tur yuborilmasa e’lon barter bo‘ladi', async () => {
+test('tur yuborilmasa vazifa barter bo‘ladi', async () => {
   await registerBusiness(env, business);
   const res = await createCampaign(env, business);
   assert.equal(res.data.campaign.dealType, 'barter');
 });
 
-test('pullik e’lon: API turi, blogerga xabar va qabul xabari to‘lov bilan', async () => {
+test('pullik vazifa: API turi, blogerga xabar va qabul xabari to‘lov bilan', async () => {
   await registerBusiness(env, business);
   await registerBlogger(env, blogger);
   const res = await createCampaign(env, business, { dealType: 'money', value: 200000, minFollowers: 0 });

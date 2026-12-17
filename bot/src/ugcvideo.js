@@ -118,7 +118,7 @@ export async function receiveMedia(ctx, user, msg) {
   return true;
 }
 
-// "Bu video qaysi e'lon uchun?" tugmasi. Video tugma javob bergan xabarda (replied).
+// "Bu video qaysi vazifa uchun?" tugmasi. Video tugma javob bergan xabarda (replied).
 // true — video biriktirildi; false — asl xabar topilmadi, bloger videoni qayta yuboradi (so'rov eslab qolindi);
 // null — biriktirib bo'lmadi (blogerga xabar yuborildi).
 export async function pickVideo(ctx, user, appId, replied) {

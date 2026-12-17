@@ -1,4 +1,4 @@
-// Yangi tasdiqlangan blogerga hozir ochiq mos e'lonlar haqida xabar (services.js dagi sendOpenAds)
+// Yangi tasdiqlangan blogerga hozir ochiq mos vazifalar haqida xabar (services.js dagi sendOpenAds)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import {
@@ -13,8 +13,8 @@ beforeEach(() => {
 });
 afterEach(() => tg.restore());
 
-const OPEN = /Sizga mos ochiq reklama e’lonlari|Открытые подходящие вам объявления/;
-const NEW = /Sizga mos yangi reklama e’loni/;
+const OPEN = /Sizga mos ochiq reklama vazifalari|Открытые подходящие вам задания/;
+const NEW = /Sizga mos yangi reklama vazifasi/;
 const msgs = (chatId, re) =>
   tg.calls.filter(
     (c) =>
@@ -25,14 +25,14 @@ const msgs = (chatId, re) =>
 
 const business = tgUser(100);
 
-// E'lon joylanadi va uning "yangi e'lon" xabarlari tugaydi (hali bloger yo'q)
+// Vazifa joylanadi va uning "yangi vazifa" xabarlari tugaydi (hali bloger yo'q)
 async function postAd(overrides = {}) {
   const { data } = await createCampaign(env, business, overrides);
   await runCron(env);
   return data.campaign.id;
 }
 
-test('tasdiqlangan yangi blogerga ochiq mos e’lonlar ro‘yxati boradi', async () => {
+test('tasdiqlangan yangi blogerga ochiq mos vazifalar ro‘yxati boradi', async () => {
   await registerBusiness(env, business);
   const id = await postAd({ title: 'Tabiiy yuz kremi', region: 'all' });
   await postAd({ title: 'Samarqanddagi kafe', region: 'samarkand' }); // boshqa hudud
@@ -41,7 +41,7 @@ test('tasdiqlangan yangi blogerga ochiq mos e’lonlar ro‘yxati boradi', async
 
   await registerBlogger(env, tgUser(201)); // Toshkent shahri, Instagram, 10 000 – 50 000
   const [m] = msgs(201, OPEN);
-  assert.ok(m, 'ochiq e’lonlar xabari bordi');
+  assert.ok(m, 'ochiq vazifalar xabari bordi');
   assert.match(m.body.text, /1 ta/);
   assert.match(m.body.text, /«Tabiiy yuz kremi»/);
   assert.match(m.body.text, /180\s000 so‘m/);
@@ -52,7 +52,7 @@ test('tasdiqlangan yangi blogerga ochiq mos e’lonlar ro‘yxati boradi', async
   assert.equal(msgs(201, OPEN).length, 1, 'faqat bitta xabar');
 });
 
-test('mos ochiq e’lon bo‘lmasa, xabar bormaydi; yopilgan e’lon chiqmaydi', async () => {
+test('mos ochiq vazifa bo‘lmasa, xabar bormaydi; yopilgan vazifa chiqmaydi', async () => {
   await registerBusiness(env, business);
   const id = await postAd();
   await api(env, business, `/api/campaigns/${id}`, { method: 'PATCH', body: { status: 'closed' } });
@@ -60,21 +60,21 @@ test('mos ochiq e’lon bo‘lmasa, xabar bormaydi; yopilgan e’lon chiqmaydi',
   assert.equal(msgs(201, OPEN).length, 0);
 });
 
-test('5 tadan ko‘p bo‘lsa — 5 tasi ro‘yxatda va "Barcha e’lonlar" tugmasi', async () => {
+test('5 tadan ko‘p bo‘lsa — 5 tasi ro‘yxatda va "Barcha vazifalar" tugmasi', async () => {
   await registerBusiness(env, business);
-  for (let i = 1; i <= 7; i++) await postAd({ title: `E’lon ${i}` });
+  for (let i = 1; i <= 7; i++) await postAd({ title: `Vazifa ${i}` });
   await registerBlogger(env, tgUser(201));
   const [m] = msgs(201, OPEN);
   assert.match(m.body.text, /7 ta/);
   assert.match(m.body.text, /yana 2 ta/);
-  assert.match(m.body.text, /«E’lon 7»/, 'eng yangisi birinchi');
-  assert.doesNotMatch(m.body.text, /«E’lon 1»/);
+  assert.match(m.body.text, /«Vazifa 7»/, 'eng yangisi birinchi');
+  assert.doesNotMatch(m.body.text, /«Vazifa 1»/);
   const rows = m.body.reply_markup.inline_keyboard;
-  assert.equal(rows.length, 7); // 5 e'lon + barcha e'lonlar + o'chirish
+  assert.equal(rows.length, 7); // 5 vazifa + barcha vazifalar + o'chirish
   assert.equal(rows[5][0].web_app.url, `${ORIGIN}/`);
 });
 
-test('navbati hali tugamagan e’lon ikki marta kelmaydi: uni cron yuboradi', async () => {
+test('navbati hali tugamagan vazifa ikki marta kelmaydi: uni cron yuboradi', async () => {
   await registerBusiness(env, business);
   await createCampaign(env, business); // cron hali ishlamadi
   await registerBlogger(env, tgUser(201));
@@ -88,7 +88,7 @@ test('ruscha bloger ruscha xabar oladi', async () => {
   await postAd();
   await registerBlogger(env, tgUser(204, { language_code: 'ru' }), { lang: 'ru' });
   const [m] = msgs(204, OPEN);
-  assert.match(m.body.text, /Открытые подходящие вам объявления: 1/);
+  assert.match(m.body.text, /Открытые подходящие вам задания: 1/);
 });
 
 test('biznes tasdiqlanganda bunday xabar bormaydi', async () => {

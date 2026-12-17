@@ -642,7 +642,7 @@ async function route(ctx, admin, method, path, url, request) {
     return json(await exportPage(db, m[1], pageOf(url)));
   }
 
-  // Jamoa biznes kiritadi (managed.js): keyin uning nomidan e'lon qo'yadi va so'rovlarga javob beradi
+  // Jamoa biznes kiritadi (managed.js): keyin uning nomidan vazifa qo'yadi va so'rovlarga javob beradi
   if (method === 'POST' && path === '/api/admin/businesses') {
     return json({ id: await createManagedBusiness(ctx, admin.id, await readJson(request)) }, 201);
   }
@@ -657,8 +657,8 @@ async function route(ctx, admin, method, path, url, request) {
     const { token, expiresAt } = await createClaim(ctx, admin.id, Number(m[1]));
     return json({ link: `https://t.me/${bot}?start=claim-${token}`, expiresAt });
   }
-  // Admin biznes nomidan e'lon joylaydi (jamoa kiritgan yoki botda o'zi ro'yxatdan o'tgan biznes).
-  // E'lon darhol tasdiqlangan: mos blogerlarga xabar navbatga qo'yiladi
+  // Admin biznes nomidan vazifa joylaydi (jamoa kiritgan yoki botda o'zi ro'yxatdan o'tgan biznes).
+  // Vazifa darhol tasdiqlangan: mos blogerlarga xabar navbatga qo'yiladi
   if (method === 'POST' && (m = path.match(/^\/api\/admin\/businesses\/(\d+)\/campaigns$/))) {
     const business = await getUser(db, Number(m[1]));
     if (!business || business.role !== 'business' || business.reg_step !== 'done') throw new AppError('not_found', 404);
@@ -671,7 +671,7 @@ async function route(ctx, admin, method, path, url, request) {
     const id = await createCampaign(db, business.tg_id, { ...data, moderation: 'approved' });
     await enqueueAdBroadcast(db, id);
     await sendAdCard(ctx, await getCampaign(db, id, 0), business.name);
-    // Botda o'zi bor biznes o'z nomidan e'lon chiqqanini bilishi kerak
+    // Botda o'zi bor biznes o'z nomidan vazifa chiqqanini bilishi kerak
     if (!isManagedId(business.tg_id)) {
       try {
         await ctx.tg.send(business.tg_id, tr(business.lang).toBusinessPosted(data.title));
@@ -681,7 +681,7 @@ async function route(ctx, admin, method, path, url, request) {
     }
     return json({ id }, 201);
   }
-  // E'lon rasmi: jamoa boshqaradigan biznesniki, boshqalarda faqat rasmsiz e'longa (egasining rasmi
+  // Vazifa rasmi: jamoa boshqaradigan biznesniki, boshqalarda faqat rasmsiz vazifaga (egasining rasmi
   // almashtirilmaydi). Rasm adminning bot bilan chatiga yuklanadi.
   if (method === 'PUT' && (m = path.match(/^\/api\/admin\/campaigns\/(\d+)\/image$/))) {
     const id = Number(m[1]);
@@ -765,7 +765,7 @@ async function route(ctx, admin, method, path, url, request) {
     return json({ user, ...related });
   }
 
-  // E'lon: batafsil (kelgan so'rovlari bilan)
+  // Vazifa: batafsil (kelgan so'rovlari bilan)
   if (method === 'GET' && (m = path.match(/^\/api\/admin\/campaigns\/(\d+)$/))) {
     const id = Number(m[1]);
     const row = await db.prepare(`${CAMPAIGN_ADMIN_SELECT} WHERE c.id = ?1`).bind(id).first();
@@ -774,7 +774,7 @@ async function route(ctx, admin, method, path, url, request) {
     return json({ campaign: campaignOut(row), applications });
   }
 
-  // E'lonni tahrirlash oynasi uchun ro'yxatlar (toifalar, hududlar, platformalar, chegaralar)
+  // Vazifani tahrirlash oynasi uchun ro'yxatlar (toifalar, hududlar, platformalar, chegaralar)
   if (method === 'GET' && path === '/api/admin/campaign-options') {
     return json({
       sectors: SECTORS.map((s) => ({ label: s.uz, items: s.items.map((c) => ({ id: c.id, label: c.uz })) })),
@@ -784,7 +784,7 @@ async function route(ctx, admin, method, path, url, request) {
     });
   }
 
-  // E'lonni tahrirlash: mini ilovadagi bilan bir xil tekshiruv. Biznesga xabar boradi.
+  // Vazifani tahrirlash: mini ilovadagi bilan bir xil tekshiruv. Biznesga xabar boradi.
   if (method === 'PATCH' && (m = path.match(/^\/api\/admin\/campaigns\/(\d+)$/))) {
     const id = Number(m[1]);
     const current = await db.prepare(`${CAMPAIGN_ADMIN_SELECT} WHERE c.id = ?1`).bind(id).first();
@@ -811,7 +811,7 @@ async function route(ctx, admin, method, path, url, request) {
     return json({ campaign: campaignOut(row) });
   }
 
-  // E'lon: moderatsiya qarori va yopish
+  // Vazifa: moderatsiya qarori va yopish
   if (method === 'POST' && (m = path.match(/^\/api\/admin\/campaigns\/(\d+)\/(moderation|close)$/))) {
     const id = Number(m[1]);
     if (m[2] === 'moderation') {

@@ -10,7 +10,7 @@ export const catLabel = (id, lang) => CATEGORIES.find((c) => c.id === id)?.[lang
 export const nicheLabel = (id, lang) =>
   NICHES.find((n) => n.id === id)?.[lang === 'ru' ? 'ru' : 'uz'] ?? catLabel(id, lang);
 
-// Hudud nomi. E'lonlarda 'all' (butun O'zbekiston) yoki bir nechta hudud bo'lishi mumkin: "Andijon, Namangan"
+// Hudud nomi. Vazifalarda 'all' (butun O'zbekiston) yoki bir nechta hudud bo'lishi mumkin: "Andijon, Namangan"
 export function regionLabel(id, lang) {
   const key = lang === 'ru' ? 'ru' : 'uz';
   if (id === ALL_REGIONS) return key === 'ru' ? 'Весь Узбекистан' : 'Butun O‘zbekiston';
@@ -34,7 +34,7 @@ const specText = (c, lang) => {
   ].filter(Boolean).join(' · ');
 };
 
-// UGC e'lon qatori: video biznesga topshiriladi, bloger o'z sahifasiga joylamaydi
+// UGC vazifa qatori: video biznesga topshiriladi, bloger o'z sahifasiga joylamaydi
 const ugcLine = (c, lang) => {
   if (c.content_mode !== 'ugc') return '';
   const months = Number(c.usage_months) || 0;
@@ -201,7 +201,7 @@ const uz = {
       : `👁 ${platform === 'Telegram' ? 'Postlaringiz' : 'Videolaringiz'} o‘rtacha nechta ko‘rish to‘playdi?`,
   askStats: (platform) =>
     [
-      '📊 Auditoriya statistikasi skrinshotini yuboring (ixtiyoriy, lekin tavsiya etamiz). Rasm yuborganlar ✅ “Tasdiqlangan” belgisi oladi, e’lonlarda birinchi ko‘rinadi va bizneslar ularni ko‘proq tanlaydi.',
+      '📊 Auditoriya statistikasi skrinshotini yuboring (ixtiyoriy, lekin tavsiya etamiz). Rasm yuborganlar ✅ “Tasdiqlangan” belgisi oladi, vazifalarda birinchi ko‘rinadi va bizneslar ularni ko‘proq tanlaydi.',
       '',
       {
         Instagram: '1-rasm: Instagram → Professional panel («Ваша панель») → «Главная», davr — 30 kun. Rasmda ko‘rishlar, obunachilar va o‘sish ko‘rinsin. Keyingi qadamda hududlar rasmini so‘raymiz.',
@@ -283,20 +283,20 @@ const uz = {
   useButtons: 'Iltimos, yuqoridagi tugmalardan birini tanlang.',
   staleButton: 'Bu tugma eskirgan.',
   doneBusiness: (summary) =>
-    `✅ <b>Ro‘yxatdan o‘tdingiz!</b>\n\n${summary}\n\nEndi ilovada reklama e’loni joylang. Blogerlar uni ko‘rib, so‘rov yuboradi, so‘rovlar shu botga keladi.`,
+    `✅ <b>Ro‘yxatdan o‘tdingiz!</b>\n\n${summary}\n\nEndi ilovada reklama vazifasi joylang. Blogerlar uni ko‘rib, so‘rov yuboradi, so‘rovlar shu botga keladi.`,
   doneBlogger: (summary) =>
-    `✅ <b>Ro‘yxatdan o‘tdingiz!</b>\n\n${summary}\n\nIlovada reklama e’lonlarini ko‘ring va yoqqaniga so‘rov yuboring. Javoblar shu botga keladi. Sizga mos yangi e’lon chiqsa, shu yerga xabar beramiz.`,
+    `✅ <b>Ro‘yxatdan o‘tdingiz!</b>\n\n${summary}\n\nIlovada reklama vazifalarini ko‘ring va yoqqaniga so‘rov yuboring. Javoblar shu botga keladi. Sizga mos yangi vazifa chiqsa, shu yerga xabar beramiz.`,
   donePending: (summary) =>
     `✅ <b>Ro‘yxatdan o‘tdingiz!</b>\n\n${summary}\n\n⏳ <b>Profilingiz moderatsiyada.</b> Jamoamiz uni tez orada ko‘rib chiqadi va natijani shu yerga yozadi.`,
   pendingHome: '⏳ Profilingiz moderatsiyada. Tasdiqlangach shu yerga xabar keladi.',
   approvedBusiness:
-    '🎉 <b>Profilingiz tasdiqlandi!</b>\n\nEndi ilovada blogerlarga taklif (e’lon) joylang:\n1. Barter yoki pullik turini tanlang va blogerga nima berishingizni yoki qancha to‘lashingizni yozing.\n2. Blogerlar so‘rov yuboradi (shu botga keladi), siz tanlaysiz.\n3. Bloger Reels, Stories yoki post chiqarib, sizni reklama qiladi.\n\n<b>Misol:</b> kafe blogerga 150 000 so‘mlik tushlik beradi (yoki reklama uchun pul to‘laydi), bloger video chiqaradi, uni ko‘rganlar kafega keladi.\n\n⚠️ Bu yerda mahsulot sotilmaydi: e’lon xaridorlar uchun emas, blogerlar uchun.',
+    '🎉 <b>Profilingiz tasdiqlandi!</b>\n\nEndi ilovada blogerlarga taklif (vazifa) joylang:\n1. Barter yoki pullik turini tanlang va blogerga nima berishingizni yoki qancha to‘lashingizni yozing.\n2. Blogerlar so‘rov yuboradi (shu botga keladi), siz tanlaysiz.\n3. Bloger Reels, Stories yoki post chiqarib, sizni reklama qiladi.\n\n<b>Misol:</b> kafe blogerga 150 000 so‘mlik tushlik beradi (yoki reklama uchun pul to‘laydi), bloger video chiqaradi, uni ko‘rganlar kafega keladi.\n\n⚠️ Bu yerda mahsulot sotilmaydi: vazifa xaridorlar uchun emas, blogerlar uchun.',
   approvedBlogger:
-    '🎉 <b>Profilingiz tasdiqlandi!</b>\n\nIlovada reklama e’lonlarini ko‘ring va yoqqaniga so‘rov yuboring. Javoblar shu botga keladi. Sizga mos yangi e’lon chiqsa, shu yerga xabar beramiz.',
+    '🎉 <b>Profilingiz tasdiqlandi!</b>\n\nIlovada reklama vazifalarini ko‘ring va yoqqaniga so‘rov yuboring. Javoblar shu botga keladi. Sizga mos yangi vazifa chiqsa, shu yerga xabar beramiz.',
   approvedUgcBlogger:
-    '🎉 <b>Profilingiz tasdiqlandi: UGC video uchun!</b>\n\nHozir ilovada UGC video e’lonlariga so‘rov yubora olasiz. Pullik va barter reklama Instagramda 500 obunachidan ochiladi. Obunachingiz 500 dan oshganda botda “Ma’lumotlarni yangilash” orqali ma’lumotlaringizni yangilang, biz kirishni ochamiz.',
+    '🎉 <b>Profilingiz tasdiqlandi: UGC video uchun!</b>\n\nHozir ilovada UGC video vazifalariga so‘rov yubora olasiz. Pullik va barter reklama Instagramda 500 obunachidan ochiladi. Obunachingiz 500 dan oshganda botda “Ma’lumotlarni yangilash” orqali ma’lumotlaringizni yangilang, biz kirishni ochamiz.',
   fullAccessOpened:
-    '🎉 <b>Pullik va barter reklama ochildi!</b>\n\nEndi ilovadagi barcha e’lonlarga so‘rov yubora olasiz.',
+    '🎉 <b>Pullik va barter reklama ochildi!</b>\n\nEndi ilovadagi barcha vazifalarga so‘rov yubora olasiz.',
   modFullAccess: '🔓 To‘liq kirish ochish',
   modFullOpened: (name) => `🔓 <b>To‘liq kirish ochildi</b> · ${esc(name)}`,
   ugcOnlyTag: '🎬 faqat UGC',
@@ -320,29 +320,29 @@ const uz = {
   openApp: '🚀 Ilovani ochish',
   updateProfile: '✏️ Ma’lumotlarni yangilash',
   rulesButton: '📋 Qoidalar',
-  guideButton: '🎬 E’lon qanday joylanadi?',
+  guideButton: '🎬 Vazifa qanday joylanadi?',
   // Pastki tugmalar klaviaturasi (services.js menuKeyboard)
   menuReady: '👇 Menyu tugmalari pastda. Yopilsa, yozish maydonining o‘ng tomonidagi belgini bosing.',
-  menu: { app: '🏠 Bosh menyu', xabarlar: '🔔 Xabarlar', qoidalar: '📋 Qoidalar', lang: '🌐 Til', privacy: '🔒 Maxfiylik', help: '❓ Yordam', taklif: '📄 Tijorat taklifi', video: '🎬 E’lon qanday joylanadi?' },
+  menu: { app: '🏠 Bosh menyu', xabarlar: '🔔 Xabarlar', qoidalar: '📋 Qoidalar', lang: '🌐 Til', privacy: '🔒 Maxfiylik', help: '❓ Yordam', taklif: '📄 Tijorat taklifi', video: '🎬 Vazifa qanday joylanadi?' },
   guideCaption:
-    '🎬 <b>Botda reklama e’loni qanday joylanadi?</b>\n\n2 daqiqalik video qo‘llanma: «E’lonlarim» → «Yangi», e’lon turini tanlash, formani to‘ldirish va blogerni qabul qilish.\n\nSavollar bo‘lsa: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
+    '🎬 <b>Botda reklama vazifasi qanday joylanadi?</b>\n\n2 daqiqalik video qo‘llanma: «Vazifalarim» → «Yangi», vazifa turini tanlash, formani to‘ldirish va blogerni qabul qilish.\n\nSavollar bo‘lsa: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   taklifCaption: '📄 <b>Miqyos tijorat taklifi</b>\n\nSavollar bo‘lsa: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   deleteBusiness: '🗑 Biznesni o‘chirish',
   bizDeleteConfirm:
-    'Biznesingiz, barcha reklama e’lonlaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi. Keyin qaytadan ro‘yxatdan o‘tasiz va profilingiz yana moderatsiyadan o‘tadi.\n\nDavom etilsinmi?',
+    'Biznesingiz, barcha reklama vazifalaringiz va ularga kelgan so‘rovlar butunlay o‘chiriladi. Keyin qaytadan ro‘yxatdan o‘tasiz va profilingiz yana moderatsiyadan o‘tadi.\n\nDavom etilsinmi?',
   bizDeleteYes: '🗑 Ha, o‘chirish',
   bizDeleted: '🗑 Biznesingiz va uning barcha ma’lumotlari o‘chirildi. Endi qaytadan ro‘yxatdan o‘ting.',
   errFinishRegistration: 'Avval ro‘yxatdan o‘tishni yakunlang: savollarga javob bering yoki /start yuboring.',
   errNotApproved: 'Profilingiz hali tasdiqlanmagan.',
-  home: (name) => `Assalomu alaykum, ${esc(name)}! Reklama e’lonlari va so‘rovlar ilovada.`,
+  home: (name) => `Assalomu alaykum, ${esc(name)}! Reklama vazifalari va so‘rovlar ilovada.`,
   help:
-    '<b>Miqyos</b> — bizneslar va blogerlar uchun reklama platformasi: barter yoki pul.\n\n/start — ro‘yxatdan o‘tish yoki bosh menyu\n/app — ilovani ochish\n/xabarlar — yangi e’lonlar haqida xabarlar (blogerlar uchun)\n/lang — tilni o‘zgartirish\n/privacy — maxfiylik siyosati\n/delete — ma’lumotlarimni o‘chirish\n/help — yordam\n\n📸 Instagram: <a href="https://www.instagram.com/miqyos.uz/">@miqyos.uz</a>\n💬 Menejer: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
+    '<b>Miqyos</b> — bizneslar va blogerlar uchun reklama platformasi: barter yoki pul.\n\n/start — ro‘yxatdan o‘tish yoki bosh menyu\n/app — ilovani ochish\n/xabarlar — yangi vazifalar haqida xabarlar (blogerlar uchun)\n/lang — tilni o‘zgartirish\n/privacy — maxfiylik siyosati\n/delete — ma’lumotlarimni o‘chirish\n/help — yordam\n\n📸 Instagram: <a href="https://www.instagram.com/miqyos.uz/">@miqyos.uz</a>\n💬 Menejer: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   notRegistered: 'Avval ro‘yxatdan o‘ting: /start',
   langSaved: 'Til saqlandi: O‘zbekcha 🇺🇿',
   privacy: (url) => `Qaysi ma’lumotlar yig‘iladi va qanday ishlatiladi: <a href="${esc(url)}">maxfiylik siyosati</a>.\n\nMa’lumotlaringizni o‘chirish uchun /delete yuboring.`,
   myId: (id) => `Sizning Telegram ID: <code>${Number(id)}</code>`,
   deleteConfirm:
-    'Profilingiz, e’lonlaringiz va so‘rovlaringiz butunlay o‘chiriladi. Buni qaytarib bo‘lmaydi. O‘chirilsinmi?',
+    'Profilingiz, vazifalaringiz va so‘rovlaringiz butunlay o‘chiriladi. Buni qaytarib bo‘lmaydi. O‘chirilsinmi?',
   deleteYes: '🗑 Ha, o‘chirish',
   deleteNo: 'Bekor qilish',
   deleted: 'Ma’lumotlaringiz o‘chirildi. Qaytadan foydalanish uchun /start yuboring.',
@@ -378,23 +378,23 @@ const uz = {
   modReplaced: '♻️ Eski karta: profil qayta yuborilgan, yangi karta pastda.',
   modGone: 'Foydalanuvchi topilmadi: profil o‘chirilgan bo‘lishi mumkin.',
   modNoRights: 'Bu tugma faqat moderatorlar uchun.',
-  pendingNone: 'Moderatsiyada profil yoki e’lon yo‘q.',
+  pendingNone: 'Moderatsiyada profil yoki vazifa yo‘q.',
   pendingCount: (n) => `⏳ Moderatsiyada: ${n} ta profil. Eng eskilari:`,
-  pendingAdsCount: (n) => `⏳ Moderatsiyada: ${n} ta reklama e’loni. Eng eskilari:`,
+  pendingAdsCount: (n) => `⏳ Moderatsiyada: ${n} ta reklama vazifasi. Eng eskilari:`,
   groupBound: (which) =>
     [
       {
         blogger: '✅ Guruh ulandi: bu yerga yangi blogerlar keladi.',
         business: '✅ Guruh ulandi: bu yerga yangi bizneslar keladi.',
-        ads: '✅ Guruh ulandi: bu yerga yangi reklama e’lonlari keladi.'
-      }[which] || '✅ Guruh ulandi: bu yerga yangi blogerlar, bizneslar va reklama e’lonlari keladi.',
+        ads: '✅ Guruh ulandi: bu yerga yangi reklama vazifalari keladi.'
+      }[which] || '✅ Guruh ulandi: bu yerga yangi blogerlar, bizneslar va reklama vazifalari keladi.',
       '',
       'Tasdiqlash tugmalarini guruhning istalgan a’zosi bosa oladi, shuning uchun guruhga faqat jamoangizni qo‘shing.',
       '',
       '/moderatsiya — tasdiq kutayotgan profillar'
     ].join('\n'),
   groupHelp:
-    'Guruhni ulash uchun:\n/ulash — hammasi shu guruhga\n/ulash bloger — yangi blogerlar\n/ulash biznes — yangi bizneslar\n/ulash elon — yangi reklama e’lonlari\n\n/moderatsiya — tasdiq kutayotgan profillar',
+    'Guruhni ulash uchun:\n/ulash — hammasi shu guruhga\n/ulash bloger — yangi blogerlar\n/ulash biznes — yangi bizneslar\n/ulash vazifa — yangi reklama vazifalari\n\n/moderatsiya — tasdiq kutayotgan profillar',
   groupNotAdmin: 'Guruhni faqat Miqyos adminlari ulay oladi.',
   adminPanel:
     '🔐 Admin panelga kirish havolasi tayyor. U 10 daqiqa ichida bir marta ishlaydi va brauzerni 30 kun eslab qoladi.\n\nHavolani hech kimga bermang.',
@@ -402,7 +402,7 @@ const uz = {
   adminNewCampaign: (c) =>
     [
       '#Yangi_elon',
-      '📢 <b>Yangi reklama e’loni</b>',
+      '📢 <b>Yangi reklama vazifasi</b>',
       `«${esc(c.title)}» · ${esc(catLabel(c.category, 'uz'))}`,
       `🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})`,
       `${c.deal_type === 'money' ? '💵 Pullik · to‘lov' : '🤝 Barter · mahsulot qiymati'}: ${fmtNum(c.value)} so‘m`,
@@ -414,18 +414,18 @@ const uz = {
       c.moderation === 'pending' ? '\n⏳ Moderatsiyada: tasdiqlangach blogerlarga ko‘rinadi.' : ''
     ].filter(Boolean).join('\n').trim(),
   adminNewImage: (c) =>
-    `#Elon_rasmi\n🖼 <b>Reklama e’loniga rasm qo‘shildi</b>\n«${esc(c.title)}» · 🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})${c.moderation === 'pending' ? '\n\n⏳ Moderatsiyada: tasdiqlangach blogerlarga ko‘rinadi.' : ''}`,
-  adApproved: (name) => `✅ <b>E’lon tasdiqlandi</b> · ${esc(name)}`,
-  adRejected: (name) => `❌ <b>E’lon rad etildi</b> · ${esc(name)}`,
+    `#Elon_rasmi\n🖼 <b>Reklama vazifasiga rasm qo‘shildi</b>\n«${esc(c.title)}» · 🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})${c.moderation === 'pending' ? '\n\n⏳ Moderatsiyada: tasdiqlangach blogerlarga ko‘rinadi.' : ''}`,
+  adApproved: (name) => `✅ <b>Vazifa tasdiqlandi</b> · ${esc(name)}`,
+  adRejected: (name) => `❌ <b>Vazifa rad etildi</b> · ${esc(name)}`,
   toBusinessAdPending: (title) =>
-    `⏳ «${esc(title)}» reklama e’loningiz moderatsiyaga yuborildi. Jamoamiz tasdiqlagach blogerlar uni ilovada ko‘radi.`,
-  toBusinessAdApproved: (title) => `✅ «${esc(title)}» reklama e’loningiz tasdiqlandi. Endi blogerlar uni ilovada ko‘radi.`,
+    `⏳ «${esc(title)}» reklama vazifangiz moderatsiyaga yuborildi. Jamoamiz tasdiqlagach blogerlar uni ilovada ko‘radi.`,
+  toBusinessAdApproved: (title) => `✅ «${esc(title)}» reklama vazifangiz tasdiqlandi. Endi blogerlar uni ilovada ko‘radi.`,
   toBusinessAdRejected: (title) =>
-    `«${esc(title)}» reklama e’loningiz tasdiqlanmadi. Shartlar va rasmni tekshirib, yangi e’lon joylashingiz mumkin.`,
-  // Yangi e'lon haqida blogerga xabar (src/broadcast.js)
+    `«${esc(title)}» reklama vazifangiz tasdiqlanmadi. Shartlar va rasmni tekshirib, yangi vazifa joylashingiz mumkin.`,
+  // Yangi vazifa haqida blogerga xabar (src/broadcast.js)
   newAdForBlogger: (c) =>
     [
-      '🆕 <b>Sizga mos yangi reklama e’loni</b>',
+      '🆕 <b>Sizga mos yangi reklama vazifasi</b>',
       '',
       [
         `«${esc(c.title)}» · ${esc(catLabel(c.category, 'uz'))}`,
@@ -440,43 +440,43 @@ const uz = {
       '',
       'Batafsil ko‘rish va so‘rov yuborish uchun pastdagi tugmani bosing.'
     ].join('\n'),
-  // Yangi tasdiqlangan blogerga hozir ochiq mos e'lonlar (services.js dagi sendOpenAds)
+  // Yangi tasdiqlangan blogerga hozir ochiq mos vazifalar (services.js dagi sendOpenAds)
   openAdsForBlogger: (ads, total) =>
     [
-      `📢 <b>Sizga mos ochiq reklama e’lonlari: ${total} ta</b>`,
+      `📢 <b>Sizga mos ochiq reklama vazifalari: ${total} ta</b>`,
       '',
       ads
         .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Pullik' : '🤝 Barter'}${ugcTag(c, 'uz')}: ${fmtNum(c.value)} so‘m`)
         .join('\n\n'),
       total > ads.length ? `\n…va yana ${total - ads.length} ta. Hammasi ilovada.` : '',
       '',
-      'Batafsil ko‘rish va so‘rov yuborish uchun e’lon tugmasini bosing. Yangi mos e’lon chiqsa, shu yerga xabar keladi.'
+      'Batafsil ko‘rish va so‘rov yuborish uchun vazifa tugmasini bosing. Yangi mos vazifa chiqsa, shu yerga xabar keladi.'
     ].filter((s, i) => s !== '' || i !== 3).join('\n'),
   openAdButton: (title) => `👀 ${title.length > 40 ? `${title.slice(0, 39)}…` : title}`,
-  allAdsButton: '📋 Barcha e’lonlar',
-  viewAd: '👀 E’lonni ko‘rish',
+  allAdsButton: '📋 Barcha vazifalar',
+  viewAd: '👀 Vazifani ko‘rish',
   notifyOffButton: '🔕 Bunday xabarlarni o‘chirish',
   notifyOnButton: '🔔 Xabarlarni yoqish',
-  notifyOff: '🔕 Yangi e’lonlar haqidagi xabarlar o‘chirildi. Qayta yoqish uchun /xabarlar yuboring.',
-  notifyOn: '🔔 Xabarlar yoqildi: sizga mos yangi reklama e’loni chiqsa, shu yerga xabar keladi.',
+  notifyOff: '🔕 Yangi vazifalar haqidagi xabarlar o‘chirildi. Qayta yoqish uchun /xabarlar yuboring.',
+  notifyOn: '🔔 Xabarlar yoqildi: sizga mos yangi reklama vazifasi chiqsa, shu yerga xabar keladi.',
   notifyStatus: (on) =>
-    `${on ? '🔔 Sizga mos yangi reklama e’lonlari haqida xabarlar <b>yoqilgan</b>.' : '🔕 Yangi reklama e’lonlari haqida xabarlar <b>o‘chirilgan</b>.'}\n\nMos e’lon: platformangiz, auditoriyangiz hududi (yoki butun O‘zbekiston) va obunachilar talabi to‘g‘ri keladi.`,
+    `${on ? '🔔 Sizga mos yangi reklama vazifalari haqida xabarlar <b>yoqilgan</b>.' : '🔕 Yangi reklama vazifalari haqida xabarlar <b>o‘chirilgan</b>.'}\n\nMos vazifa: platformangiz, auditoriyangiz hududi (yoki butun O‘zbekiston) va obunachilar talabi to‘g‘ri keladi.`,
   notifyBloggersOnly: 'Bu sozlama blogerlar uchun.',
-  imageSaved: (title) => `🖼 «${esc(title)}» reklama e’loniga rasm qo‘shildi. Blogerlar uni ilovada ko‘radi.`,
-  adminClose: '🚫 E’lonni yopish',
+  imageSaved: (title) => `🖼 «${esc(title)}» reklama vazifasiga rasm qo‘shildi. Blogerlar uni ilovada ko‘radi.`,
+  adminClose: '🚫 Vazifani yopish',
   adminClosed: '🚫 <b>Siz yopdingiz.</b>',
-  adminAlreadyClosed: 'E’lon allaqachon yopilgan.',
+  adminAlreadyClosed: 'Vazifa allaqachon yopilgan.',
   toBusinessClosed: (title) =>
-    `«${esc(title)}» reklama e’loningiz moderator tomonidan yopildi. Savollar bo‘lsa, shu botga yozing.`,
+    `«${esc(title)}» reklama vazifangiz moderator tomonidan yopildi. Savollar bo‘lsa, shu botga yozing.`,
   toBusinessPosted: (title) =>
-    `📣 Miqyos jamoasi sizning nomingizdan «${esc(title)}» reklama e’lonini joyladi. Uni ilovadagi "Mening e’lonlarim" bo‘limida ko‘ring. Blogerlarning so‘rovlari sizga keladi. Savollar bo‘lsa, shu botga yozing.`,
+    `📣 Miqyos jamoasi sizning nomingizdan «${esc(title)}» reklama vazifasini joyladi. Uni ilovadagi "Mening vazifalarim" bo‘limida ko‘ring. Blogerlarning so‘rovlari sizga keladi. Savollar bo‘lsa, shu botga yozing.`,
   toBusinessEdited: (title) =>
-    `✏️ «${esc(title)}» reklama e’loningiz moderator tomonidan tahrirlandi. Yangi ko‘rinishini ilovadagi "Mening e’lonlarim" bo‘limida ko‘ring. Savollar bo‘lsa, shu botga yozing.`,
+    `✏️ «${esc(title)}» reklama vazifangiz moderator tomonidan tahrirlandi. Yangi ko‘rinishini ilovadagi "Mening vazifalarim" bo‘limida ko‘ring. Savollar bo‘lsa, shu botga yozing.`,
   // Telegram profili va telefon raqami faqat qabul qilingach ko'rsatiladi (statusAccepted)
   newApplication: (a, decided = false) =>
     [
       '🆕 <b>Yangi so‘rov</b>',
-      `Reklama e’loni: «${esc(a.title)}»`,
+      `Reklama vazifasi: «${esc(a.title)}»`,
       '',
       ...[
         `👤 ${esc(a.blogger_name)}${a.stats_file_id ? ' · ✅ Tasdiqlangan' : ''}`,
@@ -507,10 +507,10 @@ const uz = {
       ? 'Siz bloger sifatida ro‘yxatdan o‘tgansiz. Havolani biznesning boshqa Telegram akkauntidan oching.'
       : 'Profilingiz tasdiqlanmagan, biznesni qabul qila olmaysiz. Miqyos menejeriga yozing: @Miqyos_menejer',
   claimPreview: (b, url) =>
-    `🏪 <b>${esc(b.company)}</b>\n🏷 ${esc(catLabel(b.category, 'uz'))}\n\nMiqyos jamoasi shu biznesni platformaga kiritgan. Qabul qilsangiz, uning e’lonlari va so‘rovlarini shu Telegram akkauntdan o‘zingiz boshqarasiz.\n\nDavom etib, <a href="${esc(url)}">maxfiylik siyosati</a>ga rozilik bildirasiz.`,
+    `🏪 <b>${esc(b.company)}</b>\n🏷 ${esc(catLabel(b.category, 'uz'))}\n\nMiqyos jamoasi shu biznesni platformaga kiritgan. Qabul qilsangiz, uning vazifalari va so‘rovlarini shu Telegram akkauntdan o‘zingiz boshqarasiz.\n\nDavom etib, <a href="${esc(url)}">maxfiylik siyosati</a>ga rozilik bildirasiz.`,
   claimAccept: '✅ Ha, bu mening biznesim',
   claimDone: (company, ads, waiting) =>
-    `🎉 <b>${esc(company)}</b> endi sizniki.\n\nE’lonlar: ${ads} ta${waiting ? `\nJavobingizni kutayotganlar: ${waiting} ta` : ''}\n\nYangi so‘rovlar endi shu botga keladi.`,
+    `🎉 <b>${esc(company)}</b> endi sizniki.\n\nVazifalar: ${ads} ta${waiting ? `\nJavobingizni kutayotganlar: ${waiting} ta` : ''}\n\nYangi so‘rovlar endi shu botga keladi.`,
   claimNotice: (company, u) =>
     `🤝 <b>${esc(company)}</b> egasiga topshirildi: ${mention(u.tg_id, u.first_name || u.name || '')}${at(u.username)}. Endi uni biznesning o‘zi boshqaradi.`,
   accept: '✅ Qabul qilish',
@@ -520,10 +520,10 @@ const uz = {
   remindManagedPending: (company, n) => `#Jamoa_biznesi\n⏳ <b>${esc(company)}</b>: ${n} ta so‘rov 2 kundan beri javobsiz. Admin panelda javob bering.`,
   remindPost: (title, ugc = false) =>
     ugc
-      ? `⏳ <b>«${esc(title)}» e’loni muddati o‘tdi.</b>\n\nVideo tayyor bo‘lsa, uni shu botga yuboring (videoni o‘z sahifangizga joylamang). Kechikayotgan bo‘lsangiz, biznesga xabar bering.`
-      : `⏳ <b>«${esc(title)}» e’loni muddati o‘tdi.</b>\n\nReklamani joylagan bo‘lsangiz, post havolasini ilovada yuboring. Kechikayotgan bo‘lsangiz, biznesga xabar bering.`,
+      ? `⏳ <b>«${esc(title)}» vazifasi muddati o‘tdi.</b>\n\nVideo tayyor bo‘lsa, uni shu botga yuboring (videoni o‘z sahifangizga joylamang). Kechikayotgan bo‘lsangiz, biznesga xabar bering.`
+      : `⏳ <b>«${esc(title)}» vazifasi muddati o‘tdi.</b>\n\nReklamani joylagan bo‘lsangiz, post havolasini ilovada yuboring. Kechikayotgan bo‘lsangiz, biznesga xabar bering.`,
   remindReview: (a) =>
-    `⏳ <b>Natija tekshiruvingizni kutyapti</b>\nReklama e’loni: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\n${a.content_mode === 'ugc' ? 'Videoni ko‘rib, «Bajarildi» yoki «Tuzatish kerak»' : 'Postni ko‘rib, «Bajarildi» yoki «Muammo bor»'} tugmasini bosing.`,
+    `⏳ <b>Natija tekshiruvingizni kutyapti</b>\nReklama vazifasi: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\n${a.content_mode === 'ugc' ? 'Videoni ko‘rib, «Bajarildi» yoki «Tuzatish kerak»' : 'Postni ko‘rib, «Bajarildi» yoki «Muammo bor»'} tugmasini bosing.`,
   remindReg: '👋 <b>Ro‘yxatdan o‘tishingiz tugallanmagan.</b>\n\nBir necha savol qoldi. To‘xtagan joyingizdan davom eting.',
   remindReg2: (step, platform) =>
     [
@@ -554,13 +554,13 @@ const uz = {
         : '🛡 Bloger reklamani joylagach, post havolasi shu botga keladi: tekshirib, «Bajarildi» deb tasdiqlaysiz.'
     ].join('\n'),
   statusRejected: '❌ <b>Rad etildi.</b>',
-  campaignFilled: (title) => `🏁 <b>${esc(title)}</b>\nBarcha o‘rinlar to‘ldi, e’lon yopildi.`,
+  campaignFilled: (title) => `🏁 <b>${esc(title)}</b>\nBarcha o‘rinlar to‘ldi, vazifa yopildi.`,
   decidedAccepted: 'Qabul qilindi',
   decidedRejected: 'Rad etildi',
   toBloggerAccepted: (a) =>
     [
       '🎉 <b>So‘rovingiz qabul qilindi!</b>',
-      `Reklama e’loni: «${esc(a.title)}»`,
+      `Reklama vazifasi: «${esc(a.title)}»`,
       '',
       'Biznes bilan bog‘laning:',
       `🏪 ${esc(a.company)}`,
@@ -582,22 +582,22 @@ const uz = {
     [
       `👋 Assalomu alaykum${name ? `, ${esc(name)}` : ''}!`,
       '',
-      'Quyidagi reklama e’lonlariga yuborgan so‘rovlaringizga e’lon beruvchilardan javob bo‘lmadi. Javobsiz kutib qolmasligingiz uchun ularni yopdik:',
+      'Quyidagi reklama vazifalariga yuborgan so‘rovlaringizga vazifa beruvchilardan javob bo‘lmadi. Javobsiz kutib qolmasligingiz uchun ularni yopdik:',
       ...titles.map((t) => `• «${esc(t)}»`),
       '',
       'Bu sizga yoki sahifangizga berilgan baho emas.',
       '',
-      '🤝 Biz biznes egalari bilan gaplashyapmiz, tez orada e’lonlar ko‘payadi. Iltimos, biroz kuting.',
+      '🤝 Biz biznes egalari bilan gaplashyapmiz, tez orada vazifalar ko‘payadi. Iltimos, biroz kuting.',
       '',
       'Sabringiz uchun rahmat! 💙',
       'Miqyos jamoasi'
     ].join('\n'),
-  toBloggerRejected: (a) => `So‘rovingiz rad etildi.\nReklama e’loni: «${esc(a.title)}»\n\nIlovada boshqa reklama e’lonlari ham bor.`,
+  toBloggerRejected: (a) => `So‘rovingiz rad etildi.\nReklama vazifasi: «${esc(a.title)}»\n\nIlovada boshqa reklama vazifalari ham bor.`,
   // Xavfsiz hamkorlik: natija (src/results.js)
   resultSubmitted: (a, again = false) =>
     [
       again ? '🔁 <b>Bloger natijani qayta yubordi</b>' : a.content_mode === 'ugc' ? '📬 <b>Bloger videoni topshirdi</b>' : '📬 <b>Bloger reklamani joyladi</b>',
-      `Reklama e’loni: «${esc(a.title)}»`,
+      `Reklama vazifasi: «${esc(a.title)}»`,
       `👤 ${esc(a.blogger_name)}`,
       a.result_file_id ? '🎬 Video yuqoridagi xabarda. Ko‘rinmasa, «Videoni qayta yuborish» ni bosing.' : `🔗 ${esc(a.post_url)}`,
       ...(a.result_views != null ? [`👁 Ko‘rishlar: ${fmtNum(a.result_views)}`] : []),
@@ -620,10 +620,10 @@ const uz = {
   ugcVideoPrompt: (a) =>
     `🎬 <b>«${esc(a.title)}»</b> uchun tayyor videoni shu chatga yuboring.\n\nSifati buzilmasligi uchun <b>fayl sifatida</b> yuborgan ma’qul (📎 → Fayl). Izoh yozmoqchi bo‘lsangiz, video ostiga yozing.`,
   ugcVideoSent: (a) =>
-    `✅ <b>Video biznesga yuborildi</b>\nReklama e’loni: «${esc(a.title)}» · 🏪 ${esc(a.company)}\n\nBiznes tekshirib, «Bajarildi» deydi yoki tuzatish so‘raydi. Boshqa variantini yubormoqchi bo‘lsangiz, pastdagi tugmani bosing.`,
-  ugcChoose: 'Bu video qaysi e’lon uchun? Tanlang:',
-  ugcNoOpen: 'Hozir video kutayotgan UGC so‘rovingiz yo‘q. Video faqat biznes so‘rovingizni qabul qilgan UGC e’lon uchun yuboriladi.',
-  ugcNotVideo: 'Bu video emas. UGC e’lon uchun videoni (MP4 yoki MOV) shu chatga yuboring.',
+    `✅ <b>Video biznesga yuborildi</b>\nReklama vazifasi: «${esc(a.title)}» · 🏪 ${esc(a.company)}\n\nBiznes tekshirib, «Bajarildi» deydi yoki tuzatish so‘raydi. Boshqa variantini yubormoqchi bo‘lsangiz, pastdagi tugmani bosing.`,
+  ugcChoose: 'Bu video qaysi vazifa uchun? Tanlang:',
+  ugcNoOpen: 'Hozir video kutayotgan UGC so‘rovingiz yo‘q. Video faqat biznes so‘rovingizni qabul qilgan UGC vazifa uchun yuboriladi.',
+  ugcNotVideo: 'Bu video emas. UGC vazifa uchun videoni (MP4 yoki MOV) shu chatga yuboring.',
   ugcVideoGone: 'Bu so‘rovga video yuborib bo‘lmaydi: natija tasdiqlangan yoki so‘rov topilmadi.',
   ugcVideoResent: 'Video yuborildi.',
   ugcVideoFail: 'Videoni yuborib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.',
@@ -637,14 +637,14 @@ const uz = {
   toBloggerResultConfirmed: (a, link) =>
     [
       '🎉 <b>Biznes natijani tasdiqladi!</b>',
-      `Reklama e’loni: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
+      `Reklama vazifasi: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
       ...(a.review ? ['', `💬 Biznes fikri: «${esc(a.review)}»`] : []),
       ...(link ? ['', `Hamkorlik Miqyos saytidagi keyslarda: ${esc(link)}`] : [])
     ].join('\n'),
   toBloggerResultDisputed: (a) =>
     [
       '⚠️ <b>Biznes natija bo‘yicha muammo borligini aytdi</b>',
-      `Reklama e’loni: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
+      `Reklama vazifasi: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
       ...(a.dispute_note ? [`💬 ${esc(a.dispute_note)}`] : []),
       '',
       a.content_mode === 'ugc'
@@ -677,7 +677,7 @@ const uz = {
   complaintReasons: {
     no_product: 'Mahsulot yoki pul berilmadi',
     no_answer: 'Javob bermayapti',
-    extra_demand: 'E’londa yo‘q narsa so‘radi',
+    extra_demand: 'Vazifada yo‘q narsa so‘radi',
     other: 'Boshqa'
   },
   complaintBlock: '🚫 Biznesni bloklash',
@@ -699,10 +699,10 @@ const uz = {
   caseHiddenShort: 'Keys saytdan yashirildi.',
   caseShownShort: 'Keys saytda yana ko‘rinadi.',
   errAlreadyDecided: 'Bu so‘rov bo‘yicha qaror allaqachon qabul qilingan.',
-  errCampaignFull: 'Bu reklama e’lonida bo‘sh o‘rin qolmagan.',
+  errCampaignFull: 'Bu reklama vazifasida bo‘sh o‘rin qolmagan.',
   errNotFound: 'So‘rov topilmadi.',
   stats: (s) =>
-    `📊 <b>Statistika</b>\nBizneslar: ${s.businesses}\nBlogerlar: ${s.bloggers}\nModeratsiyada: ${s.pending} profil, ${s.pending_ads} e’lon\nFaol e’lonlar: ${s.active}\nSo‘rovlar: ${s.applications} (qabul qilingan: ${s.accepted})`,
+    `📊 <b>Statistika</b>\nBizneslar: ${s.businesses}\nBlogerlar: ${s.bloggers}\nModeratsiyada: ${s.pending} profil, ${s.pending_ads} vazifa\nFaol vazifalar: ${s.active}\nSo‘rovlar: ${s.applications} (qabul qilingan: ${s.accepted})`,
   summaryBusiness: (u) =>
     `🏪 ${esc(u.company)}\n👤 ${esc(u.name)}\n🏷 ${esc(catLabel(u.category, 'uz'))}${u.region ? `\n${regionLine(u.region, 'uz')}` : ''}\n📞 ${esc(formatPhone(u.phone))}`,
   summaryBlogger: (u) =>
@@ -720,9 +720,9 @@ const uz = {
   commands: [
     { command: 'start', description: 'Ro‘yxatdan o‘tish yoki bosh menyu' },
     { command: 'app', description: 'Ilovani ochish' },
-    { command: 'xabarlar', description: 'Yangi e’lonlar haqida xabarlar' },
+    { command: 'xabarlar', description: 'Yangi vazifalar haqida xabarlar' },
     { command: 'qoidalar', description: 'Hamkorlik qoidalari' },
-    { command: 'video', description: 'E’lon qanday joylanadi (video)' },
+    { command: 'video', description: 'Vazifa qanday joylanadi (video)' },
     { command: 'lang', description: 'Tilni o‘zgartirish' },
     { command: 'privacy', description: 'Maxfiylik siyosati' },
     { command: 'help', description: 'Yordam' }
@@ -735,12 +735,12 @@ const uz = {
     { command: 'korishlar', description: 'Keyslar ko‘rishlarini yangilash' }
   ],
   description:
-    'Miqyos — bizneslar va blogerlar uchun reklama platformasi: barter yoki pul. Bizneslar reklama e’loni joylaydi, blogerlar so‘rov yuboradi, javoblar shu botga keladi.',
+    'Miqyos — bizneslar va blogerlar uchun reklama platformasi: barter yoki pul. Bizneslar reklama vazifasi joylaydi, blogerlar so‘rov yuboradi, javoblar shu botga keladi.',
   shortDescription: 'Bizneslar va blogerlar: barter yoki pullik reklama.',
 
   // Eski bot (oldbot.js) yangi botga yo'naltiradi
   botMoved: (username) =>
-    `Miqyos boti yangi manzilga ko‘chdi: <b>@${esc(username)}</b>\n\nMa’lumotlaringiz saqlangan, qayta ro‘yxatdan o‘tish shart emas. Pastdagi tugmani bosing va yangi botda «Start» ni bosing. Yangi e’lonlar va javoblar endi o‘sha botga keladi.`,
+    `Miqyos boti yangi manzilga ko‘chdi: <b>@${esc(username)}</b>\n\nMa’lumotlaringiz saqlangan, qayta ro‘yxatdan o‘tish shart emas. Pastdagi tugmani bosing va yangi botda «Start» ni bosing. Yangi vazifalar va javoblar endi o‘sha botga keladi.`,
   botMovedButton: '➡️ Yangi botga o‘tish',
   botMovedShort: (username) => `Bot @${username} ga ko‘chdi. O‘sha botni oching.`,
   oldBotDescription: (username) =>
@@ -852,20 +852,20 @@ const ru = {
   useButtons: 'Пожалуйста, выберите один из вариантов выше.',
   staleButton: 'Эта кнопка устарела.',
   doneBusiness: (summary) =>
-    `✅ <b>Регистрация завершена!</b>\n\n${summary}\n\nТеперь разместите рекламное объявление в приложении. Блогеры увидят его и отправят отклики, а они придут в этот бот.`,
+    `✅ <b>Регистрация завершена!</b>\n\n${summary}\n\nТеперь разместите рекламное задание в приложении. Блогеры увидят его и отправят отклики, а они придут в этот бот.`,
   doneBlogger: (summary) =>
-    `✅ <b>Регистрация завершена!</b>\n\n${summary}\n\nСмотрите рекламные объявления в приложении и откликайтесь на понравившиеся. Ответы придут в этот бот. Когда появится подходящее вам объявление, мы напишем сюда.`,
+    `✅ <b>Регистрация завершена!</b>\n\n${summary}\n\nСмотрите рекламные задания в приложении и откликайтесь на понравившиеся. Ответы придут в этот бот. Когда появится подходящее вам задание, мы напишем сюда.`,
   donePending: (summary) =>
     `✅ <b>Регистрация завершена!</b>\n\n${summary}\n\n⏳ <b>Ваш профиль на модерации.</b> Команда скоро его проверит и напишет результат сюда.`,
   pendingHome: '⏳ Ваш профиль на модерации. Когда его одобрят, мы напишем сюда.',
   approvedBusiness:
-    '🎉 <b>Ваш профиль одобрен!</b>\n\nТеперь разместите в приложении предложение (объявление) для блогеров:\n1. Выберите тип, бартер или платно, и напишите, что дадите блогеру или сколько заплатите.\n2. Блогеры отправят отклики (придут в этот бот), вы выбираете.\n3. Блогер выпускает Reels, Stories или пост и рекламирует вас.\n\n<b>Пример:</b> кафе даёт блогеру обед на 150 000 сум (или платит за рекламу деньгами), блогер снимает видео, а зрители приходят в кафе.\n\n⚠️ Здесь товары не продаются: объявление адресовано блогерам, а не покупателям.',
+    '🎉 <b>Ваш профиль одобрен!</b>\n\nТеперь разместите в приложении предложение (задание) для блогеров:\n1. Выберите тип, бартер или платно, и напишите, что дадите блогеру или сколько заплатите.\n2. Блогеры отправят отклики (придут в этот бот), вы выбираете.\n3. Блогер выпускает Reels, Stories или пост и рекламирует вас.\n\n<b>Пример:</b> кафе даёт блогеру обед на 150 000 сум (или платит за рекламу деньгами), блогер снимает видео, а зрители приходят в кафе.\n\n⚠️ Здесь товары не продаются: задание адресовано блогерам, а не покупателям.',
   approvedBlogger:
-    '🎉 <b>Ваш профиль одобрен!</b>\n\nСмотрите рекламные объявления в приложении и откликайтесь на понравившиеся. Ответы придут в этот бот. Когда появится подходящее вам объявление, мы напишем сюда.',
+    '🎉 <b>Ваш профиль одобрен!</b>\n\nСмотрите рекламные задания в приложении и откликайтесь на понравившиеся. Ответы придут в этот бот. Когда появится подходящее вам задание, мы напишем сюда.',
   approvedUgcBlogger:
-    '🎉 <b>Ваш профиль одобрен: для UGC-видео!</b>\n\nСейчас вы можете откликаться в приложении на объявления UGC-видео. Платная и бартерная реклама открывается от 500 подписчиков в Instagram. Когда наберёте 500, обновите данные в боте через «Обновить данные», и мы откроем доступ.',
+    '🎉 <b>Ваш профиль одобрен: для UGC-видео!</b>\n\nСейчас вы можете откликаться в приложении на задания UGC-видео. Платная и бартерная реклама открывается от 500 подписчиков в Instagram. Когда наберёте 500, обновите данные в боте через «Обновить данные», и мы откроем доступ.',
   fullAccessOpened:
-    '🎉 <b>Открыта платная и бартерная реклама!</b>\n\nТеперь можно откликаться на все объявления в приложении.',
+    '🎉 <b>Открыта платная и бартерная реклама!</b>\n\nТеперь можно откликаться на все задания в приложении.',
   modFullAccess: '🔓 Открыть полный доступ',
   modFullOpened: (name) => `🔓 <b>Полный доступ открыт</b> · ${esc(name)}`,
   ugcOnlyTag: '🎬 только UGC',
@@ -889,27 +889,27 @@ const ru = {
   openApp: '🚀 Открыть приложение',
   updateProfile: '✏️ Обновить данные',
   rulesButton: '📋 Правила',
-  guideButton: '🎬 Как разместить объявление?',
+  guideButton: '🎬 Как разместить задание?',
   menuReady: '👇 Кнопки меню внизу. Если они скрыты, нажмите значок справа в поле ввода.',
-  menu: { app: '🏠 Главное меню', xabarlar: '🔔 Уведомления', qoidalar: '📋 Правила', lang: '🌐 Язык', privacy: '🔒 Конфиденциальность', help: '❓ Помощь', taklif: '📄 Коммерческое предложение', video: '🎬 Как разместить объявление?' },
+  menu: { app: '🏠 Главное меню', xabarlar: '🔔 Уведомления', qoidalar: '📋 Правила', lang: '🌐 Язык', privacy: '🔒 Конфиденциальность', help: '❓ Помощь', taklif: '📄 Коммерческое предложение', video: '🎬 Как разместить задание?' },
   guideCaption:
-    '🎬 <b>Как разместить рекламное объявление в боте?</b>\n\nВидеоинструкция на 2 минуты (на узбекском): «Мои объявления» → «Новое», тип объявления, заполнение формы и выбор блогера.\n\nЕсли есть вопросы: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
+    '🎬 <b>Как разместить рекламное задание в боте?</b>\n\nВидеоинструкция на 2 минуты (на узбекском): «Мои задания» → «Новое», тип задания, заполнение формы и выбор блогера.\n\nЕсли есть вопросы: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   taklifCaption: '📄 <b>Коммерческое предложение Miqyos</b>\n\nЕсли есть вопросы: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   deleteBusiness: '🗑 Удалить бизнес',
   bizDeleteConfirm:
-    'Ваш бизнес, все рекламные объявления и отклики на них будут удалены навсегда. Затем вы зарегистрируетесь заново, и профиль снова пройдёт модерацию.\n\nПродолжить?',
+    'Ваш бизнес, все рекламные задания и отклики на них будут удалены навсегда. Затем вы зарегистрируетесь заново, и профиль снова пройдёт модерацию.\n\nПродолжить?',
   bizDeleteYes: '🗑 Да, удалить',
   bizDeleted: '🗑 Бизнес и все его данные удалены. Теперь зарегистрируйтесь заново.',
   errFinishRegistration: 'Сначала завершите регистрацию: ответьте на вопросы или отправьте /start.',
   errNotApproved: 'Ваш профиль ещё не одобрен.',
-  home: (name) => `Здравствуйте, ${esc(name)}! Рекламные объявления и отклики — в приложении.`,
+  home: (name) => `Здравствуйте, ${esc(name)}! Рекламные задания и отклики — в приложении.`,
   help:
-    '<b>Miqyos</b> — рекламная платформа для бизнеса и блогеров: бартер или деньги.\n\n/start — регистрация или главное меню\n/app — открыть приложение\n/xabarlar — уведомления о новых объявлениях (для блогеров)\n/lang — сменить язык\n/privacy — политика конфиденциальности\n/delete — удалить мои данные\n/help — помощь\n\n📸 Instagram: <a href="https://www.instagram.com/miqyos.uz/">@miqyos.uz</a>\n💬 Менеджер: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
+    '<b>Miqyos</b> — рекламная платформа для бизнеса и блогеров: бартер или деньги.\n\n/start — регистрация или главное меню\n/app — открыть приложение\n/xabarlar — уведомления о новых заданиях (для блогеров)\n/lang — сменить язык\n/privacy — политика конфиденциальности\n/delete — удалить мои данные\n/help — помощь\n\n📸 Instagram: <a href="https://www.instagram.com/miqyos.uz/">@miqyos.uz</a>\n💬 Менеджер: <a href="https://t.me/Miqyos_menejer">@Miqyos_menejer</a>',
   notRegistered: 'Сначала пройдите регистрацию: /start',
   langSaved: 'Язык сохранён: Русский 🇷🇺',
   privacy: (url) => `Какие данные собираются и как используются: <a href="${esc(url)}">политика конфиденциальности</a>.\n\nЧтобы удалить свои данные, отправьте /delete.`,
   myId: (id) => `Ваш Telegram ID: <code>${Number(id)}</code>`,
-  deleteConfirm: 'Ваш профиль, объявления и отклики будут удалены навсегда. Отменить это нельзя. Удалить?',
+  deleteConfirm: 'Ваш профиль, задания и отклики будут удалены навсегда. Отменить это нельзя. Удалить?',
   deleteYes: '🗑 Да, удалить',
   deleteNo: 'Отмена',
   deleted: 'Ваши данные удалены. Чтобы снова пользоваться ботом, отправьте /start.',
@@ -944,23 +944,23 @@ const ru = {
   modAlready: 'Решение по этому профилю уже принято.',
   modGone: 'Пользователь не найден: возможно, профиль удалён.',
   modNoRights: 'Эта кнопка только для модераторов.',
-  pendingNone: 'На модерации нет ни профилей, ни объявлений.',
+  pendingNone: 'На модерации нет ни профилей, ни заданий.',
   pendingCount: (n) => `⏳ Профилей на модерации: ${n}. Самые ранние:`,
-  pendingAdsCount: (n) => `⏳ Объявлений на модерации: ${n}. Самые ранние:`,
+  pendingAdsCount: (n) => `⏳ Заданий на модерации: ${n}. Самые ранние:`,
   groupBound: (which) =>
     [
       {
         blogger: '✅ Группа подключена: сюда будут приходить новые блогеры.',
         business: '✅ Группа подключена: сюда будут приходить новые бизнесы.',
-        ads: '✅ Группа подключена: сюда будут приходить новые рекламные объявления.'
-      }[which] || '✅ Группа подключена: сюда будут приходить новые блогеры, бизнесы и рекламные объявления.',
+        ads: '✅ Группа подключена: сюда будут приходить новые рекламные задания.'
+      }[which] || '✅ Группа подключена: сюда будут приходить новые блогеры, бизнесы и рекламные задания.',
       '',
       'Кнопки модерации может нажать любой участник группы, поэтому добавляйте в неё только свою команду.',
       '',
       '/moderatsiya — профили, ожидающие проверки'
     ].join('\n'),
   groupHelp:
-    'Чтобы подключить группу:\n/ulash — всё в эту группу\n/ulash bloger — новые блогеры\n/ulash biznes — новые бизнесы\n/ulash elon — новые рекламные объявления\n\n/moderatsiya — профили, ожидающие проверки',
+    'Чтобы подключить группу:\n/ulash — всё в эту группу\n/ulash bloger — новые блогеры\n/ulash biznes — новые бизнесы\n/ulash vazifa — новые рекламные задания\n\n/moderatsiya — профили, ожидающие проверки',
   groupNotAdmin: 'Подключить группу могут только администраторы Miqyos.',
   adminPanel:
     '🔐 Ссылка для входа в админ-панель готова. Она работает один раз в течение 10 минут, браузер запомнит вход на 30 дней.\n\nНикому не передавайте ссылку.',
@@ -968,7 +968,7 @@ const ru = {
   adminNewCampaign: (c) =>
     [
       '#Yangi_elon',
-      '📢 <b>Новое рекламное объявление</b>',
+      '📢 <b>Новое рекламное задание</b>',
       `«${esc(c.title)}» · ${esc(catLabel(c.category, 'ru'))}`,
       `🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})`,
       `${c.deal_type === 'money' ? '💵 Оплата деньгами' : '🤝 Бартер · стоимость продукта'}: ${fmtNum(c.value)} сум`,
@@ -980,17 +980,17 @@ const ru = {
       c.moderation === 'pending' ? '\n⏳ На модерации: блогеры увидят после одобрения.' : ''
     ].filter(Boolean).join('\n').trim(),
   adminNewImage: (c) =>
-    `#Elon_rasmi\n🖼 <b>К рекламному объявлению добавлено фото</b>\n«${esc(c.title)}» · 🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})${c.moderation === 'pending' ? '\n\n⏳ На модерации: блогеры увидят после одобрения.' : ''}`,
-  adApproved: (name) => `✅ <b>Объявление одобрено</b> · ${esc(name)}`,
-  adRejected: (name) => `❌ <b>Объявление отклонено</b> · ${esc(name)}`,
+    `#Elon_rasmi\n🖼 <b>К рекламному заданию добавлено фото</b>\n«${esc(c.title)}» · 🏪 ${esc(c.business_name)} (${mention(c.business_id, c.business_contact)})${c.moderation === 'pending' ? '\n\n⏳ На модерации: блогеры увидят после одобрения.' : ''}`,
+  adApproved: (name) => `✅ <b>Задание одобрено</b> · ${esc(name)}`,
+  adRejected: (name) => `❌ <b>Задание отклонено</b> · ${esc(name)}`,
   toBusinessAdPending: (title) =>
-    `⏳ Ваше рекламное объявление «${esc(title)}» отправлено на модерацию. После одобрения блогеры увидят его в приложении.`,
-  toBusinessAdApproved: (title) => `✅ Ваше рекламное объявление «${esc(title)}» одобрено. Теперь блогеры видят его в приложении.`,
+    `⏳ Ваше рекламное задание «${esc(title)}» отправлено на модерацию. После одобрения блогеры увидят его в приложении.`,
+  toBusinessAdApproved: (title) => `✅ Ваше рекламное задание «${esc(title)}» одобрено. Теперь блогеры видят его в приложении.`,
   toBusinessAdRejected: (title) =>
-    `Ваше рекламное объявление «${esc(title)}» не одобрено. Проверьте условия и фото и разместите новое объявление.`,
+    `Ваше рекламное задание «${esc(title)}» не одобрено. Проверьте условия и фото и разместите новое задание.`,
   newAdForBlogger: (c) =>
     [
-      '🆕 <b>Новое подходящее вам объявление</b>',
+      '🆕 <b>Новое подходящее вам задание</b>',
       '',
       [
         `«${esc(c.title)}» · ${esc(catLabel(c.category, 'ru'))}`,
@@ -1007,39 +1007,39 @@ const ru = {
     ].join('\n'),
   openAdsForBlogger: (ads, total) =>
     [
-      `📢 <b>Открытые подходящие вам объявления: ${total}</b>`,
+      `📢 <b>Открытые подходящие вам задания: ${total}</b>`,
       '',
       ads
         .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Оплата' : '🤝 Бартер'}${ugcTag(c, 'ru')}: ${fmtNum(c.value)} сум`)
         .join('\n\n'),
       total > ads.length ? `\n…и ещё ${total - ads.length}. Все — в приложении.` : '',
       '',
-      'Нажмите на кнопку объявления, чтобы посмотреть подробности и откликнуться. О новых подходящих объявлениях мы напишем сюда.'
+      'Нажмите на кнопку задания, чтобы посмотреть подробности и откликнуться. О новых подходящих заданиях мы напишем сюда.'
     ].filter((s, i) => s !== '' || i !== 3).join('\n'),
   openAdButton: (title) => `👀 ${title.length > 40 ? `${title.slice(0, 39)}…` : title}`,
-  allAdsButton: '📋 Все объявления',
-  viewAd: '👀 Открыть объявление',
+  allAdsButton: '📋 Все задания',
+  viewAd: '👀 Открыть задание',
   notifyOffButton: '🔕 Отключить такие уведомления',
   notifyOnButton: '🔔 Включить уведомления',
-  notifyOff: '🔕 Уведомления о новых объявлениях отключены. Чтобы включить снова, отправьте /xabarlar.',
-  notifyOn: '🔔 Уведомления включены: когда появится подходящее объявление, мы напишем сюда.',
+  notifyOff: '🔕 Уведомления о новых заданиях отключены. Чтобы включить снова, отправьте /xabarlar.',
+  notifyOn: '🔔 Уведомления включены: когда появится подходящее задание, мы напишем сюда.',
   notifyStatus: (on) =>
-    `${on ? '🔔 Уведомления о подходящих новых объявлениях <b>включены</b>.' : '🔕 Уведомления о новых объявлениях <b>отключены</b>.'}\n\nПодходящее объявление: совпадают ваша платформа, регион аудитории (или весь Узбекистан) и требование по подписчикам.`,
+    `${on ? '🔔 Уведомления о подходящих новых заданиях <b>включены</b>.' : '🔕 Уведомления о новых заданиях <b>отключены</b>.'}\n\nПодходящее задание: совпадают ваша платформа, регион аудитории (или весь Узбекистан) и требование по подписчикам.`,
   notifyBloggersOnly: 'Эта настройка для блогеров.',
-  imageSaved: (title) => `🖼 Фото добавлено к рекламному объявлению «${esc(title)}». Блогеры увидят его в приложении.`,
-  adminClose: '🚫 Закрыть объявление',
-  adminClosed: '🚫 <b>Вы закрыли объявление.</b>',
-  adminAlreadyClosed: 'Объявление уже закрыто.',
+  imageSaved: (title) => `🖼 Фото добавлено к рекламному заданию «${esc(title)}». Блогеры увидят его в приложении.`,
+  adminClose: '🚫 Закрыть задание',
+  adminClosed: '🚫 <b>Вы закрыли задание.</b>',
+  adminAlreadyClosed: 'Задание уже закрыто.',
   toBusinessClosed: (title) =>
-    `Ваше рекламное объявление «${esc(title)}» закрыто модератором. Если есть вопросы, напишите в этот бот.`,
+    `Ваше рекламное задание «${esc(title)}» закрыто модератором. Если есть вопросы, напишите в этот бот.`,
   toBusinessPosted: (title) =>
-    `📣 Команда Miqyos разместила от вашего имени объявление «${esc(title)}». Посмотрите его в разделе «Мои объявления» в приложении. Отклики блогеров будут приходить вам. Если есть вопросы, напишите в этот бот.`,
+    `📣 Команда Miqyos разместила от вашего имени задание «${esc(title)}». Посмотрите его в разделе «Мои задания» в приложении. Отклики блогеров будут приходить вам. Если есть вопросы, напишите в этот бот.`,
   toBusinessEdited: (title) =>
-    `✏️ Ваше рекламное объявление «${esc(title)}» отредактировано модератором. Посмотрите, как оно выглядит, в разделе «Мои объявления» в приложении. Если есть вопросы, напишите в этот бот.`,
+    `✏️ Ваше рекламное задание «${esc(title)}» отредактировано модератором. Посмотрите, как оно выглядит, в разделе «Мои задания» в приложении. Если есть вопросы, напишите в этот бот.`,
   newApplication: (a, decided = false) =>
     [
       '🆕 <b>Новый отклик</b>',
-      `Объявление: «${esc(a.title)}»`,
+      `Задание: «${esc(a.title)}»`,
       '',
       ...[
         `👤 ${esc(a.blogger_name)}${a.stats_file_id ? ' · ✅ Подтверждён' : ''}`,
@@ -1069,10 +1069,10 @@ const ru = {
       ? 'Вы зарегистрированы как блогер. Откройте ссылку с другого Telegram-аккаунта, который принадлежит бизнесу.'
       : 'Ваш профиль не одобрен, принять бизнес нельзя. Напишите менеджеру Miqyos: @Miqyos_menejer',
   claimPreview: (b, url) =>
-    `🏪 <b>${esc(b.company)}</b>\n🏷 ${esc(catLabel(b.category, 'ru'))}\n\nКоманда Miqyos добавила этот бизнес на платформу. Если примете его, будете сами управлять объявлениями и откликами из этого Telegram-аккаунта.\n\nПродолжая, вы соглашаетесь с <a href="${esc(url)}">политикой конфиденциальности</a>.`,
+    `🏪 <b>${esc(b.company)}</b>\n🏷 ${esc(catLabel(b.category, 'ru'))}\n\nКоманда Miqyos добавила этот бизнес на платформу. Если примете его, будете сами управлять заданиями и откликами из этого Telegram-аккаунта.\n\nПродолжая, вы соглашаетесь с <a href="${esc(url)}">политикой конфиденциальности</a>.`,
   claimAccept: '✅ Да, это мой бизнес',
   claimDone: (company, ads, waiting) =>
-    `🎉 <b>${esc(company)}</b> теперь ваш.\n\nОбъявлений: ${ads}${waiting ? `\nЖдут вашего ответа: ${waiting}` : ''}\n\nНовые отклики будут приходить в этот бот.`,
+    `🎉 <b>${esc(company)}</b> теперь ваш.\n\nЗаданий: ${ads}${waiting ? `\nЖдут вашего ответа: ${waiting}` : ''}\n\nНовые отклики будут приходить в этот бот.`,
   claimNotice: (company, u) =>
     `🤝 <b>${esc(company)}</b> передан владельцу: ${mention(u.tg_id, u.first_name || u.name || '')}${at(u.username)}. Теперь бизнес управляет им сам.`,
   accept: '✅ Принять',
@@ -1082,10 +1082,10 @@ const ru = {
   remindManagedPending: (company, n) => `#Jamoa_biznesi\n⏳ <b>${esc(company)}</b>: откликов без ответа больше 2 дней: ${n}. Ответьте в админ-панели.`,
   remindPost: (title, ugc = false) =>
     ugc
-      ? `⏳ <b>Срок по объявлению «${esc(title)}» прошёл.</b>\n\nЕсли видео готово, отправьте его в этот бот (у себя видео не публикуйте). Если задерживаетесь, предупредите бизнес.`
-      : `⏳ <b>Срок по объявлению «${esc(title)}» прошёл.</b>\n\nЕсли реклама уже вышла, отправьте ссылку на пост в приложении. Если задерживаетесь, предупредите бизнес.`,
+      ? `⏳ <b>Срок по заданию «${esc(title)}» прошёл.</b>\n\nЕсли видео готово, отправьте его в этот бот (у себя видео не публикуйте). Если задерживаетесь, предупредите бизнес.`
+      : `⏳ <b>Срок по заданию «${esc(title)}» прошёл.</b>\n\nЕсли реклама уже вышла, отправьте ссылку на пост в приложении. Если задерживаетесь, предупредите бизнес.`,
   remindReview: (a) =>
-    `⏳ <b>Результат ждёт вашей проверки</b>\nОбъявление: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\n${a.content_mode === 'ugc' ? 'Посмотрите видео и нажмите «Выполнено» или «Нужны правки»' : 'Посмотрите пост и нажмите «Выполнено» или «Есть проблема»'}.`,
+    `⏳ <b>Результат ждёт вашей проверки</b>\nЗадание: «${esc(a.title)}»\n👤 ${esc(a.blogger_name)}\n\n${a.content_mode === 'ugc' ? 'Посмотрите видео и нажмите «Выполнено» или «Нужны правки»' : 'Посмотрите пост и нажмите «Выполнено» или «Есть проблема»'}.`,
   remindReg: '👋 <b>Вы не закончили регистрацию.</b>\n\nОсталось несколько вопросов. Продолжите с того места, где остановились.',
   remindReg2: (step, platform) =>
     [
@@ -1114,13 +1114,13 @@ const ru = {
       '🛡 Когда блогер опубликует рекламу, ссылка на пост придёт в этот бот: проверьте и подтвердите «Выполнено».'
     ].join('\n'),
   statusRejected: '❌ <b>Отклонено.</b>',
-  campaignFilled: (title) => `🏁 <b>${esc(title)}</b>\nВсе места заняты, объявление закрыто.`,
+  campaignFilled: (title) => `🏁 <b>${esc(title)}</b>\nВсе места заняты, задание закрыто.`,
   decidedAccepted: 'Принято',
   decidedRejected: 'Отклонено',
   toBloggerAccepted: (a) =>
     [
       '🎉 <b>Ваш отклик принят!</b>',
-      `Объявление: «${esc(a.title)}»`,
+      `Задание: «${esc(a.title)}»`,
       '',
       'Свяжитесь с бизнесом:',
       `🏪 ${esc(a.company)}`,
@@ -1142,22 +1142,22 @@ const ru = {
     [
       `👋 Здравствуйте${name ? `, ${esc(name)}` : ''}!`,
       '',
-      'Рекламодатели не ответили на ваши отклики по этим объявлениям. Чтобы вы не ждали напрасно, мы их закрыли:',
+      'Рекламодатели не ответили на ваши отклики по этим заданиям. Чтобы вы не ждали напрасно, мы их закрыли:',
       ...titles.map((t) => `• «${esc(t)}»`),
       '',
       'Это не оценка вас или вашей страницы.',
       '',
-      '🤝 Мы ведём переговоры с владельцами бизнеса, и скоро объявлений станет больше. Пожалуйста, немного подождите.',
+      '🤝 Мы ведём переговоры с владельцами бизнеса, и скоро заданий станет больше. Пожалуйста, немного подождите.',
       '',
       'Спасибо за терпение! 💙',
       'Команда Miqyos'
     ].join('\n'),
-  toBloggerRejected: (a) => `Ваш отклик отклонён.\nОбъявление: «${esc(a.title)}»\n\nВ приложении есть и другие объявления.`,
+  toBloggerRejected: (a) => `Ваш отклик отклонён.\nЗадание: «${esc(a.title)}»\n\nВ приложении есть и другие задания.`,
   // Безопасная сделка: результат (src/results.js)
   resultSubmitted: (a, again = false) =>
     [
       again ? '🔁 <b>Блогер повторно отправил результат</b>' : a.content_mode === 'ugc' ? '📬 <b>Блогер передал видео</b>' : '📬 <b>Блогер опубликовал рекламу</b>',
-      `Объявление: «${esc(a.title)}»`,
+      `Задание: «${esc(a.title)}»`,
       `👤 ${esc(a.blogger_name)}`,
       a.result_file_id ? '🎬 Видео в сообщении выше. Если его нет, нажмите «Прислать видео ещё раз».' : `🔗 ${esc(a.post_url)}`,
       ...(a.result_views != null ? [`👁 Просмотры: ${fmtNum(a.result_views)}`] : []),
@@ -1180,10 +1180,10 @@ const ru = {
   ugcVideoPrompt: (a) =>
     `🎬 Пришлите готовое видео для <b>«${esc(a.title)}»</b> в этот чат.\n\nЧтобы качество не упало, лучше отправить <b>файлом</b> (📎 → Файл). Комментарий можно написать в подписи к видео.`,
   ugcVideoSent: (a) =>
-    `✅ <b>Видео отправлено бизнесу</b>\nОбъявление: «${esc(a.title)}» · 🏪 ${esc(a.company)}\n\nБизнес проверит и подтвердит «Выполнено» или попросит правки. Если хотите отправить другой вариант, нажмите кнопку ниже.`,
-  ugcChoose: 'Для какого объявления это видео? Выберите:',
-  ugcNoOpen: 'Сейчас у вас нет UGC-отклика, который ждёт видео. Видео отправляется только по UGC-объявлению, где бизнес принял ваш отклик.',
-  ugcNotVideo: 'Это не видео. Для UGC-объявления пришлите видео (MP4 или MOV) в этот чат.',
+    `✅ <b>Видео отправлено бизнесу</b>\nЗадание: «${esc(a.title)}» · 🏪 ${esc(a.company)}\n\nБизнес проверит и подтвердит «Выполнено» или попросит правки. Если хотите отправить другой вариант, нажмите кнопку ниже.`,
+  ugcChoose: 'Для какого задания это видео? Выберите:',
+  ugcNoOpen: 'Сейчас у вас нет UGC-отклика, который ждёт видео. Видео отправляется только по UGC-заданию, где бизнес принял ваш отклик.',
+  ugcNotVideo: 'Это не видео. Для UGC-задания пришлите видео (MP4 или MOV) в этот чат.',
   ugcVideoGone: 'По этому отклику видео отправить нельзя: результат уже подтверждён или отклик не найден.',
   ugcVideoResent: 'Видео отправлено.',
   ugcVideoFail: 'Не удалось отправить видео. Попробуйте чуть позже.',
@@ -1197,14 +1197,14 @@ const ru = {
   toBloggerResultConfirmed: (a, link) =>
     [
       '🎉 <b>Бизнес подтвердил результат!</b>',
-      `Объявление: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
+      `Задание: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
       ...(a.review ? ['', `💬 Отзыв бизнеса: «${esc(a.review)}»`] : []),
       ...(link ? ['', `Сотрудничество в кейсах на сайте Miqyos: ${esc(link)}`] : [])
     ].join('\n'),
   toBloggerResultDisputed: (a) =>
     [
       '⚠️ <b>Бизнес сообщил о проблеме с результатом</b>',
-      `Объявление: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
+      `Задание: «${esc(a.title)}» · 🏪 ${esc(a.company)}`,
       ...(a.dispute_note ? [`💬 ${esc(a.dispute_note)}`] : []),
       '',
       a.content_mode === 'ugc'
@@ -1237,7 +1237,7 @@ const ru = {
   complaintReasons: {
     no_product: 'Не передали товар или оплату',
     no_answer: 'Не отвечает',
-    extra_demand: 'Просит то, чего нет в объявлении',
+    extra_demand: 'Просит то, чего нет в задании',
     other: 'Другое'
   },
   complaintBlock: '🚫 Заблокировать бизнес',
@@ -1259,10 +1259,10 @@ const ru = {
   caseHiddenShort: 'Кейс скрыт с сайта.',
   caseShownShort: 'Кейс снова на сайте.',
   errAlreadyDecided: 'По этому отклику решение уже принято.',
-  errCampaignFull: 'В этом объявлении не осталось свободных мест.',
+  errCampaignFull: 'В этом задании не осталось свободных мест.',
   errNotFound: 'Отклик не найден.',
   stats: (s) =>
-    `📊 <b>Статистика</b>\nБизнесы: ${s.businesses}\nБлогеры: ${s.bloggers}\nНа модерации: профилей ${s.pending}, объявлений ${s.pending_ads}\nАктивные объявления: ${s.active}\nОтклики: ${s.applications} (принято: ${s.accepted})`,
+    `📊 <b>Статистика</b>\nБизнесы: ${s.businesses}\nБлогеры: ${s.bloggers}\nНа модерации: профилей ${s.pending}, заданий ${s.pending_ads}\nАктивные задания: ${s.active}\nОтклики: ${s.applications} (принято: ${s.accepted})`,
   summaryBusiness: (u) =>
     `🏪 ${esc(u.company)}\n👤 ${esc(u.name)}\n🏷 ${esc(catLabel(u.category, 'ru'))}${u.region ? `\n${regionLine(u.region, 'ru')}` : ''}\n📞 ${esc(formatPhone(u.phone))}`,
   summaryBlogger: (u) =>
@@ -1280,9 +1280,9 @@ const ru = {
   commands: [
     { command: 'start', description: 'Регистрация или главное меню' },
     { command: 'app', description: 'Открыть приложение' },
-    { command: 'xabarlar', description: 'Уведомления о новых объявлениях' },
+    { command: 'xabarlar', description: 'Уведомления о новых заданиях' },
     { command: 'qoidalar', description: 'Правила сотрудничества' },
-    { command: 'video', description: 'Как разместить объявление (видео)' },
+    { command: 'video', description: 'Как разместить задание (видео)' },
     { command: 'lang', description: 'Сменить язык' },
     { command: 'privacy', description: 'Политика конфиденциальности' },
     { command: 'help', description: 'Помощь' }
@@ -1294,11 +1294,11 @@ const ru = {
     { command: 'korishlar', description: 'Обновить просмотры кейсов' }
   ],
   description:
-    'Miqyos — рекламная платформа для бизнеса и блогеров: бартер или деньги. Бизнес размещает рекламные объявления, блогеры откликаются, ответы приходят в этот бот.',
+    'Miqyos — рекламная платформа для бизнеса и блогеров: бартер или деньги. Бизнес размещает рекламные задания, блогеры откликаются, ответы приходят в этот бот.',
   shortDescription: 'Бизнес и блогеры: бартер или платная реклама.',
 
   botMoved: (username) =>
-    `Бот Miqyos переехал: <b>@${esc(username)}</b>\n\nВаши данные сохранены, регистрироваться заново не нужно. Нажмите кнопку ниже, а затем «Start» в новом боте. Новые объявления и ответы теперь приходят туда.`,
+    `Бот Miqyos переехал: <b>@${esc(username)}</b>\n\nВаши данные сохранены, регистрироваться заново не нужно. Нажмите кнопку ниже, а затем «Start» в новом боте. Новые задания и ответы теперь приходят туда.`,
   botMovedButton: '➡️ Перейти в новый бот',
   botMovedShort: (username) => `Бот переехал в @${username}. Откройте его.`,
   oldBotDescription: (username) =>

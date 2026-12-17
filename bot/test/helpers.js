@@ -305,7 +305,7 @@ export const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0
 // Rasmni xuddi brauzer kabi oladi (initData'siz)
 export const getImage = (env, path) => worker.fetch(new Request(`${ORIGIN}${path}`), env);
 
-// Cloudflare cron'ni bir marta ishga tushiradi (yangi e'lonlar haqida xabarlar).
+// Cloudflare cron'ni bir marta ishga tushiradi (yangi vazifalar haqida xabarlar).
 // Mini ilova manzili odatda /setup da saqlanadi; testda to'g'ridan-to'g'ri yozamiz.
 export async function runCron(env) {
   await env.DB.prepare(
@@ -328,7 +328,7 @@ export async function registerBusiness(
   user,
   {
     company = 'Tabiiy kosmetika', category = 'beauty', region = 'tashkent_city', lang = 'uz', approve: approved = true,
-    paid = true // pullik ta'rif (bir yil): testlar bepul sinovdagi 3 ta e'lon chegarasiga tiqilmasin. false — bepul sinov qoladi
+    paid = true // pullik ta'rif (bir yil): testlar bepul sinovdagi 3 ta vazifa chegarasiga tiqilmasin. false — bepul sinov qoladi
   } = {}
 ) {
   await say(env, user, '/start');
@@ -395,8 +395,8 @@ export async function registerBlogger(
   if (approved) await approve(env, user);
 }
 
-// Ro'yxatdan o'tgan biznes nomidan reklama e'loni yaratadi.
-// Jamoa bo'lsa e'lon moderatsiyaga tushadi; approve: true (standart) — admin darhol tasdiqlaydi.
+// Ro'yxatdan o'tgan biznes nomidan reklama vazifasi yaratadi.
+// Jamoa bo'lsa vazifa moderatsiyaga tushadi; approve: true (standart) — admin darhol tasdiqlaydi.
 export async function createCampaign(env, business, { approve: approved = true, ...overrides } = {}) {
   const res = await api(env, business, '/api/campaigns', {
     method: 'POST',

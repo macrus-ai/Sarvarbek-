@@ -1,4 +1,4 @@
-// Reklama e'lonlarining rasmlari.
+// Reklama vazifalarining rasmlari.
 //
 // Rasm Telegramga yuklanadi (biznesning bot bilan chatiga, tasdiq sifatida) va Telegram serverida
 // saqlanadi. Bazada faqat file_id turadi. Mini ilova rasmni /img/c/... manzilidan oladi:
@@ -38,7 +38,7 @@ export function newImageKey() {
   return Array.from(bytes, (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-// Telegram bir rasmning bir nechta o'lchamini qaytaradi. Kattasi e'lon sahifasiga,
+// Telegram bir rasmning bir nechta o'lchamini qaytaradi. Kattasi vazifa sahifasiga,
 // eni 480px dan kichik bo'lmagan eng kichigi kartalarga.
 export function pickSizes(photo) {
   const sizes = [...(Array.isArray(photo) ? photo : [])].sort((a, b) => a.width * a.height - b.width * b.height);
@@ -92,7 +92,7 @@ async function fetchFile(ctx, fileId) {
 
 const notFound = () => new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } });
 
-// GET /img/c/:id-:kalit(-s).jpg — reklama e'loni rasmi
+// GET /img/c/:id-:kalit(-s).jpg — reklama vazifasi rasmi
 export function serveImage(request, ctx, match, exec) {
   const [, id, key, small] = match;
   return serveFile(request, ctx, exec, async () => {

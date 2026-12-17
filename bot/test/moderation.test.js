@@ -126,7 +126,7 @@ test('rad etilgan biznes qayta yuboradi va yana moderatsiyaga tushadi', async ()
   assert.equal((await api(env, business, '/api/me')).data.user.moderation, 'pending');
 });
 
-test('tasdiqlangan biznes bloklansa, e’lonlari yopiladi', async () => {
+test('tasdiqlangan biznes bloklansa, vazifalari yopiladi', async () => {
   const business = tgUser(720);
   const blogger = tgUser(721);
   await registerBusiness(env, business);
@@ -169,12 +169,12 @@ test('guruh: admin botni qo‘shsa ulanadi, kartalar guruhga keladi, guruh a’z
   await press(env, member, 'mod:a:731');
   assert.match(tg.last('answerCallbackQuery').body.text, /moderatorlar uchun/);
 
-  // Yangi reklama e'loni ham guruhga keladi va guruhdan yopiladi
+  // Yangi reklama vazifasi ham guruhga keladi va guruhdan yopiladi
   const business = tgUser(732);
   await registerBusiness(env, business, { approve: false });
   await groupPress(member, 'mod:a:732');
   const { data } = await createCampaign(env, business);
-  assert.match(lastText(GROUP), /Yangi reklama e’loni/);
+  assert.match(lastText(GROUP), /Yangi reklama vazifasi/);
   await groupPress(member, `adm:close:${data.campaign.id}`);
   assert.equal((await api(env, blogger, '/api/campaigns')).data.campaigns.length, 0);
 });
@@ -212,7 +212,7 @@ test('guruhni ulash: /ulash bloger va /ulash biznes, faqat adminlar', async () =
   assert.equal(cards(-1009999, '#Yangi_bloger').length, 1);
 });
 
-test('reklama e’lonlari alohida guruhga keladi, ulanmagan bo‘lsa — bizneslar guruhiga', async () => {
+test('reklama vazifalari alohida guruhga keladi, ulanmagan bo‘lsa — bizneslar guruhiga', async () => {
   const BIZ = -1003001;
   const ADS = -1003002;
   const admin = tgUser(ADMIN);
@@ -220,40 +220,40 @@ test('reklama e’lonlari alohida guruhga keladi, ulanmagan bo‘lsa — biznesl
 
   const business = tgUser(770);
   await registerBusiness(env, business);
-  await createCampaign(env, business, { title: 'Birinchi e’lon' });
-  // E'lonlar guruhi hali yo'q: e'lon bizneslar guruhiga keladi
+  await createCampaign(env, business, { title: 'Birinchi vazifa' });
+  // Vazifalar guruhi hali yo'q: vazifa bizneslar guruhiga keladi
   assert.equal(cards(BIZ, '#Yangi_elon').length, 1);
 
-  // "/ulash e'lon" (apostrof bilan ham) — e'lonlar endi alohida guruhga
-  await groupMessage(admin, { text: "/ulash e'lon" }, ADS);
-  assert.match(lastText(ADS), /yangi reklama e’lonlari keladi/);
-  const { data } = await createCampaign(env, business, { title: 'Ikkinchi e’lon' });
+  // "/ulash vazifa" (apostrof bilan ham) — vazifalar endi alohida guruhga
+  await groupMessage(admin, { text: "/ulash vazifa" }, ADS);
+  assert.match(lastText(ADS), /yangi reklama vazifalari keladi/);
+  const { data } = await createCampaign(env, business, { title: 'Ikkinchi vazifa' });
   assert.equal(cards(BIZ, '#Yangi_elon').length, 1);
   const [ad] = cards(ADS, '#Yangi_elon');
-  assert.match(ad.body.text, /Ikkinchi e’lon/);
+  assert.match(ad.body.text, /Ikkinchi vazifa/);
   assert.deepEqual(ad.body.reply_markup.inline_keyboard[0].map((b) => b.callback_data), [
     `cm:a:${data.campaign.id}`,
     `cm:r:${data.campaign.id}`
   ]);
 
-  // Profillar e'lonlar guruhiga kelmaydi
+  // Profillar vazifalar guruhiga kelmaydi
   await registerBusiness(env, tgUser(771), { approve: false });
   assert.equal(cards(ADS, '#Yangi_biznes').length, 0);
   assert.equal(cards(BIZ, '#Yangi_biznes').length, 2);
 
-  // E'lonlar guruhining a'zosi e'lonni yopa oladi
+  // Vazifalar guruhining a'zosi vazifani yopa oladi
   const blogger = tgUser(772);
   await registerBlogger(env, blogger);
   assert.equal((await api(env, blogger, '/api/campaigns')).data.campaigns.length, 2);
   await groupPress(tgUser(4343), `adm:close:${data.campaign.id}`, ADS);
   assert.deepEqual(
     (await api(env, blogger, '/api/campaigns')).data.campaigns.map((c) => c.title),
-    ['Birinchi e’lon']
+    ['Birinchi vazifa']
   );
 
   // Ruscha buyruq ham ishlaydi
-  await groupMessage(admin, { text: '/ulash объявления' }, -1003003);
-  assert.match(lastText(-1003003), /yangi reklama e’lonlari keladi/);
+  await groupMessage(admin, { text: '/ulash задания' }, -1003003);
+  assert.match(lastText(-1003003), /yangi reklama vazifalari keladi/);
 });
 
 test('/moderatsiya kutayotgan profillarni qayta yuboradi, /stats sonini ko‘rsatadi', async () => {

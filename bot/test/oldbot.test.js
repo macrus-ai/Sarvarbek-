@@ -101,7 +101,7 @@ test('/setup eski botni yo‘naltiruvchiga aylantiradi, yangi bot odatdagidek so
   assert.ok(tg.calls.some((c) => c.token === TOKEN && c.method === 'setMyDescription'));
 });
 
-test('yangi botga hali yozmagan blogerga e’lon xabari yuborilmaydi va xabarlari o‘chirilmaydi', async () => {
+test('yangi botga hali yozmagan blogerga vazifa xabari yuborilmaydi va xabarlari o‘chirilmaydi', async () => {
   const blogger = tgUser(601);
   await registerBlogger(env, blogger);
   assert.equal(Number((await userRow(601)).bot_id), 123456, 'yangi botga yozgan');
@@ -112,14 +112,14 @@ test('yangi botga hali yozmagan blogerga e’lon xabari yuborilmaydi va xabarlar
   await createCampaign(env, business);
   await runCron(env);
   const notices = () =>
-    tg.calls.filter((c) => c.method === 'sendMessage' && c.body.chat_id === 601 && /Sizga mos yangi reklama e’loni/.test(c.body.text));
+    tg.calls.filter((c) => c.method === 'sendMessage' && c.body.chat_id === 601 && /Sizga mos yangi reklama vazifasi/.test(c.body.text));
   assert.equal(notices().length, 0);
   assert.equal(Number((await userRow(601)).notify_ads), 1, 'blokladi deb hisoblanmaydi');
 
   // Bloger yangi botga yozdi: endi xabarlar boradi
   await say(env, blogger, '/start');
   assert.equal(Number((await userRow(601)).bot_id), 123456);
-  await createCampaign(env, business, { title: 'Ikkinchi e’lon' });
+  await createCampaign(env, business, { title: 'Ikkinchi vazifa' });
   await runCron(env);
   assert.equal(notices().length, 1);
 });

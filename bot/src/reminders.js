@@ -1,7 +1,7 @@
 // Avtomatik eslatmalar (cron, index.js dagi scheduled). Har biri bir marta yuboriladi.
 //
 //   1. So'rov 2 kun javobsiz            — biznesga bitta xabar (nechta so'rov kutayotgani bilan)
-//   2. E'lon muddati o'tdi, natija yo'q — blogerga
+//   2. Vazifa muddati o'tdi, natija yo'q — blogerga
 //   3. Natija 3 kun tekshirilmadi       — biznesga, "Bajarildi" / "Muammo bor" tugmalari bilan
 //   4. Ro'yxatdan o'tish 1 kun chala    — foydalanuvchiga, "Davom ettirish" tugmasi bilan
 //   5. 1-eslatmadan 3 kun o'tib ham chala — yana bir marta, to'xtagan savolga mos maslahat bilan
@@ -86,7 +86,7 @@ const marker = (ctx, ts, table, column, idColumn, id, free = `${column} IS NULL`
   release: () => run(ctx.db, `UPDATE ${table} SET ${column} = NULL WHERE ${idColumn} = ?1 AND ${column} = ?2`, id, ts)
 });
 
-// E'lon muddati o'tdi, bloger natijani yubormadi
+// Vazifa muddati o'tdi, bloger natijani yubormadi
 async function postJobs(ctx, ts, botId, limit) {
   const rows = await all(
     ctx.db,

@@ -225,7 +225,7 @@ test('tarif xabari faqat sinovi 16-dekabrgacha tugaydigan bizneslarga, o‘z til
   assert.equal(await setting('tariff_reminder_notice'), 'done');
 });
 
-test('“e’lonlar yopildi” xabari faqat e’loni yopilgan biznesga va bir marta boradi', async () => {
+test('“vazifalar yopildi” xabari faqat vazifasi yopilgan biznesga va bir marta boradi', async () => {
   await registerBusiness(env, tgUser(901));
   await registerBusiness(env, tgUser(902));
   await env.DB.prepare(
@@ -245,7 +245,7 @@ test('“e’lonlar yopildi” xabari faqat e’loni yopilgan biznesga va bir ma
   assert.equal(await setting('closed_ads_notice'), 'done');
 });
 
-test('“yangi e’lonlarni kuting” xabari faqat tasdiqlangan blogerlarga va bir marta boradi', async () => {
+test('“yangi vazifalarni kuting” xabari faqat tasdiqlangan blogerlarga va bir marta boradi', async () => {
   await registerBlogger(env, tgUser(951));
   await registerBlogger(env, tgUser(952), { approve: false });
   await registerBusiness(env, tgUser(953));

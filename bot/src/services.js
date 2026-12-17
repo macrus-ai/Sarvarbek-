@@ -23,7 +23,7 @@ export class AppError extends Error {
 export const appUrl = (ctx, tab) => `${ctx.origin}/${tab ? `?tab=${tab}` : ''}`;
 
 // Tasdiqlangan foydalanuvchining bosh menyusi. Bloger ma'lumotlarini yangilaydi,
-// biznes esa ilova ichidan o'chirib, qaytadan ro'yxatdan o'tadi (eski e'lonlar qolmasin).
+// biznes esa ilova ichidan o'chirib, qaytadan ro'yxatdan o'tadi (eski vazifalar qolmasin).
 // Rasm yubormagan blogerga alohida tugma (UGC blogeridan rasm so'ralmaydi)
 const photoRow = (T, user) =>
   user?.role === 'blogger' && (!user.stats_file_id || user.stats_hidden) && !user.ugc_only ? [[{ text: T.sendPhotoButton, callback_data: 'edit:photo' }]] : [];
@@ -32,7 +32,7 @@ export const homeKeyboard = (T, ctx, role, user = null) => ({
   inline_keyboard: [
     [{ text: T.openApp, web_app: { url: appUrl(ctx) } }],
     ...photoRow(T, user),
-    // Biznesni o'chirish tugmasi bu yerda yo'q: tasodifan bosilmasin. U faqat ilova ichida (E'lonlarim sahifasining pastida)
+    // Biznesni o'chirish tugmasi bu yerda yo'q: tasodifan bosilmasin. U faqat ilova ichida (Vazifalarim sahifasining pastida)
     ...(role === 'business' ? [[{ text: T.guideButton, callback_data: 'guide:elon' }]] : [[{ text: T.updateProfile, callback_data: 'reg:restart' }]]),
     [{ text: T.rulesButton, callback_data: 'rules:show' }]
   ]
@@ -77,9 +77,9 @@ export function decisionKeyboard(T, appId, ctx, geo = null) {
   };
 }
 
-// Blogerning obunachilari e'lon talabiga yetadimi. Bloger oraliq tanlaydi ("1000-5000"), shuning uchun
-// oraliqning yuqori chegarasi talabdan katta bo'lsa — mos ("1000-5000" bloger "kamida 3000" e'loniga o'tadi,
-// "0-1000" bloger "kamida 1000" e'loniga o'tmaydi). Oraliq noma'lum (eski profil) bo'lsa — mos deb hisoblanadi.
+// Blogerning obunachilari vazifa talabiga yetadimi. Bloger oraliq tanlaydi ("1000-5000"), shuning uchun
+// oraliqning yuqori chegarasi talabdan katta bo'lsa — mos ("1000-5000" bloger "kamida 3000" vazifasiga o'tadi,
+// "0-1000" bloger "kamida 1000" vazifasiga o'tmaydi). Oraliq noma'lum (eski profil) bo'lsa — mos deb hisoblanadi.
 // db.js dagi adBroadcastTargets ham shu qoidaga amal qiladi.
 export function followersOk(blogger, campaign) {
   const range = findFollowers(blogger.followers);
@@ -102,15 +102,15 @@ export function viewsOk(blogger, campaign) {
   return Boolean(range) && (range.max === null || range.max > min);
 }
 
-// Hudud talabi: e'lon butun O'zbekiston uchun bo'lsa — hammaga mos, aks holda blogerning auditoriya hududi
-// e'lon hududlaridan biri bo'lishi kerak (hududi kiritilmagan bloger — mos emas)
+// Hudud talabi: vazifa butun O'zbekiston uchun bo'lsa — hammaga mos, aks holda blogerning auditoriya hududi
+// vazifa hududlaridan biri bo'lishi kerak (hududi kiritilmagan bloger — mos emas)
 export function regionOk(blogger, campaign) {
   return !campaign.region || campaign.region === ALL_REGIONS || splitRegions(campaign.region).includes(blogger.region);
 }
 
-// E'lonning bloger javob bermagan hamma talablari (bo'sh ro'yxat — so'rov yubora oladi).
+// Vazifaning bloger javob bermagan hamma talablari (bo'sh ro'yxat — so'rov yubora oladi).
 // Mini ilova har biri uchun sababini va nima qilish kerakligini ko'rsatadi:
-// min / need — e'lon talabi, have — blogerning profilidagi qiymat (tayyor yozuv, blogerning tilida).
+// min / need — vazifa talabi, have — blogerning profilidagi qiymat (tayyor yozuv, blogerning tilida).
 export function unmetRequirements(blogger, campaign) {
   const lang = blogger.lang;
   const out = [];
@@ -146,7 +146,7 @@ export const managedDecisionKeyboard = (T, appId, geo = null) => ({
   ]
 });
 
-// Bloger reklama e'loniga so'rov yuboradi; biznesga bot orqali xabar boradi
+// Bloger reklama vazifasiga so'rov yuboradi; biznesga bot orqali xabar boradi
 // opts.ugcAck: bloger UGC shartini (video biznesga beriladi, o'z sahifasiga joylanmaydi) ko'rib tasdiqladi.
 // Eski mini ilova buni yubormaydi: u UGC'ni oddiy post deb ko'rsatardi, shuning uchun so'rov rad etiladi.
 export async function applyToCampaign(ctx, blogger, campaignId, message, opts = {}) {
@@ -226,7 +226,7 @@ export async function decide(ctx, business, appId, decision) {
   if (!a || a.business_id !== business.tg_id) throw new AppError('not_found', 404);
   if (!changes) throw new AppError(a.status !== 'pending' ? 'already_decided' : 'campaign_full', 409);
 
-  // Oxirgi o'rin to'lgan bo'lsa, e'lon o'zi yopiladi
+  // Oxirgi o'rin to'lgan bo'lsa, vazifa o'zi yopiladi
   const filled = decision === 'accepted' && (await closeCampaignIfFull(ctx.db, a.campaign_id));
 
   // Biznesdagi xabardan tugmalarni olib, natijani yozib qo'yamiz
@@ -273,10 +273,10 @@ export async function decide(ctx, business, appId, decision) {
 /* ---------- Jamoaga xabarlar va moderatsiya ---------- */
 
 // Jamoa guruhlari (botni guruhga qo'shib, /ulash bilan bog'lanadi). Har biri alohida guruh bo'lishi mumkin:
-//   blogger — yangi blogerlar, business — yangi bizneslar, ads — yangi reklama e'lonlari
+//   blogger — yangi blogerlar, business — yangi bizneslar, ads — yangi reklama vazifalari
 export const MOD_CHAT_KEYS = { blogger: 'chat_blogger', business: 'chat_business', ads: 'chat_ads' };
 
-// E'lonlar guruhi ulanmagan bo'lsa, e'lonlar bizneslar guruhiga keladi
+// Vazifalar guruhi ulanmagan bo'lsa, vazifalar bizneslar guruhiga keladi
 const CHAT_ROUTES = {
   blogger: [MOD_CHAT_KEYS.blogger],
   business: [MOD_CHAT_KEYS.business],
@@ -502,9 +502,9 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
   const target = await getUser(ctx.db, targetId);
   if (!target || !isRegistered(target)) throw new AppError('gone', 404);
   if (!(await setModeration(ctx.db, targetId, status, moderatorId, ugcOnly))) throw new AppError('already', 409);
-  // Rad etilgan biznesning e'lonlari blogerlarga ko'rinmasin
+  // Rad etilgan biznesning vazifalari blogerlarga ko'rinmasin
   if (status === 'rejected' && target.role === 'business') await closeBusinessCampaigns(ctx.db, targetId);
-  // Tasdiqlangan biznesda bepul sinov shu paytdan boshlanadi (10 kun, 3 e'lon)
+  // Tasdiqlangan biznesda bepul sinov shu paytdan boshlanadi (10 kun, 3 vazifa)
   if (status === 'approved') await ensureAccess(ctx.db, { ...target, moderation: 'approved' });
   target.ugc_only = ugcOnly ? 1 : 0;
   await closeCards(ctx, target, action, moderatorId, pressed, label);
@@ -554,9 +554,9 @@ export async function openFullAccess(ctx, userId) {
   return true;
 }
 
-// Yangi tasdiqlangan blogerga hozir ochiq mos e'lonlar haqida bitta xabar (ro'yxat + har biriga tugma).
-// Yangi e'lonlar haqidagi xabarlar (broadcast.js) faqat e'lon tasdiqlangan paytdagi blogerlarga boradi,
-// shuning uchun keyin qo'shilgan bloger avvalgi e'lonlarni shu xabardan biladi. Xato bo'lsa ham tasdiqlash to'xtamaydi.
+// Yangi tasdiqlangan blogerga hozir ochiq mos vazifalar haqida bitta xabar (ro'yxat + har biriga tugma).
+// Yangi vazifalar haqidagi xabarlar (broadcast.js) faqat vazifa tasdiqlangan paytdagi blogerlarga boradi,
+// shuning uchun keyin qo'shilgan bloger avvalgi vazifalarni shu xabardan biladi. Xato bo'lsa ham tasdiqlash to'xtamaydi.
 export const OPEN_ADS_SHOWN = 5;
 export async function sendOpenAds(ctx, user) {
   if (user.role !== 'blogger' || Number(user.notify_ads) === 0) return 0;
@@ -581,9 +581,9 @@ export async function sendOpenAds(ctx, user) {
   }
 }
 
-/* ---------- Reklama e'lonlari moderatsiyasi ---------- */
+/* ---------- Reklama vazifalari moderatsiyasi ---------- */
 
-// E'lon kartasining tugmalari: moderatsiyada — tasdiqlash/rad etish, tasdiqlangan — yopish
+// Vazifa kartasining tugmalari: moderatsiyada — tasdiqlash/rad etish, tasdiqlangan — yopish
 export function adKeyboard(T, c) {
   if (c.moderation === 'pending') {
     return {
@@ -596,7 +596,7 @@ export function adKeyboard(T, c) {
   return { inline_keyboard: [[{ text: T.adminClose, callback_data: `adm:close:${c.id}` }]] };
 }
 
-// Yangi e'lon kartasi e'lonlar guruhiga (kontakt — biznes egasining ismi)
+// Yangi vazifa kartasi vazifalar guruhiga (kontakt — biznes egasining ismi)
 export function sendAdCard(ctx, c, contact, { chatId = null, lang = 'uz' } = {}) {
   const build = (T) => ({
     text: T.adminNewCampaign({ ...c, business_contact: contact }),
@@ -612,9 +612,9 @@ export async function moderateCampaign(ctx, moderatorId, campaignId, action) {
   const c = await getCampaign(ctx.db, campaignId, 0);
   if (!c) throw new AppError('gone', 404);
   if (!(await setCampaignModeration(ctx.db, campaignId, status, moderatorId))) throw new AppError('already', 409);
-  // Rad etilgan e'lon yopiladi: faol e'lonlar limitidan joy egallamasin
+  // Rad etilgan vazifa yopiladi: faol vazifalar limitidan joy egallamasin
   if (status === 'rejected') await closeCampaignByAdmin(ctx.db, campaignId);
-  // Tasdiqlangan e'lon haqida mos blogerlarga xabar boradi (cron orqali, src/broadcast.js)
+  // Tasdiqlangan vazifa haqida mos blogerlarga xabar boradi (cron orqali, src/broadcast.js)
   if (status === 'approved') await enqueueAdBroadcast(ctx.db, campaignId);
 
   if (isManagedId(c.business_id)) return { campaign: { ...c, moderation: status } };
@@ -667,14 +667,14 @@ export async function closeUnanswered(ctx, bloggerId, ids) {
   return { closed: results.length, notified: true };
 }
 
-// Cron: yopilgan e'londa javobsiz qolgan so'rovlar. O'rni to'lgan e'londa darrov, boshqa sababda yopilganida
+// Cron: yopilgan vazifada javobsiz qolgan so'rovlar. O'rni to'lgan vazifada darrov, boshqa sababda yopilganida
 // UNANSWERED_GRACE dan keyin yopiladi (biznes shu orada yuborilgan so'rovlardan tanlab ulgurishi uchun).
 // Bitta ishga tushishda bitta bloger: Cloudflare'ning 50 ta so'rov chegarasi.
 export const UNANSWERED_GRACE = 3 * 24 * 3600;
 const CAMPAIGN_FULL = "(SELECT COUNT(*) FROM applications x WHERE x.campaign_id = c.id AND x.status = 'accepted') >= c.slots";
 
 export async function runAutoClose(ctx, { ts = now() } = {}) {
-  // O'rni to'lgan, lekin ochiq qolib ketgan e'lon yopiladi
+  // O'rni to'lgan, lekin ochiq qolib ketgan vazifa yopiladi
   await ctx.db
     .prepare(`UPDATE campaigns AS c SET status = 'closed', updated_at = ?1 WHERE c.status = 'active' AND ${CAMPAIGN_FULL}`)
     .bind(ts)
