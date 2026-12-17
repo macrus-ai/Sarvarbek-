@@ -1,4 +1,4 @@
-// Biznes ta'rifi (access.js): bepul sinov 10 kun va 3 vazifa, pullik ta'rif, muddat tugaganda cron dostupni yopadi
+// Biznes ta'rifi (access.js): bepul sinov 7 kun va 2 vazifa, pullik ta'rif, muddat tugaganda cron dostupni yopadi
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import worker from '../src/index.js';
@@ -44,25 +44,24 @@ test('sanalar Toshkent vaqtida', () => {
   assert.equal(dayStart('31.12.2026'), null);
 });
 
-test('tasdiqlangan biznesga 10 kunlik bepul sinov, 3 ta vazifa', async () => {
+test('tasdiqlangan biznesga 7 kunlik bepul sinov, 2 ta vazifa', async () => {
   await registerBusiness(env, business, { paid: false });
   const u = await row(100);
   assert.equal(u.access_plan, 'trial');
-  assert.equal(u.access_until - u.access_from, 10 * 86400);
+  assert.equal(u.access_until - u.access_from, 7 * 86400);
 
   const me = await api(env, business, '/api/me');
   assert.equal(me.data.user.access.plan, 'trial');
-  assert.equal(me.data.user.access.daysLeft, 10);
-  assert.equal(me.data.user.access.adsLimit, 3);
+  assert.equal(me.data.user.access.daysLeft, 7);
+  assert.equal(me.data.user.access.adsLimit, 2);
   assert.equal(me.data.user.access.adsUsed, 0);
 
   assert.equal((await createCampaign(env, business)).status, 201);
   assert.equal((await createCampaign(env, business, { title: 'Ikkinchi vazifa' })).status, 201);
-  assert.equal((await createCampaign(env, business, { title: 'Uchinchi vazifa' })).status, 201);
-  const fourth = await createCampaign(env, business, { title: 'To‘rtinchi vazifa' });
-  assert.equal(fourth.status, 403);
-  assert.equal(fourth.data.error, 'trial_ads_used');
-  assert.equal((await api(env, business, '/api/me')).data.user.access.adsUsed, 3);
+  const third = await createCampaign(env, business, { title: 'Uchinchi vazifa' });
+  assert.equal(third.status, 403);
+  assert.equal(third.data.error, 'trial_ads_used');
+  assert.equal((await api(env, business, '/api/me')).data.user.access.adsUsed, 2);
 });
 
 test('muddat tugaganda cron vazifalarni yopadi, biznes va jamoaga xabar; yangi vazifa joylab bo‘lmaydi', async () => {

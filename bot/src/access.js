@@ -1,6 +1,6 @@
 // Biznesning platformadan foydalanish muddati (dostup).
 //
-// - Bepul sinov (plan 'trial'): biznes tasdiqlangan paytdan 10 kun va shu davrda 3 ta reklama vazifasi
+// - Bepul sinov (plan 'trial'): biznes tasdiqlangan paytdan 7 kun va shu davrda 2 ta reklama vazifasi
 //   (rad etilgan vazifa hisoblanmaydi). Vazifalar tugasa, yangisini joylab bo'lmaydi, joylanganlari muddat oxirigacha turadi.
 // - Pullik ta'rif (plan 'paid'): admin paneldan ochiladi: boshlanish va tugash sanasi, izoh. Vazifa soni cheklanmaydi
 //   (faqat bir vaqtdagi faol vazifalar chegarasi, LIMITS.activeCampaigns).
@@ -12,8 +12,8 @@
 import { notifyAdmins, AppError } from './services.js';
 import { esc, isManagedId, now } from './util.js';
 
-export const TRIAL_DAYS = 10;
-export const TRIAL_ADS = 3;
+export const TRIAL_DAYS = 7;
+export const TRIAL_ADS = 2;
 export const CONTACT = '@Miqyos_menejer · +998 93 000 84 99';
 
 // Pullik ta'rif narxlari (so'm). O'zgartirilsa: mini ilova (public/app.js, priceList), admin paneldagi paketlar
