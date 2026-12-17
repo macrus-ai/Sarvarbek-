@@ -37,6 +37,11 @@ Birinchi chatning tarixi (nima so‘ralgan, nima qilingan, raqobatchilar tahlili
   - Cloudflare bepul tarifi: bitta so‘rov yoki cron ishga tushishida 50 tagacha tashqi so‘rov (Telegram fetch + D1 so‘rovlari) va qisqa protsessor vaqti. Ko‘p foydalanuvchiga tegadigan ishni bo‘lib-bo‘lib qiling (masalan, `broadcast.js` dagi navbat).
   - `migrations/000N_*.sql` — sxema o‘zgarsa, yangi fayl qo‘shiladi. Deploy uni o‘zi qo‘llaydi.
   - `bot/README.md` — mahsulotning to‘liq tavsifi. Funksiya o‘zgarsa, README ham yangilanadi.
+- **CRM** (`crm/`, 2026-12-17 dan): bizneslar bilan savdo ishi uchun alohida Worker `miqyos-crm` va baza `miqyos-crm-db`. Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev. Tafsiloti `crm/README.md` da.
+  - Bot bazasini (`ovoza-db`, binding `BOT_DB`) **faqat o‘qiydi**: hamma so‘rov `crm/src/botdb.js` da va faqat SELECT, test buni tekshiradi. CRM migratsiyalari bot bazasiga hech qachon qo‘llanmasin (`crm.yml` da baza nomi aniq). Bot sxemasi o‘zgarsa, CRM testlari ham ishlaydi (`crm.yml` `bot/migrations/**` ni kuzatadi).
+  - Kirish @miqyosbot orqali bir martalik havola bilan (CRM bot tokenini faqat `sendMessage` uchun ishlatadi, webhook'ga tegmaydi).
+  - Agentlar jadvali (Brendlar) bilan sinxron: jadvaldagi Apps Script'ga alohida `Crm.gs` fayli (`crm/apps-script/Crm.gs`), har 10 daqiqa. Kalit `miqyos-crm:` + bot tokeni. Jadvalning Holat ustuniga qaytib yozish standart o‘chiq va faqat 3 qiymat.
+  - Repo ochiq va `main` saytga chiqadi: CRM'ga tegishli haqiqiy ma'lumotni repoga qo‘ymang. Testlar va `crm/scripts/dev-server.mjs` faqat soxta ma'lumot.
 - `.github/workflows/bot.yml` — testlar, `wrangler deploy --dry-run`, `main` da esa migratsiya, deploy va `/setup`.
 - `.claude/skills/yt-*` — YouTube agent: 11 ta skill (`/yt-script`, `/yt-package`, `/yt-plan`, `/yt-viral`, `/yt-seo`, `/yt-shorts`, `/yt-edit`, `/yt-retention`, `/yt-chapters`, `/yt-comment`, `/yt-audit`). Manba: Jakeschincariol/youtube-agent-skill (MIT). Ovoz profili: `.claude/youtube/voice.md`.
 - `.claude/commands/sc/` (30 ta `/sc:*` buyruq) va `.claude/agents/` (20 ta mutaxassis agent) — SuperClaude Framework (MIT, `.claude/LICENSE-SuperClaude`). Nega faqat shu olingani: `docs/claude-repolar.md`.

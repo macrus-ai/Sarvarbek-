@@ -1,0 +1,39 @@
+// Miqyos CRM — Cloudflare Worker. Marshrutlar:
+//   POST /sync/sheet      — agentlar jadvalidan sinxron (Apps Script, kalit bilan), src/sync.js
+//   POST /auth/request    — Telegram orqali kirish havolasini so'rash, src/auth.js
+//   GET  /auth?t=...      — kirish tasdiq sahifasi;  POST /auth — sessiya berish
+//   /api/*                — interfeys API (sessiya bilan), src/api.js
+//   qolgani               — interfeys fayllari (public/)
+
+import { handleApi } from './api.js';
+import { authPage, completeLogin, currentUser, logout, requestLogin } from './auth.js';
+import { handleSheetSync } from './sync.js';
+import { json } from './util.js';
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    const m = request.method;
+    try {
+      if (pathname === '/sync/sheet' && m === 'POST') return await handleSheetSync(request, env);
+      if (pathname === '/auth/request' && m === 'POST') {
+        if (request.headers.get('origin') !== url.origin) return json({ ok: false }, 403);
+        return await requestLogin(request, env);
+      }
+      if (pathname === '/auth' && m === 'GET') return authPage(request);
+      if (pathname === '/auth' && m === 'POST') return await completeLogin(request, env);
+      if (pathname.startsWith('/api/')) {
+        const user = await currentUser(request, env);
+        if (!user) return json({ ok: false, error: 'login' }, 401);
+        if (pathname === '/api/logout' && m === 'POST') return await logout(env, user);
+        return await handleApi(request, env, user, url);
+      }
+      if (env.ASSETS) return env.ASSETS.fetch(request);
+      return new Response('not found', { status: 404 });
+    } catch (e) {
+      console.error('crm error:', e?.stack || e);
+      return json({ ok: false, error: 'Server xatosi' }, 500);
+    }
+  }
+};

@@ -1,0 +1,16 @@
+{
+  "name": "miqyos-crm",
+  "private": true,
+  "type": "module",
+  "description": "Miqyos CRM: bizneslar bilan savdo ishi (Cloudflare Workers + D1)",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "wrangler": "4.151.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
