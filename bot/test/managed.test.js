@@ -131,7 +131,7 @@ test('o‘zi ro‘yxatdan o‘tgan biznes nomidan vazifa: darhol chiqadi, biznes
 test('nomidan vazifa: sinov chegarasi saqlanadi; bloger, noma’lum va bloklangan biznesga joylanmaydi', async () => {
   await registerBlogger(env, blogger);
   await registerBusiness(env, tgUser(100), { paid: false });
-  for (let i = 0; i < 3; i++) assert.equal((await post('/businesses/100/campaigns', AD)).status, 201);
+  for (let i = 0; i < 2; i++) assert.equal((await post('/businesses/100/campaigns', AD)).status, 201);
   assert.equal((await post('/businesses/100/campaigns', AD)).data.error, 'trial_ads_used');
   for (const id of [200, 12345]) assert.equal((await post(`/businesses/${id}/campaigns`, AD)).status, 404);
   await post('/users/100/moderation', { action: 'block' });

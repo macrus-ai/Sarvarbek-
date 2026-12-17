@@ -359,7 +359,7 @@ async function route(ctx, user, method, path, url, request) {
   if (method === 'POST' && path === '/api/campaigns') {
     requireRole(user, 'business');
     const data = validateCampaign(await readBody(request));
-    // Bepul sinov (10 kun, 3 vazifa) yoki pullik ta'rif muddati (access.js)
+    // Bepul sinov (7 kun, 2 vazifa) yoki pullik ta'rif muddati (access.js)
     await assertCanPost(db, user);
     if ((await countActiveCampaigns(db, id)) >= LIMITS.activeCampaigns) {
       throw new AppError('too_many_campaigns', 409, { limit: LIMITS.activeCampaigns });

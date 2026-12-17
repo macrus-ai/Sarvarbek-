@@ -45,7 +45,7 @@ export const BUSINESS_RULES = {
     '',
     '<b>Umumiy</b>',
     '17. Blogerlar bilan hurmat bilan muloqot qiling. Qoidani qayta-qayta buzgan biznes akkaunti bloklanishi mumkin.',
-    '18. Yangi biznes uchun dastlabki 10 kun va 3 ta vazifa bepul. Keyin vazifa joylash uchun pullik ta’rif ulanadi (menejer orqali): 1 oy 199 000, 3 oy 499 000, 6 oy 899 000 so‘m. Muddat tugaganda faol vazifalar avtomatik yopiladi.',
+    '18. Yangi biznes uchun dastlabki 7 kun va 2 ta vazifa bepul. Keyin vazifa joylash uchun pullik ta’rif ulanadi (menejer orqali): 1 oy 199 000, 3 oy 499 000, 6 oy 899 000 so‘m. Muddat tugaganda faol vazifalar avtomatik yopiladi.',
     '',
     '<b>UGC video</b>',
     '19. UGC vazifada bloger videoni sizga topshiradi va o‘z sahifasiga joylamaydi. Videoni faqat vazifada yozilgan muddat ichida ishlatasiz. Pullik reklamada (target) ishlatish faqat vazifada ruxsat yozilgan bo‘lsa mumkin.',
@@ -84,7 +84,7 @@ export const BUSINESS_RULES = {
     '',
     '<b>Общее</b>',
     '17. Общайтесь с блогерами уважительно. Аккаунт бизнеса, неоднократно нарушающего правила, может быть заблокирован.',
-    '18. Для нового бизнеса первые 10 дней и 3 задания бесплатны. Дальше для размещения заданий подключается платный тариф (через менеджера): 1 месяц 199 000, 3 месяца 499 000, 6 месяцев 899 000 сум. Когда срок заканчивается, активные задания закрываются автоматически.',
+    '18. Для нового бизнеса первые 7 дней и 2 задания бесплатны. Дальше для размещения заданий подключается платный тариф (через менеджера): 1 месяц 199 000, 3 месяца 499 000, 6 месяцев 899 000 сум. Когда срок заканчивается, активные задания закрываются автоматически.',
     '',
     '<b>UGC-видео</b>',
     '19. В UGC-задании блогер передаёт видео вам и не публикует у себя. Использовать видео можно только в указанный в задании срок. В платной рекламе (таргет) его можно использовать, только если разрешение указано в задании.',
@@ -307,7 +307,7 @@ export const CLOSED_ADS_MESSAGE = {
     '',
     '❗️ Bloger reklama qilgach, kelishilgan mahsulot yoki pulni albatta bering va blogerlarning xabarlariga javob yozing.',
     '',
-    '🎁 Siz uchun bepul ta’rif: <b>3 ta vazifa, 10 kun muddat</b>.',
+    '🎁 Siz uchun bepul ta’rif: <b>2 ta vazifa, 7 kun muddat</b>.',
     '',
     'Savollar bo‘lsa: @Miqyos_menejer · +998 93 000 84 99'
   ].join('\n'),
@@ -320,7 +320,7 @@ export const CLOSED_ADS_MESSAGE = {
     '',
     '❗️ После рекламы обязательно передайте блогеру оговорённый товар или деньги и отвечайте на сообщения блогеров.',
     '',
-    '🎁 Для вас бесплатный тариф: <b>3 задания на 10 дней</b>.',
+    '🎁 Для вас бесплатный тариф: <b>2 задания на 7 дней</b>.',
     '',
     'Вопросы: @Miqyos_menejer · +998 93 000 84 99'
   ].join('\n')

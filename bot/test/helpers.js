@@ -328,7 +328,7 @@ export async function registerBusiness(
   user,
   {
     company = 'Tabiiy kosmetika', category = 'beauty', region = 'tashkent_city', lang = 'uz', approve: approved = true,
-    paid = true // pullik ta'rif (bir yil): testlar bepul sinovdagi 3 ta vazifa chegarasiga tiqilmasin. false — bepul sinov qoladi
+    paid = true // pullik ta'rif (bir yil): testlar bepul sinovdagi 2 ta vazifa chegarasiga tiqilmasin. false — bepul sinov qoladi
   } = {}
 ) {
   await say(env, user, '/start');
