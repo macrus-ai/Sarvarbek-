@@ -28,6 +28,14 @@ function handleOf(url) {
   return last.replace(/^@/, '');
 }
 
+// Hudud ustuni jadvalda "Viloyat" (Brendlar) yoki eski "Shahar" (Blogerlar) deb nomlangan. Apps Script
+// faqat varaqda bor sarlavhani to'ldiradi, shuning uchun ikkala nom bilan yuboriladi: varaq qaysi birini
+// ishlatsa, o'sha ustun to'ladi.
+const regionCols = (u) => {
+  const region = regionLabel(u.region, 'uz');
+  return { Viloyat: region, Shahar: region };
+};
+
 // Jadvaldagi ustun nomlari bilan qator. Sana va Holat ("Yangi") ni Apps Script o'zi qo'yadi.
 export function sheetRow(u) {
   const telegram = u.username ? `@${u.username}` : '';
@@ -38,7 +46,7 @@ export function sheetRow(u) {
       row: {
         Nomi: u.company || '',
         Soha: catLabel(u.category, 'uz'),
-        Shahar: regionLabel(u.region, 'uz'),
+        ...regionCols(u),
         Aloqa: joinFilled([u.name, formatPhone(u.phone), telegram]),
         Manba: 'Telegram bot',
         Izoh: note
@@ -53,7 +61,7 @@ export function sheetRow(u) {
       'Nomi (@handle)': handle ? `${u.name || ''} (@${handle})`.trim() : u.name || '',
       Platforma: u.platform || '',
       Soha: nicheLabel(u.niche, 'uz'),
-      Shahar: regionLabel(u.region, 'uz'),
+      ...regionCols(u),
       Obunachilar: followersLabel(u.followers),
       Engagement: joinFilled(viewsFacts(u, 'uz').filter((f) => f.value).map((f) => `${f.label}: ${f.value}`)),
       Havola: url,
