@@ -35,10 +35,11 @@ const SYSTEM = [
   'kind:',
   '- overview: Instagram professional panelining bosh sahifasi ("Ваша панель" / "Professional dashboard" / "Professional panel"): ko‘rishlar (Просмотры / Views), obunachilar soni va davr (masalan 30 kun) ko‘rinadi;',
   '- geo: Instagram statistikasida obunachilar yoki auditoriyaning joylashuvi SHAHARLAR bo‘yicha foizlarda ("Самые популярные места" / "Top locations" / "Eng ko‘p joylashuvlar", «Города» / «Towns/Cities» tanlangan; ro‘yxatda Ташкент, Самарканд, Наманган kabi shaharlar);',
-  '- geo_countries: xuddi shu joylashuv bo‘limi, lekin faqat DAVLATLAR ko‘rinadi («Страны» / «Countries» tanlangan; ro‘yxatda Узбекистан, Россия, Казахстан kabi davlatlar, birorta shahar yo‘q). Rasmda ham shaharlar, ham davlatlar ro‘yxati bo‘lsa — geo;',
-  '- other_stats: boshqa statistika ekrani (Instagramning boshqa bo‘limi, TikTok, YouTube Studio yoki Telegram kanal statistikasi);',
-  '- sample: rasmda katta "NAMUNA" yozuvi yoki pastida binafsha rangli o‘zbekcha izoh bor (bu botning o‘z namunasi, blogerniki emas);',
+  '- geo_countries: xuddi shu joylashuv bo‘limi, lekin ro‘yxatdagi HAMMA nom davlat (Узбекистан, Россия, Казахстан kabi), birorta shahar yo‘q. Qaysi tab tanlanganiga emas, RO‘YXATDAGI NOMLARGA qarang: ekranda «Города | Страны» ikkala tab yozuvi doim turadi. Ro‘yxatda kamida bitta shahar bo‘lsa yoki ishonchingiz komil bo‘lmasa — geo;',
+  '- other_stats: boshqa statistika ekrani (Instagramning boshqa bo‘limi, masalan «Обзор», «Охваченные аккаунты», yosh va jins; TikTok, YouTube Studio yoki Telegram kanal statistikasi);',
+  '- sample: rasmda katta "NAMUNA" yozuvi va pastida o‘zbekcha izoh bor (bu botning o‘z namunasi). Faqat "NAMUNA" yozuvini aniq ko‘rsangiz tanlang: Instagramning binafsha/ko‘k ranglari namuna belgisi emas;',
   '- not_stats: statistika emas (selfi, oddiy post, profil sahifasi, boshqa narsa).',
+  'Statistika ekrani bo‘lib, qaysi turga kirishiga ikkilansangiz, not_stats emas, eng yaqin statistika turini tanlang.',
   'note: o‘zbek tilida (lotin) bitta qisqa gap: rasmda nima ko‘rindi.'
 ].join('\n');
 
@@ -77,8 +78,10 @@ export async function classifyScreenshot(ctx, fileId) {
   }
 }
 
-// Kutilgan rasm: 'overview' | 'geo' | 'any' (Instagram bo'lmagan platforma)
+// Kutilgan rasm: 'overview' | 'geo' | 'any' (Instagram bo'lmagan platforma).
+// Faqat aniq noto'g'ri rasm rad etiladi (namuna, statistika emas, hududlar o'rniga davlatlar):
+// to'g'ri rasm xato rad etilsa, bloger ro'yxatdan o'ta olmaydi; chegaradagi rasmni tekshiruvchi agent va jamoa ko'radi.
 export function accepts(expect, kind) {
   if (expect === 'any') return kind === 'overview' || kind === 'geo' || kind === 'geo_countries' || kind === 'other_stats';
-  return kind === expect;
+  return kind === expect || kind === 'other_stats';
 }

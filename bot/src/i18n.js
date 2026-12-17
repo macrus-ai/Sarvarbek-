@@ -265,6 +265,8 @@ const uz = {
   backButton: '⬅️ Orqaga',
   backDone: 'Oldingi savolga qaytdik.',
   errStats: 'Iltimos, skrinshotni rasm (foto) sifatida yuboring yoki “Keyinroq yuboraman” tugmasini bosing.',
+  errStatsFile:
+    '📎 Rasm fayl (hujjat) bo‘lib keldi, uni saqlay olmaymiz. Skrinshotni galereyadan oddiy rasm qilib yuboring: “Fayl” emas, “Galereya” / “Rasm” orqali, “siqmasdan yuborish” belgisini olib tashlang.',
   askFollowers: 'Obunachilaringiz soni qancha?',
   askNiche: 'Blogingiz yo‘nalishini tanlang:',
   askBizRegion: '📍 Biznesingiz qaysi hududda joylashgan?',
@@ -834,6 +836,8 @@ const ru = {
   backButton: '⬅️ Назад',
   backDone: 'Вернулись к предыдущему вопросу.',
   errStats: 'Пожалуйста, отправьте скриншот как фото или нажмите «Отправлю позже».',
+  errStatsFile:
+    '📎 Картинка пришла файлом (документом), такой мы сохранить не можем. Отправьте скриншот обычным фото из галереи: не через «Файл», и снимите галочку «Отправить без сжатия».',
   askFollowers: 'Сколько у вас подписчиков?',
   askNiche: 'Выберите тематику блога:',
   askBizRegion: '📍 В каком регионе находится ваш бизнес?',
