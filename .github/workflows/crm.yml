@@ -1,0 +1,131 @@
+# Miqyos CRM: testlar va Cloudflare'ga joylash (bot Worker'idan alohida: miqyos-crm).
+#
+# - PR'da va main'da crm/ (yoki bot/migrations, CRM testlari bot sxemasini ishlatadi) o'zgarsa: testlar.
+# - main'ga kirganda: CRM bazasi (miqyos-crm-db) yaratiladi va migratsiyalar FAQAT shu bazaga qo'llanadi, keyin joylanadi.
+#   Bot bazasiga (ovoza-db) CRM migratsiyalari hech qachon qo'llanmaydi: buyruqda baza nomi aniq yozilgan.
+#   Secretlar botniki bilan bir xil: MIQYOS_BOT_TOKEN (kirish havolasi va jadval kaliti uchun), CLOUDFLARE_API_TOKEN, ADMIN_IDS.
+name: CRM
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crm/**'
+      - 'bot/migrations/**'
+      - 'bot/src/i18n.js'
+      - 'bot/src/util.js'
+      - 'bot/src/constants.js'
+      - '.github/workflows/crm.yml'
+  pull_request:
+    paths:
+      - 'crm/**'
+      - 'bot/migrations/**'
+      - 'bot/src/i18n.js'
+      - 'bot/src/util.js'
+      - 'bot/src/constants.js'
+      - '.github/workflows/crm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: crm
+
+jobs:
+  test:
+    name: CRM testlari
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crm/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Cloudflare uchun yig'ib ko'rish
+        run: npx wrangler deploy --dry-run --outdir dist
+
+  deploy:
+    name: CRM'ni joylash
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: crm-deploy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BOT_TOKEN: ${{ secrets.MIQYOS_BOT_TOKEN }}
+      ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sozlamalarni tekshirish
+        id: check
+        run: |
+          missing=""
+          [ -n "$BOT_TOKEN" ] || missing="$missing MIQYOS_BOT_TOKEN"
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$ADMIN_IDS" ] || missing="$missing ADMIN_IDS"
+          if [ -n "$missing" ]; then
+            echo "::error title=CRM joylanmadi::Secretlar yetishmaydi:$missing"
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            resp=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=50")
+            if [ "$(echo "$resp" | jq '.result | length')" != "1" ]; then
+              echo "::error title=Cloudflare::Akkauntni aniqlab bo'lmadi. CLOUDFLARE_ACCOUNT_ID secretini qo'shing."
+              exit 1
+            fi
+            echo "CLOUDFLARE_ACCOUNT_ID=$(echo "$resp" | jq -r '.result[0].id')" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crm/package-lock.json
+
+      - name: Paketlarni o'rnatish
+        run: npm ci
+
+      - name: CRM bazasi
+        run: |
+          if ! dbs=$(npx wrangler d1 list --json); then
+            echo "::error title=Cloudflare::Bazalar ro'yxatini olib bo'lmadi."
+            exit 1
+          fi
+          if ! echo "$dbs" | jq -e '.[] | select(.name == "miqyos-crm-db")' > /dev/null; then
+            npx wrangler d1 create miqyos-crm-db --update-config=false
+            dbs=$(npx wrangler d1 list --json)
+          fi
+          # Baza id'sini wrangler.toml ga yozamiz (faqat CI ichida, repoga qaytmaydi): deploy aynan shu bazaga ulanadi
+          db_id=$(echo "$dbs" | jq -r '[.[] | select(.name == "miqyos-crm-db")][0].uuid')
+          if ! [[ "$db_id" =~ ^[0-9a-f-]{36}$ ]]; then
+            echo "::error title=Cloudflare::miqyos-crm-db id'sini aniqlab bo'lmadi."
+            exit 1
+          fi
+          sed -i "s|^database_name = \"miqyos-crm-db\"$|database_name = \"miqyos-crm-db\"\ndatabase_id = \"$db_id\"|" wrangler.toml
+          grep -q "database_id = \"$db_id\"" wrangler.toml
+          # Faqat CRM bazasi (nom aniq): bot bazasiga tegmaydi
+          npx wrangler d1 migrations apply miqyos-crm-db --remote
+
+      - name: Joylash
+        run: |
+          secrets_file="$RUNNER_TEMP/secrets.json"
+          trap 'rm -f "$secrets_file"' EXIT
+          jq -n --arg token "$BOT_TOKEN" --arg admins "$ADMIN_IDS" '{BOT_TOKEN: $token, ADMIN_IDS: $admins}' > "$secrets_file"
+          npx wrangler deploy --secrets-file "$secrets_file" | tee "$RUNNER_TEMP/deploy.log"
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
+          echo "### Miqyos CRM ishlayapti" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Manzil: $url/" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,33 @@
+# Miqyos CRM: Cloudflare Workers sozlamalari (bot Worker'idan alohida)
+name = "miqyos-crm"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Interfeys fayllari. /api, /auth va /sync so'rovlari avval Worker'ga tushadi.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/auth", "/auth/*", "/sync/*"]
+
+# CRM'ning o'z bazasi. Migratsiyalar faqat shu bazaga (crm.yml: wrangler d1 migrations apply miqyos-crm-db --remote).
+[[d1_databases]]
+binding = "DB"
+database_name = "miqyos-crm-db"
+migrations_dir = "migrations"
+
+# Bot bazasi (ovoza-db): faqat O'QISH uchun, hamma so'rov src/botdb.js da va faqat SELECT.
+# migrations_dir ataylab yo'q: CRM migratsiyalari bot bazasiga hech qachon qo'llanmasin.
+[[d1_databases]]
+binding = "BOT_DB"
+database_name = "ovoza-db"
+database_id = "102a75de-23cd-47e9-9345-c4d10eb9e65e"
+
+[observability]
+enabled = true
+
+# Cron yo'q: jadval sinxroni (Apps Script, har 10 daqiqa) CRM uchun "soat" vazifasini ham bajaradi.
+
+# Maxfiy qiymatlar (crm.yml GitHub secretlaridan qo'yadi, wrangler.toml ga yozilmaydi):
+#   BOT_TOKEN  — @miqyosbot tokeni (MIQYOS_BOT_TOKEN): faqat kirish havolasini yuborish (sendMessage) va sinxron kaliti uchun
+#   ADMIN_IDS  — CRM'da doim admin bo'ladiganlar (vergul bilan)

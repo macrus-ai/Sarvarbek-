@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#F4F1E8">
+  <title>Miqyos CRM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;500;600;700;800&amp;family=Sofia+Sans+Condensed:wght@700;800;900&amp;family=Unbounded:wght@700&amp;display=swap">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/bugun">Miqyos <span>CRM</span></a>
+    <nav class="tabs" id="tabs" hidden>
+      <a href="#/bugun" data-view="bugun">Bugun</a>
+      <a href="#/voronka" data-view="voronka">Voronka</a>
+      <a href="#/baza" data-view="baza">Baza</a>
+      <a href="#/sozlamalar" data-view="sozlamalar">Sozlamalar</a>
+    </nav>
+    <button class="btn btn-primary add-lead" id="addLead" type="button" hidden>Yangi lid</button>
+  </header>
+  <main id="view" class="view" aria-live="polite"></main>
+  <aside id="drawer" class="drawer" hidden aria-label="Lid kartasi"></aside>
+  <div id="scrim" class="scrim" hidden></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
