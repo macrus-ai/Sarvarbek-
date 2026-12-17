@@ -50,7 +50,7 @@ const statsKeyboard = (T) => ({ inline_keyboard: [[{ text: T.statsSkip, callback
 
 // Statistika skrinshoti qadamlari. Instagram: 1) umumiy panel, 2) hududlar; boshqa platformalar: bitta rasm.
 const STATS_STEPS = new Set(['stats', 'stats_geo']);
-const STATS_SAMPLES = { overview: 'namuna-1-umumiy-panel.png', geo: 'namuna-2-hududlar.png', any: 'namuna-statistika.png' };
+const STATS_SAMPLES = { overview: 'namuna-1-umumiy-panel.png', geo: 'namuna-2-shaharlar.png', any: 'namuna-statistika.png' };
 const expectOf = (step, platform) => (step === 'stats_geo' ? 'geo' : platform === 'Instagram' ? 'overview' : 'any');
 // Tekshiruvchi ko'radigan (Instagram) blogerning yangi rasmi tekshirilguncha biznesga ko'rsatilmaydi (stats_hidden)
 const statsFields = (ctx, user, expect, fileId) => ({

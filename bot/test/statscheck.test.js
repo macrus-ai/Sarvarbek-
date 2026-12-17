@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { ORIGIN, TOKEN, createEnv, fakeTelegram, getImage, press, registerBlogger, say, sendPhoto, tgUser } from './helpers.js';
 
 // Skrinshot turi fayl nomidan aniqlanadi: Claude rasmni /img/t/<file_id>/<imzo>.jpg manzilidan oladi
-const KIND_BY_PREFIX = { ov: 'overview', geo: 'geo', tt: 'other_stats', selfie: 'not_stats', namuna: 'sample' };
+const KIND_BY_PREFIX = { ov: 'overview', geo: 'geo', tt: 'other_stats', selfie: 'not_stats', namuna: 'sample', country: 'geo_countries' };
 
 let tg;
 let original;
@@ -95,6 +95,33 @@ test('Instagram: noto‘g‘ri rasm qabul qilinmaydi, to‘g‘ri ikki rasm navb
   assert.equal(ok.status, 200);
   const forged = await getImage(env, '/img/t/selfie-1/0123456789abcdef0123456789abcdef.jpg');
   assert.equal(forged.status, 404);
+});
+
+test('hududlar o‘rniga davlatlar rasmi qabul qilinmaydi: «Города» so‘raladi', async () => {
+  const env = env0();
+  const user = tgUser(907);
+  await untilStats(env, user);
+  await sendPhoto(env, user, 'ov-8');
+  assert.equal((await row(env, 907)).reg_step, 'stats_geo');
+
+  await sendPhoto(env, user, 'country-1'); // «Страны»: O'zbekiston 92%
+  let r = await row(env, 907);
+  assert.equal(r.reg_step, 'stats_geo');
+  assert.equal(r.stats2_file_id, null);
+  assert.match(lastText(907), /davlatlar ko‘rinyapti/);
+  assert.match(lastText(907), /«Города»/);
+
+  // 1-qadamda ham davlatlar rasmi hududlar sifatida saqlanmaydi
+  const other = tgUser(908);
+  await untilStats(env, other);
+  await sendPhoto(env, other, 'country-2');
+  r = await row(env, 908);
+  assert.deepEqual([r.reg_step, r.stats_file_id, r.stats2_file_id], ['stats', null, null]);
+  assert.match(lastText(908), /davlatlar ko‘rinyapti/);
+
+  await sendPhoto(env, user, 'geo-8');
+  r = await row(env, 907);
+  assert.deepEqual([r.reg_step, r.stats2_file_id], ['niche', 'geo-8']);
 });
 
 test('rasmlar teskari tartibda kelsa: ikkalasi ham o‘z joyiga saqlanadi', async () => {

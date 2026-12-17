@@ -229,7 +229,9 @@ const uz = {
       '❌ Bu rasm qabul qilinmadi.',
       kind === 'sample'
         ? 'Bu bizning namuna rasmimiz. O‘zingizning statistikangizdan skrinshot oling.'
-        : {
+        : kind === 'geo_countries'
+          ? 'Rasmda davlatlar ko‘rinyapti (O‘zbekiston, Rossiya...). Bizga O‘zbekiston ichida qaysi shaharlardan ekani kerak: «Самые популярные места» ostida «Города» tugmasini bosing («Страны» emas) va shu ekranni yuboring. Yuqoridagi 2-namunaga qarang.'
+          : {
             overview: 'Kerakli ekran: Instagram → Professional panel → «Главная» (ko‘rishlar, obunachilar, 30 kun). Yuqoridagi 1-namunaga qarang.',
             geo: 'Kerakli ekran: Instagram → Professional panel → «Аудитория» → shaharlar bo‘yicha foizlar. Yuqoridagi 2-namunaga qarang.',
             any: 'Kerakli ekran: platformangizdagi auditoriya statistikasi. Yuqoridagi namunaga qarang.'
@@ -248,7 +250,9 @@ const uz = {
   statsWrongLate: (ig, kind) =>
     kind === 'sample'
       ? '❌ Bu bizning namuna rasmimiz. O‘zingizning statistikangizdan skrinshot yuboring.'
-      : ig
+      : kind === 'geo_countries'
+        ? '❌ Rasmda davlatlar ko‘rinyapti. Kerak: «Аудитория» → «Самые популярные места» → «Города» (shaharlar foizi), «Страны» emas.'
+        : ig
         ? '❌ Bu rasm statistika sifatida qabul qilinmadi. Kerak: Instagram → Professional panel → «Главная» (umumiy panel) yoki «Аудитория» → shaharlar foizi.'
         : '❌ Bu rasm statistika sifatida qabul qilinmadi. Platformangizdagi auditoriya statistikasining skrinshotini yuboring.',
   statsRetake:
@@ -794,7 +798,9 @@ const ru = {
       '❌ Этот скриншот не принят.',
       kind === 'sample'
         ? 'Это наш образец. Сделайте скриншот своей статистики.'
-        : {
+        : kind === 'geo_countries'
+          ? 'На скриншоте страны (Узбекистан, Россия...). Нам нужно, из каких городов Узбекистана ваши подписчики: в блоке «Самые популярные места» нажмите «Города» (не «Страны») и пришлите этот экран. Смотрите образец 2 выше.'
+          : {
             overview: 'Нужен экран: Instagram → Профессиональная панель → «Главная» (просмотры, подписчики, 30 дней). Смотрите образец 1 выше.',
             geo: 'Нужен экран: Instagram → Профессиональная панель → «Аудитория» → проценты по городам. Смотрите образец 2 выше.',
             any: 'Нужен экран статистики аудитории на вашей платформе. Смотрите образец выше.'
@@ -813,7 +819,9 @@ const ru = {
   statsWrongLate: (ig, kind) =>
     kind === 'sample'
       ? '❌ Это наш образец. Отправьте скриншот своей статистики.'
-      : ig
+      : kind === 'geo_countries'
+        ? '❌ На скриншоте страны. Нужно: «Аудитория» → «Самые популярные места» → «Города» (проценты по городам), не «Страны».'
+        : ig
         ? '❌ Этот скриншот не принят как статистика. Нужен: Instagram → Профессиональная панель → «Главная» или «Аудитория» → проценты по городам.'
         : '❌ Этот скриншот не принят как статистика. Отправьте скриншот статистики аудитории на вашей платформе.',
   statsRetake:

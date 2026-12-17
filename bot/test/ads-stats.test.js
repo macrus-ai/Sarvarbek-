@@ -73,7 +73,7 @@ test('bloger: Instagram havolasi, to‘rtta ko‘rsatkich va statistika skrinsho
   assert.match(lastText(800), /Professional panel/);
   await sendPhoto(env, blogger, 'stats-800');
   // 2-rasm: hududlar bo'yicha obunachilar, o'z namunasi bilan
-  assert.equal(photosTo(800).at(-1).body.photo, 'https://ovoza.test/namuna-2-hududlar.png');
+  assert.equal(photosTo(800).at(-1).body.photo, 'https://ovoza.test/namuna-2-shaharlar.png');
   assert.match(lastText(800), /qaysi shahardan/);
   await sendPhoto(env, blogger, 'geo-800');
   await press(env, blogger, 'niche:lifestyle');

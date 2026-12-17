@@ -2,7 +2,8 @@
 //
 // Instagram blogeri ikkita rasm yuboradi:
 //   1) overview — "Professional panel" bosh sahifasi (ko'rishlar, obunachilar, o'sish, 30 kun);
-//   2) geo — "Auditoriya" bo'limidagi joylashuvlar (shaharlar/davlatlar foizi).
+//   2) geo — "Auditoriya" bo'limidagi joylashuvlar, SHAHARLAR foizi («Города»).
+//      Faqat davlatlar («Страны»: O'zbekiston 92%...) — geo_countries, qabul qilinmaydi: bizneslarga viloyat kerak.
 // Boshqa platformalarda bitta rasm: shu platformaning statistika ekrani bo'lsa bo'ldi.
 //
 // - Claude rasmni botning imzoli manzilidan (/img/t/...) oladi. Telegram fayl havolasi berilmaydi: unda bot tokeni bor.
@@ -15,7 +16,7 @@ import { tempImageUrl } from './images.js';
 
 const TIMEOUT_MS = 20000;
 
-export const KINDS = ['overview', 'geo', 'other_stats', 'sample', 'not_stats'];
+export const KINDS = ['overview', 'geo', 'geo_countries', 'other_stats', 'sample', 'not_stats'];
 
 const SCHEMA = {
   type: 'object',
@@ -33,7 +34,8 @@ const SYSTEM = [
   '',
   'kind:',
   '- overview: Instagram professional panelining bosh sahifasi ("Ваша панель" / "Professional dashboard" / "Professional panel"): ko‘rishlar (Просмотры / Views), obunachilar soni va davr (masalan 30 kun) ko‘rinadi;',
-  '- geo: Instagram statistikasida obunachilar yoki auditoriyaning joylashuvi: shaharlar yoki davlatlar bo‘yicha foizlar ("Самые популярные места" / "Top locations" / "Eng ko‘p joylashuvlar");',
+  '- geo: Instagram statistikasida obunachilar yoki auditoriyaning joylashuvi SHAHARLAR bo‘yicha foizlarda ("Самые популярные места" / "Top locations" / "Eng ko‘p joylashuvlar", «Города» / «Towns/Cities» tanlangan; ro‘yxatda Ташкент, Самарканд, Наманган kabi shaharlar);',
+  '- geo_countries: xuddi shu joylashuv bo‘limi, lekin faqat DAVLATLAR ko‘rinadi («Страны» / «Countries» tanlangan; ro‘yxatda Узбекистан, Россия, Казахстан kabi davlatlar, birorta shahar yo‘q). Rasmda ham shaharlar, ham davlatlar ro‘yxati bo‘lsa — geo;',
   '- other_stats: boshqa statistika ekrani (Instagramning boshqa bo‘limi, TikTok, YouTube Studio yoki Telegram kanal statistikasi);',
   '- sample: rasmda katta "NAMUNA" yozuvi yoki pastida binafsha rangli o‘zbekcha izoh bor (bu botning o‘z namunasi, blogerniki emas);',
   '- not_stats: statistika emas (selfi, oddiy post, profil sahifasi, boshqa narsa).',
@@ -77,6 +79,6 @@ export async function classifyScreenshot(ctx, fileId) {
 
 // Kutilgan rasm: 'overview' | 'geo' | 'any' (Instagram bo'lmagan platforma)
 export function accepts(expect, kind) {
-  if (expect === 'any') return kind === 'overview' || kind === 'geo' || kind === 'other_stats';
+  if (expect === 'any') return kind === 'overview' || kind === 'geo' || kind === 'geo_countries' || kind === 'other_stats';
   return kind === expect;
 }
