@@ -654,6 +654,11 @@ async function onMessage(msg, ctx) {
         reply_markup: { inline_keyboard: [[{ text: T.adminPanelButton, url: await createLoginLink(ctx, id) }]] }
       });
     }
+    // CRM havolasi (faqat adminlar, tugmada). Kirish CRM'ning o'z login/paroli bilan.
+    if (cmd === 'crm' && isAdmin(id, ctx.env)) {
+      const url = ctx.env.CRM_URL || 'https://miqyos-crm.axborotmarkazi-uz.workers.dev/';
+      return ctx.tg.send(id, T.crmLink, { reply_markup: { inline_keyboard: [[{ text: T.crmButton, url }]] } });
+    }
     if (cmd === 'id') return ctx.tg.send(id, T.myId(id));
     if (cmd === 'privacy') return ctx.tg.send(id, T.privacy(privacyUrl(ctx.env, user.lang)));
     if (cmd === 'delete') {

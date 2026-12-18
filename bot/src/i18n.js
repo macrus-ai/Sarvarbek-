@@ -417,6 +417,8 @@ const uz = {
   adminPanel:
     '🔐 Admin panelga kirish havolasi tayyor. U 10 daqiqa ichida bir marta ishlaydi va brauzerni 30 kun eslab qoladi.\n\nHavolani hech kimga bermang.',
   adminPanelButton: '🔐 Admin panelni ochish',
+  crmLink: '📇 Miqyos CRM. Login va parolingiz bilan kiring.',
+  crmButton: '📇 CRM’ni ochish',
   adminNewCampaign: (c) =>
     [
       '#Yangi_elon',
@@ -1001,6 +1003,8 @@ const ru = {
   adminPanel:
     '🔐 Ссылка для входа в админ-панель готова. Она работает один раз в течение 10 минут, браузер запомнит вход на 30 дней.\n\nНикому не передавайте ссылку.',
   adminPanelButton: '🔐 Открыть админ-панель',
+  crmLink: '📇 Miqyos CRM. Войдите со своим логином и паролем.',
+  crmButton: '📇 Открыть CRM',
   adminNewCampaign: (c) =>
     [
       '#Yangi_elon',
