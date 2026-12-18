@@ -272,3 +272,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (min-width: 761px) {
   .mobile-list { display: none; }
 }
+
+/* Telegram orqali kirish va parolni o'zgartirish: yig'ilib turadigan blok */
+.tg-login { margin-top: 18px; border-top: 1px solid var(--line, rgba(0,0,0,.15)); padding-top: 12px; }
+.tg-login summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 0; }
+.tg-login[open] summary { color: inherit; margin-bottom: 8px; }
+.form label > span.hint { display: block; font-size: 13px; margin-top: 4px; }
+.modal h3 { font-size: 16px; margin: 20px 0 8px; }

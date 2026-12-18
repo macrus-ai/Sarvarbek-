@@ -70,6 +70,112 @@ test('foydalanuvchilar: admin menejer qo‘shadi (5 tagacha), menejer admin ishi
   assert.equal((await api(env, manager, 'GET', '/me')).status, 401);
 });
 
+/* ---------- Login va parol ---------- */
+
+const passLogin = (env, login, password) => req(env, 'POST', '/auth/password', { body: { login, password } });
+const cookieOf = (res) => (res.headers.get('set-cookie') || '').split(';')[0];
+
+test('parol: Telegram orqali kirgan admin login va parol o‘rnatadi, keyin parol bilan kiradi', async () => {
+  const env = createEnv();
+  const tgCookie = await login(env, tg);
+  let me = (await api(env, tgCookie, 'GET', '/me')).data.user;
+  assert.equal(me.has_password, false);
+  assert.equal((await api(env, tgCookie, 'POST', '/password', { login: 'Sarvar', password: 'qisqa' })).status, 400);
+  assert.equal((await api(env, tgCookie, 'POST', '/password', { login: 'a b', password: 'uzun-parol-123' })).status, 400);
+  const set = await api(env, tgCookie, 'POST', '/password', { login: 'Sarvar', password: 'uzun-parol-123' });
+  assert.equal(set.data.login, 'sarvar');
+  // Parol o'rnatgan sessiya ochiq qoladi
+  me = (await api(env, tgCookie, 'GET', '/me')).data.user;
+  assert.equal(me.has_password, true);
+  assert.equal(me.login, 'sarvar');
+  // Bazada parolning o'zi yo'q
+  const row = env.DB.raw.prepare('SELECT pass_hash FROM crm_users WHERE tg_id = ?').get(OWNER);
+  assert.match(row.pass_hash, /^pbkdf2\$100000\$[a-f0-9]{32}\$[a-f0-9]{64}$/);
+  assert.doesNotMatch(row.pass_hash, /uzun-parol/);
+
+  const ok = await passLogin(env, ' SARVAR ', 'uzun-parol-123');
+  assert.equal(ok.status, 200);
+  const cookie = cookieOf(ok);
+  assert.match(cookie, /^miqyos_crm=[a-f0-9]{48}$/);
+  assert.match(ok.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Strict/);
+  assert.equal((await api(env, cookie, 'GET', '/me')).data.user.tg_id, OWNER);
+});
+
+test('parol: xato parol va yo‘q login bir xil javob, boshqa sahifadan 403', async () => {
+  const env = createEnv();
+  const c = await login(env, tg);
+  await api(env, c, 'POST', '/password', { login: 'sarvar', password: 'uzun-parol-123' });
+  const wrong = await passLogin(env, 'sarvar', 'boshqa-parol');
+  const nobody = await passLogin(env, 'begona', 'uzun-parol-123');
+  assert.equal(wrong.status, 401);
+  assert.equal(nobody.status, 401);
+  assert.deepEqual(await wrong.json(), await nobody.json());
+  assert.equal(wrong.headers.get('set-cookie'), null);
+  const evil = await req(env, 'POST', '/auth/password', { body: { login: 'sarvar', password: 'uzun-parol-123' }, origin: 'https://evil.test' });
+  assert.equal(evil.status, 403);
+});
+
+test('parol: 5 ta xatodan keyin 15 daqiqa qulf, to‘g‘ri parol ham o‘tmaydi', async () => {
+  const env = createEnv();
+  const c = await login(env, tg);
+  await api(env, c, 'POST', '/password', { login: 'sarvar', password: 'uzun-parol-123' });
+  for (let i = 0; i < 5; i += 1) assert.equal((await passLogin(env, 'sarvar', `xato-${i}-parol`)).status, 401);
+  const locked = await passLogin(env, 'sarvar', 'uzun-parol-123');
+  assert.equal(locked.status, 429);
+  assert.match((await locked.json()).error, /daqiqadan keyin/);
+  // Qulf muddati o'tgach yana kirsa bo'ladi
+  env.DB.raw.prepare('UPDATE login_fails SET locked_until = 1').run();
+  assert.equal((await passLogin(env, 'sarvar', 'uzun-parol-123')).status, 200);
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM login_fails').get().n, 0);
+});
+
+test('parol: o‘zgartirilsa boshqa sessiyalar yopiladi, joriysi qoladi; eski parol ishlamaydi', async () => {
+  const env = createEnv();
+  const a = await login(env, tg);
+  await api(env, a, 'POST', '/password', { login: 'sarvar', password: 'birinchi-parol' });
+  const b = cookieOf(await passLogin(env, 'sarvar', 'birinchi-parol'));
+  assert.equal((await api(env, b, 'GET', '/me')).status, 200);
+  await api(env, a, 'POST', '/password', { login: 'sarvar', password: 'ikkinchi-parol' });
+  assert.equal((await api(env, a, 'GET', '/me')).status, 200);
+  assert.equal((await api(env, b, 'GET', '/me')).status, 401);
+  assert.equal((await passLogin(env, 'sarvar', 'birinchi-parol')).status, 401);
+  assert.equal((await passLogin(env, 'sarvar', 'ikkinchi-parol')).status, 200);
+});
+
+test('parol: admin menejerga login beradi, band login rad etiladi, menejer boshqaga parol bera olmaydi', async () => {
+  const env = createEnv();
+  const admin = await login(env, tg);
+  await api(env, admin, 'POST', '/password', { login: 'sarvar', password: 'uzun-parol-123' });
+  await api(env, admin, 'POST', '/users', { tg_id: 6001, name: 'Malika', role: 'manager' });
+  assert.equal((await api(env, admin, 'POST', '/users/6001/password', { login: 'sarvar', password: 'malika-parol-1' })).status, 400);
+  assert.equal((await api(env, admin, 'POST', '/users/6001/password', { login: 'malika', password: 'malika-parol-1' })).data.ok, true);
+  assert.equal((await api(env, admin, 'POST', '/users/7777/password', { login: 'yoq', password: 'malika-parol-1' })).status, 404);
+  const manager = cookieOf(await passLogin(env, 'malika', 'malika-parol-1'));
+  const me = (await api(env, manager, 'GET', '/me')).data.user;
+  assert.equal(me.role, 'manager');
+  assert.equal((await api(env, manager, 'POST', `/users/${OWNER}/password`, { login: 'buzgunchi', password: 'buzgunchi-123' })).status, 403);
+  // Ro'yxatda parol xeshi chiqmaydi
+  const users = (await api(env, admin, 'GET', '/settings')).data.users;
+  assert.ok(users.every((u) => !('pass_hash' in u)));
+  assert.equal(users.find((u) => u.tg_id === 6001).login, 'malika');
+  // CRM'dan chiqarilgan menejer parol bilan ham kira olmaydi
+  await api(env, admin, 'DELETE', '/users/6001');
+  assert.equal((await passLogin(env, 'malika', 'malika-parol-1')).status, 401);
+  // Qayta qo'shilsa eski parol ishlamaydi, login esa bo'sh
+  await api(env, admin, 'POST', '/users', { tg_id: 6001, name: 'Malika', role: 'manager' });
+  assert.equal((await passLogin(env, 'malika', 'malika-parol-1')).status, 401);
+  assert.equal((await api(env, admin, 'POST', '/users/6002/password', { login: 'malika', password: 'boshqa-parol-1' })).status, 404);
+  assert.equal((await api(env, admin, 'POST', '/users/6001/password', { login: 'malika', password: 'yangi-parol-12' })).data.ok, true);
+});
+
+test('parol: iteratsiya xeshdan olinadi (kamroq iteratsiyali eski xesh ham ishlaydi)', async () => {
+  const { hashPassword, verifyPassword } = await import('../src/util.js');
+  const old = await hashPassword('eski-parol-1', 1000);
+  assert.equal(await verifyPassword('eski-parol-1', old), true);
+  assert.equal(await verifyPassword('boshqa', old), false);
+  assert.equal(await verifyPassword('x', null), false);
+});
+
 /* ---------- Lidlar ---------- */
 
 test('qo‘lda lid: dublikat haqida ogohlantiradi, force bilan baribir qo‘shadi', async () => {

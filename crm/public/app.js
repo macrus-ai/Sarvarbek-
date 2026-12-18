@@ -125,6 +125,7 @@
   const VIEWS = { bugun: renderToday, voronka: renderPipeline, baza: renderBase, sozlamalar: renderSettings };
   function route() {
     if (!state.me) return;
+    if (!state.me.has_password) return renderSetPassword();
     const name = (location.hash.match(/^#\/(\w+)/) || [])[1] || 'bugun';
     const fn = VIEWS[name] || renderToday;
     for (const a of document.querySelectorAll('#tabs a')) {
@@ -141,7 +142,38 @@
     $('#tabs').hidden = true;
     $('#addLead').hidden = true;
     closeDrawer();
-    const input = h('input', { class: 'field', name: 'who', placeholder: 'Telegram ID yoki @username', autocomplete: 'username', required: true });
+
+    // 1. Login va parol (asosiy)
+    const loginIn = h('input', { name: 'login', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true });
+    const passIn = h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true });
+    const passNote = h('p', { class: 'warnbox', hidden: true });
+    const passForm = h(
+      'form',
+      {
+        class: 'form',
+        onsubmit: async (e) => {
+          e.preventDefault();
+          const btn = passForm.querySelector('button');
+          btn.disabled = true;
+          passNote.hidden = true;
+          const res = await fetch('/auth/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ login: loginIn.value, password: passIn.value }), credentials: 'same-origin' }).catch(() => null);
+          btn.disabled = false;
+          if (res && res.ok) return boot();
+          const data = res ? await res.json().catch(() => ({})) : {};
+          passNote.textContent = res ? data.error || 'Login yoki parol noto‘g‘ri' : 'Internet yoki server bilan aloqa yo‘q. Birozdan keyin qayta urinib ko‘ring.';
+          passNote.hidden = false;
+          passIn.value = '';
+          passIn.focus();
+        }
+      },
+      h('label', null, 'Login', loginIn),
+      h('label', null, 'Parol', passIn),
+      passNote,
+      h('button', { class: 'btn btn-primary', type: 'submit' }, 'Kirish')
+    );
+
+    // 2. Telegram orqali (birinchi marta yoki parol unutilganda)
+    const input = h('input', { class: 'field', name: 'who', placeholder: 'Telegram ID yoki @username', autocomplete: 'off', required: true });
     const note = h('p', { hidden: true });
     const form = h(
       'form',
@@ -170,10 +202,53 @@
       h('div', { class: 'login-wrap' },
         h('section', { class: 'login' },
           h('h1', null, 'Kirish'),
-          h('p', null, 'Parol yo‘q: @miqyosbot sizga bir martalik kirish tugmasini yuboradi. Botda /start bosilgan bo‘lishi kerak.'),
+          passForm,
+          h('details', { class: 'tg-login' },
+            h('summary', null, 'Birinchi marta kiryapsizmi yoki parolni unutdingizmi?'),
+            h('p', null, '@miqyosbot sizga bir martalik kirish tugmasini yuboradi. Kirgach, login va parolingizni o‘rnatasiz. Botda /start bosilgan bo‘lishi kerak.'),
+            form)))
+    );
+    loginIn.focus();
+  }
+
+  // Login va parol formasi: o'ziniki (targetId yo'q) yoki admin boshqa foydalanuvchiga beradi
+  function credentialsForm({ targetId = null, login = '', submitText = 'Saqlash', onDone }) {
+    const loginIn = h('input', { name: 'login', value: login || '', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true, minlength: '3', maxlength: '32', placeholder: 'masalan: sarvar' });
+    const p1 = h('input', { name: 'password', type: 'password', autocomplete: 'new-password', required: true, minlength: '8' });
+    const p2 = h('input', { name: 'password2', type: 'password', autocomplete: 'new-password', required: true, minlength: '8' });
+    const form = h('form', { class: 'form', onsubmit: async (e) => {
+      e.preventDefault();
+      if (p1.value !== p2.value) { toast('Parollar bir xil emas', true); p2.focus(); return; }
+      const path = targetId ? `/users/${targetId}/password` : '/password';
+      const r = await run(() => api('POST', path, { login: loginIn.value, password: p1.value }));
+      if (r) onDone(r);
+    } },
+    h('label', null, 'Login', loginIn, h('span', { class: 'hint' }, 'Lotin harflari, raqamlar, nuqta, _ yoki -. 3–32 belgi.')),
+    h('div', { class: 'two' },
+      h('label', null, 'Parol (kamida 8 belgi)', p1),
+      h('label', null, 'Parolni takrorlang', p2)),
+    h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, submitText)));
+    return form;
+  }
+
+  // Telegram orqali kirgan, lekin paroli yo'q foydalanuvchi: avval login va parol o'rnatadi
+  function renderSetPassword() {
+    $('#tabs').hidden = true;
+    $('#addLead').hidden = true;
+    const form = credentialsForm({ submitText: 'Saqlash va davom etish', onDone: (r) => {
+      state.me.login = r.login;
+      state.me.has_password = true;
+      toast('Saqlandi. Endi login va parol bilan kirasiz.');
+      boot();
+    } });
+    view.replaceChildren(
+      h('div', { class: 'login-wrap' },
+        h('section', { class: 'login' },
+          h('h1', null, 'Login va parol o‘rnating'),
+          h('p', null, 'Keyingi safar shu login va parol bilan kirasiz, Telegram kerak bo‘lmaydi.'),
           form))
     );
-    input.focus();
+    form.login.focus();
   }
 
   /* ---------- Bugun ---------- */
@@ -575,14 +650,32 @@
 
     const userRows = d.users.filter((u) => u.active).map((u) => rowItem({
       name: u.name,
-      meta: [`Telegram ID: ${u.tg_id}`, u.role === 'admin' ? 'Admin' : 'Menejer'],
-      side: [admin && u.tg_id !== state.me.tg_id ? h('span', { class: 'tag red' }, 'O‘chirish') : null],
-      onClick: async () => {
+      meta: [`Telegram ID: ${u.tg_id}`, u.role === 'admin' ? 'Admin' : 'Menejer', u.has_password ? `Login: ${u.login}` : 'Paroli yo‘q'],
+      side: [admin && u.tg_id !== state.me.tg_id ? h('span', { class: 'tag' }, 'Boshqarish') : null],
+      onClick: () => {
         if (!admin || u.tg_id === state.me.tg_id) return;
-        if (!confirm(`${u.name} CRM’dan chiqarilsinmi?`)) return;
-        if (await run(() => api('DELETE', `/users/${u.tg_id}`))) { toast('O‘chirildi'); renderSettings(); }
+        openUser(u);
       }
     }));
+    // Admin: boshqa foydalanuvchiga login va parol berish yoki uni CRM'dan chiqarish
+    const openUser = (u) => {
+      const credForm = credentialsForm({ targetId: u.tg_id, login: u.login, submitText: 'Parolni saqlash', onDone: () => {
+        toast('Saqlandi. Login va parolni unga o‘zingiz yetkazing.');
+        closeDrawer();
+        renderSettings();
+      } });
+      openDrawer(h('div', { class: 'modal' },
+        h('button', { class: 'btn btn-small close', type: 'button', onclick: closeDrawer, style: 'float:right' }, 'Yopish'),
+        h('h2', null, u.name),
+        h('h3', null, 'Login va parol'),
+        h('p', { class: 'empty' }, 'Yangi parol saqlansa, uning ochiq sessiyalari yopiladi.'),
+        credForm,
+        h('h3', null, 'CRM’dan chiqarish'),
+        h('button', { class: 'btn btn-small', type: 'button', onclick: async () => {
+          if (!confirm(`${u.name} CRM’dan chiqarilsinmi?`)) return;
+          if (await run(() => api('DELETE', `/users/${u.tg_id}`))) { toast('O‘chirildi'); closeDrawer(); renderSettings(); }
+        } }, 'Chiqarish')));
+    };
     const userForm = admin ? h('form', { class: 'form', onsubmit: async (e) => {
       e.preventDefault();
       const f = e.currentTarget;
@@ -592,7 +685,7 @@
       h('label', null, 'Telegram ID', h('input', { name: 'tg_id', inputmode: 'numeric', required: true, placeholder: '123456789' })),
       h('label', null, 'Ismi', h('input', { name: 'name', required: true }))),
     h('label', null, 'Roli', h('select', { name: 'role' }, h('option', { value: 'manager' }, 'Menejer'), h('option', { value: 'admin' }, 'Admin'))),
-    h('p', { class: 'empty' }, 'Yangi foydalanuvchi avval @miqyosbot da /start bosishi kerak, aks holda bot unga kirish tugmasini yubora olmaydi. Telegram ID’ni @userinfobot dan bilish mumkin.'),
+    h('p', { class: 'empty' }, 'Qo‘shgandan keyin ro‘yxatda uni bosib login va parol berishingiz mumkin. Yoki u o‘zi Telegram orqali kirib o‘rnatadi: buning uchun avval @miqyosbot da /start bosishi kerak. Telegram ID’ni @userinfobot dan bilish mumkin.'),
     h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, 'Qo‘shish'))) : null;
 
     const wb = admin ? h('label', { class: 'form' }, h('span', null,
@@ -612,7 +705,10 @@
         s.sheet_stale ? h('p', { class: 'warnbox' }, 'Sinxron bir soatdan beri bo‘lmagan. Jadvalda Kengaytmalar → Apps Script → Triggerlar bo‘limida syncCrm triggeri borligini tekshiring.') : null,
         wb),
       admin ? sec('Eksport', h('p', null, h('a', { class: 'btn btn-small', href: '/api/export.csv' }, 'Hamma lidlar (CSV)'))) : null,
-      sec('Hisob', h('p', null, `${state.me.name} · ${state.me.role === 'admin' ? 'Admin' : 'Menejer'}`),
+      sec('Hisob', h('p', null, `${state.me.name} · ${state.me.role === 'admin' ? 'Admin' : 'Menejer'}${state.me.login ? ` · login: ${state.me.login}` : ''}`),
+        h('details', { class: 'tg-login' },
+          h('summary', null, 'Login yoki parolni o‘zgartirish'),
+          credentialsForm({ login: state.me.login, onDone: (r) => { state.me.login = r.login; toast('Saqlandi. Boshqa qurilmalardagi sessiyalar yopildi.'); renderSettings(); } })),
         h('button', { class: 'btn btn-small', type: 'button', onclick: async () => { await fetch('/api/logout', { method: 'POST' }); state.me = null; renderLogin(); } }, 'Chiqish'))
     );
   }
@@ -629,6 +725,7 @@
     state.users = me.users;
     state.stages = me.stages;
     state.sources = me.sources;
+    if (!state.me.has_password) return renderSetPassword();
     $('#tabs').hidden = false;
     $('#addLead').hidden = false;
     if (!location.hash) location.hash = '#/bugun';
