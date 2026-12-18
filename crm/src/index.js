@@ -1,12 +1,13 @@
 // Miqyos CRM — Cloudflare Worker. Marshrutlar:
 //   POST /sync/sheet      — agentlar jadvalidan sinxron (Apps Script, kalit bilan), src/sync.js
-//   POST /auth/request    — Telegram orqali kirish havolasini so'rash, src/auth.js
+//   POST /auth/password   — login va parol bilan kirish, src/auth.js
+//   POST /auth/request    — Telegram orqali kirish havolasini so'rash (birinchi marta / parol unutilganda)
 //   GET  /auth?t=...      — kirish tasdiq sahifasi;  POST /auth — sessiya berish
 //   /api/*                — interfeys API (sessiya bilan), src/api.js
 //   qolgani               — interfeys fayllari (public/)
 
 import { handleApi } from './api.js';
-import { authPage, completeLogin, currentUser, logout, requestLogin } from './auth.js';
+import { authPage, completeLogin, currentUser, logout, passwordLogin, requestLogin } from './auth.js';
 import { handleSheetSync } from './sync.js';
 import { json } from './util.js';
 
@@ -20,6 +21,10 @@ export default {
       if (pathname === '/auth/request' && m === 'POST') {
         if (request.headers.get('origin') !== url.origin) return json({ ok: false }, 403);
         return await requestLogin(request, env);
+      }
+      if (pathname === '/auth/password' && m === 'POST') {
+        if (request.headers.get('origin') !== url.origin) return json({ ok: false }, 403);
+        return await passwordLogin(request, env);
       }
       if (pathname === '/auth' && m === 'GET') return authPage(request);
       if (pathname === '/auth' && m === 'POST') return await completeLogin(request, env);

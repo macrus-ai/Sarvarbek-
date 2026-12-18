@@ -37,10 +37,15 @@ Har lidning kalitlari bor: telefon (998XXXXXXXXX), Instagram nomi, Telegram user
 
 ## Kirish
 
-Parol yo'q. Kirish oynasiga Telegram ID yoki @username yoziladi. Siz CRM foydalanuvchisi bo'lsangiz, @miqyosbot sizga bir martalik kirish tugmasini yuboradi (10 daqiqa amal qiladi), keyin sessiya 30 kun turadi.
+Asosiy yo'l: **login va parol**. Sessiya 30 kun turadi.
 
+- **Birinchi marta yoki parol unutilganda** kirish oynasidagi "Birinchi marta kiryapsizmi yoki parolni unutdingizmi?" ni bosing va Telegram ID yoki @username yozing. CRM foydalanuvchisi bo'lsangiz, @miqyosbot bir martalik kirish tugmasini yuboradi (10 daqiqa amal qiladi). Kirgach, paroli yo'q foydalanuvchiga CRM avval login va parol o'rnattiradi.
+- Login 3–32 belgi (lotin harflari, raqamlar, `.`, `_`, `-`), katta-kichik harf farq qilmaydi. Parol kamida 8 belgi.
+- Bitta login uchun 5 ta xato paroldan keyin u 15 daqiqa qulflanadi. Login yo'q bo'lsa ham javob xuddi xato paroldagidek bo'ladi.
+- Parol PBKDF2-SHA256 (100 000 iteratsiya, Workers'ning chegarasi) va tasodifiy salt bilan saqlanadi, parolning o'zi hech qayerda yo'q.
+- Parolni Sozlamalar → Hisob → "Login yoki parolni o'zgartirish" da almashtirasiz. Boshqa qurilmalardagi sessiyalar yopiladi.
 - `ADMIN_IDS` dagilar har doim admin.
-- Yangi menejerni admin Sozlamalar bo'limida Telegram ID bilan qo'shadi. Menejer avval @miqyosbot da /start bosishi kerak.
+- Yangi menejerni admin Sozlamalar bo'limida Telegram ID bilan qo'shadi. Keyin uni ro'yxatda bosib login va parol beradi yoki menejer o'zi Telegram orqali kirib o'rnatadi (buning uchun avval @miqyosbot da /start bosadi).
 
 CRM bot tokenini faqat xabar yuborish uchun ishlatadi. Botning webhook'iga tegmaydi.
 

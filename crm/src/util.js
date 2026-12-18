@@ -15,6 +15,32 @@ export function randomToken(bytes = 24) {
   return hex(a.buffer);
 }
 
+// Parol xeshi: PBKDF2-SHA256, har foydalanuvchiga tasodifiy salt. Cloudflare Workers 100 000 dan ko'p iteratsiyani
+// qabul qilmaydi. Iteratsiya soni xeshning ichida saqlanadi, keyin o'zgartirilsa eski parollar ishlayveradi.
+export const PBKDF2_ITER = 100000;
+
+async function pbkdf2Hex(password, saltHex, iter) {
+  const salt = new Uint8Array(saltHex.match(/../g).map((b) => parseInt(b, 16)));
+  const key = await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256));
+}
+
+export async function hashPassword(password, iter = PBKDF2_ITER) {
+  const salt = randomToken(16);
+  return `pbkdf2$${iter}$${salt}$${await pbkdf2Hex(password, salt, iter)}`;
+}
+
+// stored bo'sh bo'lsa ham bir xil vaqt sarflanadi (login bor-yo'qligini vaqtdan bilib bo'lmasin)
+export async function verifyPassword(password, stored) {
+  const m = /^pbkdf2\$(\d{1,6})\$([a-f0-9]{32})\$([a-f0-9]{64})$/.exec(String(stored || ''));
+  if (!m) {
+    await pbkdf2Hex(password, '0'.repeat(32), PBKDF2_ITER);
+    return false;
+  }
+  const iter = Math.min(Number(m[1]), PBKDF2_ITER);
+  return safeEqual(await pbkdf2Hex(password, m[2], iter), m[3]);
+}
+
 export function safeEqual(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
   let diff = 0;

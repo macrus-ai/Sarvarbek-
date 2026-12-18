@@ -4,7 +4,8 @@ import { accessInfo, businessState, businessStates, TRIAL_ENDING_DAYS } from './
 import { fmtPhone, keysOfManual } from './keys.js';
 import { effectiveStage, Ingest, logActivity, MANUAL_STAGES, SOURCES, STAGES, searchText, stageLabel } from './leads.js';
 import { getSetting, setSetting } from './sync.js';
-import { clean, DAY, endOfToday, isManagedId, json, normSearch, now, sheetText } from './util.js';
+import { LOGIN_RE, normLogin } from './auth.js';
+import { clean, DAY, endOfToday, hashPassword, isManagedId, json, normSearch, now, sheetText } from './util.js';
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -53,8 +54,8 @@ async function getLead(env, id) {
 }
 
 async function usersMap(env) {
-  const { results } = await env.DB.prepare('SELECT tg_id, name, role, active FROM crm_users ORDER BY created_at').all();
-  return results.map((u) => ({ tg_id: Number(u.tg_id), name: u.name, role: u.role, active: Boolean(u.active) }));
+  const { results } = await env.DB.prepare('SELECT tg_id, name, role, active, login, pass_hash IS NOT NULL AS has_password FROM crm_users ORDER BY created_at').all();
+  return results.map((u) => ({ tg_id: Number(u.tg_id), name: u.name, role: u.role, active: Boolean(u.active), login: u.login || null, has_password: Boolean(u.has_password) }));
 }
 
 /* ---------- Bugun ---------- */
@@ -411,6 +412,32 @@ async function removeUser(env, user, id) {
   return { ok: true };
 }
 
+// Login va parol o'rnatish. O'ziniki: istalgan foydalanuvchi (boshqa sessiyalari yopiladi, joriysi qoladi).
+// Boshqaniki: faqat admin (o'sha odamning hamma sessiyasi yopiladi).
+export const MIN_PASSWORD = 8;
+async function setCredentials(env, user, targetId, body, at) {
+  const own = targetId === user.tg_id;
+  if (!own) requireAdmin(user);
+  const target = await env.DB.prepare('SELECT tg_id FROM crm_users WHERE tg_id = ?1 AND active = 1').bind(targetId).first();
+  if (!target) throw new HttpError(404, 'Bunday foydalanuvchi yo‘q');
+  const login = normLogin(body.login);
+  const password = String(body.password ?? '');
+  if (!LOGIN_RE.test(login)) throw bad('Login 3–32 belgi: lotin harflari, raqamlar, nuqta, _ yoki -');
+  if (password.length < MIN_PASSWORD) throw bad(`Parol kamida ${MIN_PASSWORD} belgi bo‘lsin`);
+  if (password.length > 200) throw bad('Parol juda uzun');
+  if (password.toLowerCase() === login) throw bad('Parol login bilan bir xil bo‘lmasin');
+  const taken = await env.DB.prepare('SELECT tg_id FROM crm_users WHERE login = ?1 AND tg_id != ?2').bind(login, targetId).first();
+  if (taken) throw bad('Bu login band, boshqasini tanlang');
+  await env.DB
+    .prepare('UPDATE crm_users SET login = ?1, pass_hash = ?2, pass_set_at = ?3 WHERE tg_id = ?4')
+    .bind(login, await hashPassword(password), at, targetId)
+    .run();
+  if (own) await env.DB.prepare("DELETE FROM auth_tokens WHERE tg_id = ?1 AND kind = 'session' AND token_hash != ?2").bind(targetId, user.hash).run();
+  else await env.DB.prepare('DELETE FROM auth_tokens WHERE tg_id = ?1').bind(targetId).run();
+  await env.DB.prepare('DELETE FROM login_fails WHERE login = ?1').bind(login).run();
+  return { ok: true, login };
+}
+
 async function settings(env, user, body) {
   requireAdmin(user);
   if (body.writeback !== undefined) await setSetting(env.DB, 'writeback', body.writeback ? 'on' : 'off');
@@ -451,7 +478,7 @@ export async function handleApi(request, env, user, url) {
   let match;
   try {
     if (m === 'GET' && path === '/me') {
-      return json({ user: { tg_id: user.tg_id, name: user.name, role: user.role }, users: await usersMap(env), stages: STAGES, sources: SOURCES, trial_ending_days: TRIAL_ENDING_DAYS });
+      return json({ user: { tg_id: user.tg_id, name: user.name, role: user.role, login: user.login, has_password: user.has_password }, users: await usersMap(env), stages: STAGES, sources: SOURCES, trial_ending_days: TRIAL_ENDING_DAYS });
     }
     if (m === 'GET' && path === '/today') return json(await today(env, user, at));
     if (m === 'GET' && path === '/pipeline') return json(await pipeline(env, at));
@@ -477,6 +504,8 @@ export async function handleApi(request, env, user, url) {
     if (m === 'POST' && path === '/users') return json(await addUser(env, user, body, at));
     if (m === 'DELETE' && (match = path.match(/^\/users\/(\d+)$/))) return json(await removeUser(env, user, Number(match[1])));
     if (m === 'POST' && path === '/settings') return json(await settings(env, user, body));
+    if (m === 'POST' && path === '/password') return json(await setCredentials(env, user, user.tg_id, body, at));
+    if (m === 'POST' && (match = path.match(/^\/users\/(\d+)\/password$/))) return json(await setCredentials(env, user, Number(match[1]), body, at));
     return json({ ok: false, error: 'not found' }, 404);
   } catch (e) {
     if (e instanceof HttpError) return json({ ok: false, error: e.message }, e.status);
