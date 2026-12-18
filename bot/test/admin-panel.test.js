@@ -383,3 +383,15 @@ test('cron: o‘rni to‘lib ochiq qolgan vazifa yopiladi va javobsiz so‘rovi 
   assert.equal((await env.DB.prepare('SELECT status FROM campaigns WHERE id = ?1').bind(id).first()).status, 'closed');
   assert.equal((await env.DB.prepare('SELECT status FROM applications WHERE blogger_id = ?1').bind(second.id).first()).status, 'rejected');
 });
+
+test('/crm: adminga CRM havolasi tugmada, boshqalarga yo\'q', async () => {
+  const user = tgUser(1501);
+  await registerBlogger(env, user);
+  await say(env, user, '/crm');
+  assert.doesNotMatch(lastText(1501), /CRM/);
+
+  await say(env, tgUser(ADMIN), '/crm');
+  const msg = tg.sent(ADMIN).at(-1).body;
+  assert.match(msg.text, /CRM/);
+  assert.equal(msg.reply_markup.inline_keyboard[0][0].url, 'https://miqyos-crm.axborotmarkazi-uz.workers.dev/');
+});
