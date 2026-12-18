@@ -407,7 +407,8 @@ async function addUser(env, user, body, at) {
 async function removeUser(env, user, id) {
   requireAdmin(user);
   if (id === user.tg_id) throw bad('O‘zingizni o‘chira olmaysiz');
-  await env.DB.prepare('UPDATE crm_users SET active = 0 WHERE tg_id = ?1').bind(id).run();
+  // Chiqarilgan odamning login va paroli ham o'chadi (qayta qo'shilsa eski parol ishlamasin, login bo'shasin)
+  await env.DB.prepare('UPDATE crm_users SET active = 0, login = NULL, pass_hash = NULL, pass_set_at = NULL WHERE tg_id = ?1').bind(id).run();
   await env.DB.prepare('DELETE FROM auth_tokens WHERE tg_id = ?1').bind(id).run();
   return { ok: true };
 }

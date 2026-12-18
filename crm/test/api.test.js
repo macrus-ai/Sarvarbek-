@@ -161,6 +161,19 @@ test('parol: admin menejerga login beradi, band login rad etiladi, menejer boshq
   // CRM'dan chiqarilgan menejer parol bilan ham kira olmaydi
   await api(env, admin, 'DELETE', '/users/6001');
   assert.equal((await passLogin(env, 'malika', 'malika-parol-1')).status, 401);
+  // Qayta qo'shilsa eski parol ishlamaydi, login esa bo'sh
+  await api(env, admin, 'POST', '/users', { tg_id: 6001, name: 'Malika', role: 'manager' });
+  assert.equal((await passLogin(env, 'malika', 'malika-parol-1')).status, 401);
+  assert.equal((await api(env, admin, 'POST', '/users/6002/password', { login: 'malika', password: 'boshqa-parol-1' })).status, 404);
+  assert.equal((await api(env, admin, 'POST', '/users/6001/password', { login: 'malika', password: 'yangi-parol-12' })).data.ok, true);
+});
+
+test('parol: iteratsiya xeshdan olinadi (kamroq iteratsiyali eski xesh ham ishlaydi)', async () => {
+  const { hashPassword, verifyPassword } = await import('../src/util.js');
+  const old = await hashPassword('eski-parol-1', 1000);
+  assert.equal(await verifyPassword('eski-parol-1', old), true);
+  assert.equal(await verifyPassword('boshqa', old), false);
+  assert.equal(await verifyPassword('x', null), false);
 });
 
 /* ---------- Lidlar ---------- */

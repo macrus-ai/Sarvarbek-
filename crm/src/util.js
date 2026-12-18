@@ -37,7 +37,9 @@ export async function verifyPassword(password, stored) {
     await pbkdf2Hex(password, '0'.repeat(32), PBKDF2_ITER);
     return false;
   }
-  const iter = Math.min(Number(m[1]), PBKDF2_ITER);
+  // Xeshdagi iteratsiya bilan tekshiriladi: PBKDF2_ITER keyin kamaytirilsa ham eski parollar ishlaydi
+  const iter = Number(m[1]);
+  if (iter < 1 || iter > 100000) return false;
   return safeEqual(await pbkdf2Hex(password, m[2], iter), m[3]);
 }
 
