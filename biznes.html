@@ -26,6 +26,7 @@
   <script src="assets/js/i18n-pages.js" defer></script>
   <script src="assets/js/campaigns.js" defer></script>
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/lead.js" defer></script>
   <!-- Savol-javob matni o‘zgarsa, quyidagi blokni ham yangilang -->
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Bloger mahsulotni olib, post joylamasa-chi?","acceptedAnswer":{"@type":"Answer","text":"Botda yoki menejerga xabar bering. Jamoamiz tekshirib, qoidani buzgan akkauntni bloklaydi."}},{"@type":"Question","name":"Qaysi bizneslar vazifa joylay oladi?","acceptedAnswer":{"@type":"Answer","text":"Mahsulot yoki xizmat taklif qila oladigan har qanday biznes: do‘konlar, kafe va restoranlar, salonlar, o‘quv markazlari va boshqalar."}},{"@type":"Question","name":"Vazifa qachon chiqadi?","acceptedAnswer":{"@type":"Answer","text":"Vazifani avval jamoamiz tekshiradi. Tasdiqlangach, mos blogerlarga botda xabar boradi."}},{"@type":"Question","name":"Vazifani keyin o‘zgartirsa bo‘ladimi?","acceptedAnswer":{"@type":"Answer","text":"Vazifani yopish va qayta ochish mumkin. Matnda xato bo‘lsa, botga yozing: moderator tuzatib beradi."}},{"@type":"Question","name":"Mahsulot qanday yetkaziladi?","acceptedAnswer":{"@type":"Answer","text":"Usulni siz tanlaysiz: kuryer, pochta yoki do‘kondan olib ketish. Xizmatlar joyida ko‘rsatiladi."}},{"@type":"Question","name":"Blogerga pul to‘lasam bo‘ladimi?","acceptedAnswer":{"@type":"Answer","text":"Ha. “Pul” turidagi vazifa joylang yoki barter vazifasida qo‘shimcha to‘lovni format qismida yozing. Miqyos pulni ushlamaydi va komissiya olmaydi."}},{"@type":"Question","name":"UGC videoni pullik reklamada ishlatsam bo‘ladimi?","acceptedAnswer":{"@type":"Answer","text":"Vazifa joylashda shu ruxsatni belgilagan bo‘lsangiz, ha. Videodan vazifada yozilgan muddat ichida foydalanasiz, muddat tugagach uni reklamadan olib tashlaysiz."}}]}</script>
 </head>
@@ -69,6 +70,7 @@
       <a href="#tanlov" data-i18n="bz.nav.3">Bloger tanlash</a>
       <a href="#kalkulyator" data-i18n="bz.nav.4">Kalkulyator</a>
       <a href="keyslar.html" data-i18n="nav.cases">Keyslar</a>
+      <a href="#ariza" data-i18n="bz.nav.8">Ariza</a>
       <a href="#savollar" data-i18n="bz.nav.5">Savollar</a>
       <a class="nav-other" href="bloger.html" data-i18n="bz.nav.6">Blogerlarga</a>
       <a class="nav-cta" href="https://t.me/miqyosbot?start=business-uz" data-bot-start="business" target="_blank" rel="noopener"><span data-i18n="bz.end.6">Vazifa joylash</span></a>
@@ -394,6 +396,71 @@
     </div>
   </section>
 
+  <!-- Reklama arizasi: forma -> bot (POST /public/lead) -> bizneslar guruhi. Skript: assets/js/lead.js -->
+  <section class="section" id="ariza">
+    <div class="wrap lead-grid">
+      <div>
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="lead.eyebrow">Ariza</p>
+          <h2 data-i18n="lead.title">Reklama arizasini qoldiring</h2>
+          <p class="lead" data-i18n="lead.lead">Botga kirish shart emas. Formani to‘ldiring, menejerimiz qo‘ng‘iroq qilib, vazifani siz bilan birga joylaydi.</p>
+        </div>
+        <ol class="lead-steps">
+          <li><span data-i18n="lead.step1">Biznesingiz va nimani reklama qilmoqchi ekaningizni yozasiz.</span></li>
+          <li><span data-i18n="lead.step2">Ariza jamoamizga darhol keladi, menejer sizga qo‘ng‘iroq qiladi.</span></li>
+          <li><span data-i18n="lead.step3">Birga vazifa tuzamiz, mos blogerlar so‘rov yubora boshlaydi.</span></li>
+        </ol>
+      </div>
+
+      <div class="lead-card">
+        <form class="lead-form" id="lead-form" novalidate>
+          <div class="field">
+            <label for="lead-name"><span data-i18n="lead.name">Ismingiz</span></label>
+            <input class="control" id="lead-name" name="name" type="text" autocomplete="name" maxlength="80" required>
+          </div>
+          <div class="field">
+            <label for="lead-phone"><span data-i18n="lead.phone">Telefon raqamingiz</span></label>
+            <input class="control" id="lead-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+998 90 123 45 67" required>
+          </div>
+          <div class="field">
+            <label for="lead-business"><span data-i18n="lead.business">Biznes nomi</span></label>
+            <input class="control" id="lead-business" name="business" type="text" autocomplete="organization" maxlength="120" required>
+          </div>
+          <div class="field">
+            <label for="lead-product"><span data-i18n="lead.product">Nimani reklama qilmoqchisiz?</span></label>
+            <textarea class="control" id="lead-product" name="product" rows="3" maxlength="600" required placeholder="Masalan: yangi yuz kremi, 120 000 so‘m. Toshkentda yetkazib beramiz." data-i18n-ph="lead.productPh"></textarea>
+          </div>
+          <fieldset class="field lead-deal">
+            <legend data-i18n="lead.deal">Hamkorlik turi</legend>
+            <div class="choice-row">
+              <label class="choice"><input type="radio" name="deal" value="barter"><span data-i18n="lead.dealBarter">Barter</span></label>
+              <label class="choice"><input type="radio" name="deal" value="money"><span data-i18n="lead.dealMoney">Pul</span></label>
+              <label class="choice"><input type="radio" name="deal" value="ugc"><span data-i18n="lead.dealUgc">UGC video</span></label>
+              <label class="choice"><input type="radio" name="deal" value="unsure" checked><span data-i18n="lead.dealUnsure">Bilmayman</span></label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="lead-telegram"><span data-i18n="lead.telegram">Telegram</span><small data-i18n="lead.optional">ixtiyoriy</small></label>
+            <input class="control" id="lead-telegram" name="telegram" type="text" autocomplete="off" maxlength="40" placeholder="@username" spellcheck="false" autocapitalize="off">
+          </div>
+          <!-- Tuzoq maydon: odam ko'rmaydi, spam-botlar to'ldiradi -->
+          <div class="lead-trap" aria-hidden="true">
+            <label for="lead-website">Website</label>
+            <input id="lead-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <button class="btn btn-primary btn-block" type="submit"><span data-i18n="lead.submit">Arizani yuborish</span></button>
+          <p class="lead-status" id="lead-status" role="status" aria-live="polite"></p>
+          <p class="hint" data-i18n="lead.consent">Yuborib, <a href="privacy.html">maxfiylik siyosati</a>ga rozilik bildirasiz. Raqamingiz faqat siz bilan bog‘lanish uchun ishlatiladi.</p>
+        </form>
+        <div class="lead-done" id="lead-done" hidden tabindex="-1">
+          <p class="lead-done-title" data-i18n="lead.doneTitle">Ariza qabul qilindi</p>
+          <p data-i18n="lead.doneText">Menejerimiz tez orada qo‘ng‘iroq qiladi. Kutishni xohlamasangiz, botda o‘zingiz vazifa joylashingiz mumkin.</p>
+          <a class="btn btn-outline" href="https://t.me/miqyosbot?start=business-uz" data-bot-start="business" target="_blank" rel="noopener"><span data-i18n="bz.cta">Bepul vazifa joylash</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Savollar -->
   <section class="section section-alt" id="savollar">
     <div class="wrap faq">
@@ -421,6 +488,7 @@
         <p class="eyebrow" data-i18n="signup.eyebrow">Ro‘yxatdan o‘tish</p>
         <h2 data-i18n="bz.end.1">Birinchi vazifangizni bugun joylang</h2>
         <p class="lead" data-i18n="bz.end.2">Yangi biznes uchun dastlabki 7 kun va 2 ta vazifa bepul. Keyin vazifa joylash uchun pullik ta’rif menejer orqali ulanadi.</p>
+        <p class="lead-alt" data-i18n="lead.alt">Botga kirmasdan: <a href="#ariza">ariza qoldiring</a>, o‘zimiz qo‘ng‘iroq qilamiz.</p>
         <ul class="contact-list">
           <li><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"></use></svg></span><div><small data-i18n="contact.manager">Menejer</small><a href="https://t.me/Miqyos_menejer" target="_blank" rel="noopener">@Miqyos_menejer</a></div></li>
           <li><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-phone"></use></svg></span><div><small data-i18n="contact.phone">Telefon</small><a href="tel:+998930008499">+998 93 000 84 99</a></div></li>

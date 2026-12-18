@@ -16,6 +16,7 @@ import {
   moderateCampaign, moderationEnabled, pendingKeyboard, resubmitKeyboard, sendAdCard, sendModerationCard,
   sendModerationCardTo, sendOpenAds, openFullAccess
 } from './services.js';
+import { getLead, leadCard, markLeadContacted } from './lead.js';
 import { queueReview, reviewEnabled } from './review.js';
 import { accepts, classifyScreenshot } from './statscheck.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
@@ -836,6 +837,23 @@ async function onCallback(cq, ctx) {
       await updateUser(ctx.db, user.tg_id, { notify_ads: on ? 1 : 0 });
       await ack();
       return ctx.tg.send(user.tg_id, on ? T.notifyOn : T.notifyOff, { reply_markup: notifyKeyboard(T, on) });
+    }
+    // Saytdan kelgan reklama arizasi kartasidagi "✅ Bog'landim" (lead.js)
+    case 'lead': {
+      if (value !== 'done') return stale();
+      if (!(await canModerate(ctx, cq.from.id, chatId))) return ack(T.modNoRights, true);
+      const lead = await getLead(ctx.db, Number(extra));
+      if (!lead) return stale();
+      const by = lead.contacted_by || (cq.from.username ? '@' + cq.from.username : [cq.from.first_name, cq.from.last_name].filter(Boolean).join(' '));
+      if (lead.status !== 'contacted') await markLeadContacted(ctx.db, lead.id, by);
+      await ack(T.leadDoneOk);
+      const card = leadCard(T, lead, { contactedBy: by });
+      try {
+        await ctx.tg.edit(chatId, messageId, card.text, card.extra);
+      } catch (e) {
+        console.warn('lead card edit failed:', e.message);
+      }
+      return;
     }
     // Bosh menyudagi "📋 Qoidalar" tugmasi
     case 'rules': {

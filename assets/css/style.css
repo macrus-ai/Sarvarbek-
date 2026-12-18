@@ -1538,6 +1538,87 @@ textarea { font: inherit; color: inherit; }
   .calc { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* ---------- Reklama arizasi (biznes.html#ariza, assets/js/lead.js) ---------- */
+.lead-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 80px);
+}
+
+.lead-steps { display: grid; gap: 14px; margin: 28px 0 0; padding: 0; list-style: none; counter-reset: leadstep; }
+.lead-steps li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  counter-increment: leadstep;
+}
+.lead-steps li::before {
+  content: counter(leadstep, decimal-leading-zero);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--cobalt);
+}
+
+.lead-card {
+  padding: clamp(22px, 3vw, 36px);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-s);
+  background: var(--surface);
+  box-shadow: 8px 8px 0 var(--cobalt);
+}
+
+.lead-form { display: grid; gap: 18px; }
+.lead-form .field label small { font-size: 0.85rem; font-weight: 500; color: var(--subtle); }
+textarea.control { min-height: 104px; border-radius: var(--r-s); resize: vertical; }
+.control[aria-invalid="true"] { border-color: var(--saffron-ink); box-shadow: 0 0 0 3px var(--saffron-soft); }
+
+.lead-deal { margin: 0; padding: 0; border: 0; }
+.lead-deal legend { margin-bottom: 8px; padding: 0; font-size: 0.98rem; font-weight: 700; }
+.choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { position: relative; cursor: pointer; }
+.choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.choice span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  font-weight: 700;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.choice:hover span { border-color: var(--ink); }
+.choice input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.choice input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.lead-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.lead-status { min-height: 1.4em; margin: -4px 0 0; font-weight: 700; color: var(--muted); }
+.lead-status:empty { display: none; }
+.lead-status.is-error { color: var(--saffron-ink); }
+
+.lead-done { display: grid; gap: 14px; justify-items: start; outline: none; }
+.lead-done-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ok);
+}
+
+.lead-alt { margin-top: 14px; font-weight: 700; }
+
+@media (max-width: 900px) {
+  .lead-grid { grid-template-columns: minmax(0, 1fr); }
+  .lead-card { box-shadow: 6px 6px 0 var(--cobalt); }
+}
+
 /* ---------- Maydonlar ---------- */
 .field { display: grid; gap: 8px; min-width: 0; }
 .field label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 0.98rem; font-weight: 700; }

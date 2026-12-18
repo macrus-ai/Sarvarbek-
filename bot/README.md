@@ -52,6 +52,12 @@ Kod: `src/results.js`, baza: `migrations/0012_results.sql` (`applications.result
 - **Ochiq API (kirishsiz, sayt uchun, CORS `*`, 60 soniya kesh):** `GET /public/cases` — keyslari bor bizneslar (nomi, toifasi, hududi, hamkorliklar, blogerlar, ko‘rishlar soni); `GET /public/cases/<public_id>` — biznesning tasdiqlangan barcha vazifalari va har biri bo‘yicha natijalar (bloger ismi, platformasi, profil havolasi, obunachilar oralig‘i, post havolasi, ko‘rishlar, biznes fikri va bahosi). Telefon, Telegram ID va username chiqmaydi. Rad etilgan biznes yoki vazifa, yashirilgan keys ko‘rinmaydi.
 - **Sayt:** bosh sahifadagi "Real keyslar" bo‘limi (`#keyslar`) va `keyslar.html` (`?b=<public_id>` — bitta biznes), skript `assets/js/cases.js`, API manzili `assets/js/config.js` dagi `apiBase`. Keys havolasi `wrangler.toml` dagi `SITE_URL` (standart `https://miqyos.uz`) dan yasaladi.
 
+### Saytdagi reklama arizasi
+
+Biznes egasi botga kirmasdan saytda (`biznes.html#ariza`) ariza qoldiradi: ism, telefon, biznes nomi, nimani reklama qilmoqchi, hamkorlik turi (barter, pul, UGC video yoki "bilmayman") va ixtiyoriy Telegram. Forma `POST /public/lead` ga yuboradi (`src/lead.js`). Ariza avval `site_leads` jadvaliga yoziladi, keyin bizneslar guruhiga (guruh bo‘lmasa `ADMIN_IDS` ga) karta keladi: telefon, Telegram tugmasi va "✅ Bog‘landim". Tugmani bosgan moderator kartada yoziladi, ariza `contacted` bo‘ladi. Menejer qo‘ng‘iroq qilib, vazifani biznes bilan birga joylaydi (kerak bo‘lsa jamoa kiritgan biznes, `managed.js`).
+
+Spamga qarshi: ko‘rinmas tuzoq maydon, formani 3 soniyadan tez yuborish rad etiladi (ikkalasida javob "ok", lekin hech narsa saqlanmaydi), maydonlar uzunligi cheklangan, telefon faqat O‘zbekiston raqami, bitta manzildan 10 daqiqada 3 tagacha ariza (IP o‘zi emas, xeshi saqlanadi), shu raqamdan 1 soat ichidagi takror ariza jamoaga qayta bormaydi.
+
 ### Moderatsiya
 
 Yangi bloger va biznes ro‘yxatdan o‘tgach **moderatsiyada** turadi: ilova ochilmaydi, botda "Profilingiz moderatsiyada" xabari chiqadi. Jamoa tasdiqlagandan keyingina platformadan foydalanadi.
