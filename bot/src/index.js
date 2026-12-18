@@ -7,6 +7,7 @@
 //   GET /img/c/...          — reklama vazifalarining rasmlari (Telegramdan olib beriladi)
 //   /admin/login, /api/admin/* — admin panel (sahifasi public/admin/ da)
 //   GET /public/cases[/<id>] — saytdagi "Real keyslar" uchun ochiq ma'lumot (results.js)
+//   POST /public/lead       — saytdagi reklama arizasi: bazaga yoziladi, jamoa guruhiga keladi (lead.js)
 //   qolganlari              — mini ilova fayllari (public/)
 //
 //   scheduled (cron, har daqiqada, wrangler.toml) — yangi vazifalar haqida blogerlarga xabar (broadcast.js),
@@ -24,6 +25,7 @@ import { getSetting, setSetting } from './db.js';
 import { tr } from './i18n.js';
 import { IMAGE_PATH, STATS_PATH, TEMP_PATH, serveImage, serveStatsImage, serveTempImage } from './images.js';
 import { BOT_USERNAME, moveOldFiles, noticeOldUsers, oldTelegram, oldWebhook, setupOldBot } from './oldbot.js';
+import { handleLead } from './lead.js';
 import { handlePublic } from './results.js';
 import { runReminders } from './reminders.js';
 import { runReviews } from './review.js';
@@ -47,6 +49,17 @@ export default {
         return await handlePublic(request, { env, db: env.DB, origin: url.origin });
       } catch (e) {
         console.error('public request failed:', e);
+        return json({ error: 'server' }, 500);
+      }
+    }
+
+    // Saytdagi reklama arizasi (biznes.html#ariza). Kirish talab qilinmaydi: himoya lead.js da.
+    if (path === '/public/lead') {
+      if (!env.BOT_TOKEN || !env.DB) return json({ error: 'not_configured' }, 503);
+      try {
+        return await handleLead(request, { env, db: env.DB, tg: createTelegram(env.BOT_TOKEN), origin: url.origin, exec });
+      } catch (e) {
+        console.error('lead request failed:', e);
         return json({ error: 'server' }, 500);
       }
     }
