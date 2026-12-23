@@ -286,7 +286,6 @@ export const FOLLOWERS = [
 ];
 
 export const LIMITS = {
-  activeCampaigns: 20, // bitta biznesning bir vaqtdagi faol reklama vazifalari
   titleMin: 3,
   titleMax: 80,
   formatMax: 80,

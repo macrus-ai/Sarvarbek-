@@ -92,7 +92,8 @@
     result_missing: 'Bloger hali natija yubormagan.',
     too_many_campaigns: 'Bu biznesda faol vazifalar soni chegaraga yetgan. Avval bittasini yoping.',
     access_expired: 'Bu biznesning ta’rif muddati tugagan. Avval biznes kartasida ta’rifni uzaytiring.',
-    trial_ads_used: 'Bepul sinovdagi 2 ta vazifa ishlatilgan. Biznes kartasida pullik ta’rif oching.',
+    trial_ads_used: 'Bu biznesning ta’rifidagi vazifalar ishlatilgan. Biznes kartasida ta’rif oching.',
+    slots_limit: 'Blogerlar soni ta’rif chegarasidan ko‘p: bepul va bitta vazifada 5, 1 oylikda 10 tagacha.',
     duplicate_phone: 'Bu telefon raqami bilan boshqa biznes bor.',
     forbidden: 'Biznes bloklangan: avval uni tasdiqlang.',
     image_too_large: 'Rasm hajmi 5 MB dan oshmasin.',
@@ -1010,13 +1011,14 @@
   }
 
   /* ---------- Biznes ta'rifi (bepul sinov / pullik) ---------- */
-  const PLAN = { trial: 'Bepul sinov', paid: 'Pullik ta’rif' };
+  const PLAN = { trial: 'Bepul davr', single: 'Bitta vazifa', paid: '1 oy' };
+  const FREE_UNTIL = '2027-02-01'; // src/access.js bilan bir xil
   // Tayyor paketlar: tanlansa tugash sanasi va izoh o'zi to'ladi (narxlar: src/access.js, PRICE_TEXT)
   const PACKAGES = {
-    m1: { months: 1, label: '1 oy — 199 000 so‘m' },
-    m3: { months: 3, label: '3 oy — 499 000 so‘m' },
-    m6: { months: 6, label: '6 oy — 899 000 so‘m' },
-    promo: { months: 1, label: 'Aksiya: 1 oy — 99 000 so‘m' }
+    free: { plan: 'trial', ads: 2, until: (from) => [addDays(from, 14), FREE_UNTIL].sort().at(-1), label: 'Bepul davr: 2 ta vazifa' },
+    single: { plan: 'single', ads: 1, until: (from) => addDays(from, 30), label: '1 ta vazifa — 49 000 so‘m' },
+    m1: { plan: 'paid', until: (from) => addMonths(from, 1), label: '1 oy — 199 000 so‘m' },
+    keys: { plan: 'paid', until: (from) => addMonths(from, 1), label: 'Keysga rozilik uchun 1 oy bepul' }
   };
   const addMonths = (ymd, n) => {
     const [y, m, d] = ymd.split('-').map(Number);
@@ -1027,8 +1029,9 @@
     const p = PACKAGES[form.elements.package.value];
     const from = form.elements.from.value;
     if (!p || !from) return;
-    form.elements.plan.value = 'paid';
-    form.elements.until.value = addMonths(from, p.months);
+    form.elements.plan.value = p.plan;
+    form.elements.ads.value = p.ads || '';
+    form.elements.until.value = p.until(from);
     form.elements.note.value = p.label;
   }
   const dmy = (ymd) => (ymd ? ymd.split('-').reverse().join('.') : '—');
@@ -1048,7 +1051,7 @@
         ${a?.note ? fact('Izoh', esc(a.note)) : ''}
       </dl>
       <p class="muted small">Tugash kuni soat 00:00 da bot faol vazifalarni o‘zi yopadi va biznesga xabar beradi. Bir kun oldin eslatma boradi.</p>
-      <div class="btn-row"><button type="button" class="btn btn-primary" data-act="biz-access" data-id="${u.id}">${a?.plan === 'paid' ? 'Ta’rifni uzaytirish' : 'Pullik ta’rif ochish'}</button></div>
+      <div class="btn-row"><button type="button" class="btn btn-primary" data-act="biz-access" data-id="${u.id}">${a?.plan === 'paid' ? 'Ta’rifni uzaytirish' : 'Ta’rif ochish'}</button></div>
     </section>`;
   }
 
@@ -1060,14 +1063,17 @@
       const today = addDays(null, 0);
       // Uzaytirishda yangi davr eski tugash sanasidan boshlanadi (agar u hali kelmagan bo'lsa)
       const from = a?.plan === 'paid' && a.active ? a.until : today;
+      const first = a?.plan === 'trial' && !a.active && today < FREE_UNTIL ? 'free' : 'single';
+      const p = PACKAGES[first];
       openDrawer(`${drawerHead('Ta’rif', esc(u.company || u.name), '')}
-        <p class="notice">Biznes shu sanalar oralig‘ida vazifa joylay oladi (pullik ta’rifda vazifalar soni cheklanmaydi). Tugash kuni bot dostupni o‘zi yopadi.</p>
+        <p class="notice">Biznes shu sanalar oralig‘ida vazifa joylay oladi. Bepul va bitta vazifada 5 tagacha bloger, 1 oylikda 10 tagacha bloger va 5 tagacha faol vazifa. Tugash kuni bot dostupni o‘zi yopadi.</p>
         <form class="edit-form" data-access="${id}" novalidate>
-          ${field('package', 'Paket', `<select class="control" name="package">${options([...Object.entries(PACKAGES).map(([k, p]) => [k, p.label]), ['', 'Boshqa (qo‘lda)']], 'm1')}</select>`, 'Aksiya: birinchi 30 ta biznesga, 15-dekabrgacha to‘laganlarga, 3 oygacha')}
-          ${field('plan', 'Turi', `<select class="control" name="plan">${options([['paid', 'Pullik ta’rif'], ['trial', 'Bepul sinov (2 ta vazifa)']], 'paid')}</select>`)}
+          ${field('package', 'Paket', `<select class="control" name="package">${options([...Object.entries(PACKAGES).map(([k, p]) => [k, p.label]), ['', 'Boshqa (qo‘lda)']], first)}</select>`, 'Bepul davrni faqat biznes o‘zi rozi bo‘lganda oching')}
+          ${field('plan', 'Turi', `<select class="control" name="plan">${options(Object.entries(PLAN), p.plan)}</select>`)}
+          ${field('ads', 'Vazifalar soni', input('ads', p.ads || '', 'type="number" inputmode="numeric" min="1" max="50"'), '1 oylik ta’rifda hisobga olinmaydi')}
           ${field('from', 'Ochilgan sana', input('from', from, 'type="date"'))}
-          ${field('until', 'Tugash sanasi', input('until', addMonths(from, 1), 'type="date"'), 'Shu kuni soat 00:00 da dostup yopiladi')}
-          ${field('note', 'Izoh', input('note', PACKAGES.m1.label, 'maxlength="200" placeholder="Masalan: 1 oy — 199 000 so‘m, Click"'), 'Faqat jamoaga ko‘rinadi')}
+          ${field('until', 'Tugash sanasi', input('until', p.until(from), 'type="date"'), 'Shu kuni soat 00:00 da dostup yopiladi')}
+          ${field('note', 'Izoh', input('note', p.label, 'maxlength="200" placeholder="Masalan: 1 oy — 199 000 so‘m, Click"'), 'Faqat jamoaga ko‘rinadi')}
           <div class="btn-row sticky-actions">
             <button type="button" class="btn btn-soft" data-act="open-user" data-id="${id}">Bekor qilish</button>
             <button type="submit" class="btn btn-primary">${icon('check')}<span>Saqlash</span></button>
@@ -1080,7 +1086,7 @@
 
   function saveAccess(form) {
     const fd = new FormData(form);
-    const body = Object.fromEntries(['plan', 'from', 'until', 'note'].map((k) => [k, String(fd.get(k) || '').trim()]));
+    const body = Object.fromEntries(['plan', 'from', 'until', 'ads', 'note'].map((k) => [k, String(fd.get(k) || '').trim()]));
     const id = Number(form.dataset.access);
     return submitForm(form, async () => {
       const { access } = await api(`/api/admin/users/${id}/access`, { method: 'POST', body });

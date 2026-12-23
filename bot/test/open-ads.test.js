@@ -26,8 +26,8 @@ const msgs = (chatId, re) =>
 const business = tgUser(100);
 
 // Vazifa joylanadi va uning "yangi vazifa" xabarlari tugaydi (hali bloger yo'q)
-async function postAd(overrides = {}) {
-  const { data } = await createCampaign(env, business, overrides);
+async function postAd(overrides = {}, owner = business) {
+  const { data } = await createCampaign(env, owner, overrides);
   await runCron(env);
   return data.campaign.id;
 }
@@ -62,7 +62,9 @@ test('mos ochiq vazifa bo‘lmasa, xabar bormaydi; yopilgan vazifa chiqmaydi', a
 
 test('5 tadan ko‘p bo‘lsa — 5 tasi ro‘yxatda va "Barcha vazifalar" tugmasi', async () => {
   await registerBusiness(env, business);
-  for (let i = 1; i <= 7; i++) await postAd({ title: `Vazifa ${i}` });
+  const second = tgUser(101); // bitta biznesda bir vaqtda 5 tagacha faol vazifa
+  await registerBusiness(env, second, { company: 'Ikkinchi' });
+  for (let i = 1; i <= 7; i++) await postAd({ title: `Vazifa ${i}` }, i <= 5 ? business : second);
   await registerBlogger(env, tgUser(201));
   const [m] = msgs(201, OPEN);
   assert.match(m.body.text, /7 ta/);

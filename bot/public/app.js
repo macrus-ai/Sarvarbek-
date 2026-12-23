@@ -231,7 +231,7 @@
       e_minFollowers: '0 dan 10 000 000 gacha',
       e_minViews: '0 dan 100 000 000 gacha',
       e_days: '1 dan 90 gacha',
-      e_slots: '1 dan 100 gacha',
+      e_slots: (n) => `1 dan ${n || 5} gacha`,
       e_city: '40 belgidan oshmasin',
       e_description: 'Topshiriq va shartlar jami 600 belgidan oshmasin',
       filterNew: 'Yangi',
@@ -378,13 +378,14 @@
       err_views_low: (d) => `Bu vazifa uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak.`,
       err_views_unknown: (d) => `Bu vazifa uchun kamida ${fmt(d.min)} o‘rtacha ko‘rish kerak. Avval profilingizga ko‘rishlarni kiriting.`,
       err_too_many_campaigns: (d) => `Bir vaqtda ${d.limit} tadan ortiq faol vazifa bo‘lmaydi. Eskisini yoping.`,
-      err_access_expired: (d) => `${d.plan === 'paid' ? 'Ta’rifingiz muddati tugagan.' : 'Bepul sinov muddati tugagan.'} Vazifa joylash uchun pullik ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
-      err_trial_ads_used: (d) => `Bepul sinovdagi ${d.limit || 2} ta vazifa ishlatildi. Yana vazifa joylash uchun pullik ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
-      accessTrial: (a) => `🎁 Bepul sinov: ${a.daysLeft} kun qoldi · vazifalar ${a.adsUsed}/${a.adsLimit}`,
-      accessPaid: (a) => `✅ Ta’rif: ${dmy(a.from)} – ${dmy(a.until)} (${a.daysLeft} kun qoldi)`,
-      accessExpired: (a) => `🔒 ${a.plan === 'paid' ? 'Ta’rif' : 'Bepul sinov'} muddati tugagan. Davom ettirish uchun: @Miqyos_menejer`,
-      accessTrialFull: '🔒 Bepul sinovdagi vazifalar ishlatildi. Davom ettirish uchun pullik ta’rif: @Miqyos_menejer',
-      priceList: 'Ta’riflar: 1 oy — 199 000 so‘m · 3 oy — 499 000 so‘m · 6 oy — 899 000 so‘m',
+      err_access_expired: (d) => `${d.plan === 'trial' ? 'Bepul davr tugagan.' : 'Ta’rifingiz muddati tugagan.'} Vazifa joylash uchun pullik ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
+      err_slots_limit: (d) => `Ta’rifingizda bitta vazifada ${d.limit} tagacha bloger bo‘ladi.`,
+      err_trial_ads_used: (d) => `Ta’rifingizdagi ${d.limit || 2} ta vazifa ishlatildi. Yana vazifa joylash uchun ta’rif ulang: ${d.contact || '@Miqyos_menejer'}`,
+      accessTrial: (a) => `🎁 Bepul davr: ${a.daysLeft} kun qoldi · vazifalar ${a.adsUsed}/${a.adsLimit}`,
+      accessPaid: (a) => `✅ Ta’rif: ${dmy(a.from)} – ${dmy(a.until)} (${a.daysLeft} kun qoldi)${a.adsLimit ? ` · vazifalar ${a.adsUsed}/${a.adsLimit}` : ''}`,
+      accessExpired: (a) => `🔒 ${a.plan === 'trial' ? 'Bepul davr' : 'Ta’rif'} muddati tugagan. Davom ettirish uchun: @Miqyos_menejer`,
+      accessTrialFull: '🔒 Ta’rifingizdagi vazifalar ishlatildi. Yana joylash uchun: @Miqyos_menejer',
+      priceList: 'Ta’riflar: 1 ta vazifa — 49 000 so‘m · 1 oy — 199 000 so‘m · hammasini biz qilamiz — 480 000 so‘m',
       pricePromo: '🎁 Birinchi 30 ta biznesga aksiya: oyiga 99 000 so‘m (3 oygacha), 15-dekabrgacha to‘laganlar uchun.',
       err_image_invalid: 'Bu fayl rasm emas yoki buzilgan. JPG yoki PNG rasm tanlang.',
       err_image_too_large: (d) => `Rasm ${d.limitMb || 5} MB dan katta bo‘lmasin.`,
@@ -614,7 +615,7 @@
       e_minFollowers: 'От 0 до 10 000 000',
       e_minViews: 'От 0 до 100 000 000',
       e_days: 'От 1 до 90',
-      e_slots: 'От 1 до 100',
+      e_slots: (n) => `От 1 до ${n || 5}`,
       e_city: 'Не больше 40 символов',
       e_description: 'Задание и условия вместе — не больше 600 символов',
       filterNew: 'Новые',
@@ -761,13 +762,14 @@
       err_views_low: (d) => `Для этого задания нужно от ${fmt(d.min)} просмотров в среднем.`,
       err_views_unknown: (d) => `Для этого задания нужно от ${fmt(d.min)} просмотров в среднем. Сначала укажите просмотры в профиле.`,
       err_too_many_campaigns: (d) => `Одновременно можно держать не больше ${d.limit} активных заданий. Закройте старое.`,
-      err_access_expired: (d) => `${d.plan === 'paid' ? 'Срок вашего тарифа закончился.' : 'Пробный период закончился.'} Чтобы размещать задания, подключите платный тариф: ${d.contact || '@Miqyos_menejer'}`,
-      err_trial_ads_used: (d) => `${d.limit || 2} задания пробного периода использованы. Чтобы размещать ещё, подключите платный тариф: ${d.contact || '@Miqyos_menejer'}`,
-      accessTrial: (a) => `🎁 Пробный период: осталось ${a.daysLeft} дн. · задания ${a.adsUsed}/${a.adsLimit}`,
-      accessPaid: (a) => `✅ Тариф: ${dmy(a.from)} – ${dmy(a.until)} (осталось ${a.daysLeft} дн.)`,
-      accessExpired: (a) => `🔒 Срок ${a.plan === 'paid' ? 'тарифа' : 'пробного периода'} закончился. Чтобы продолжить: @Miqyos_menejer`,
-      accessTrialFull: '🔒 Задания пробного периода использованы. Чтобы продолжить, подключите платный тариф: @Miqyos_menejer',
-      priceList: 'Тарифы: 1 месяц — 199 000 сум · 3 месяца — 499 000 сум · 6 месяцев — 899 000 сум',
+      err_access_expired: (d) => `${d.plan === 'trial' ? 'Бесплатный период закончился.' : 'Срок вашего тарифа закончился.'} Чтобы размещать задания, подключите платный тариф: ${d.contact || '@Miqyos_menejer'}`,
+      err_slots_limit: (d) => `На вашем тарифе в одном задании до ${d.limit} блогеров.`,
+      err_trial_ads_used: (d) => `Все задания вашего тарифа использованы (${d.limit || 2}). Чтобы размещать ещё, подключите тариф: ${d.contact || '@Miqyos_menejer'}`,
+      accessTrial: (a) => `🎁 Бесплатный период: осталось ${a.daysLeft} дн. · задания ${a.adsUsed}/${a.adsLimit}`,
+      accessPaid: (a) => `✅ Тариф: ${dmy(a.from)} – ${dmy(a.until)} (осталось ${a.daysLeft} дн.)${a.adsLimit ? ` · задания ${a.adsUsed}/${a.adsLimit}` : ''}`,
+      accessExpired: (a) => `🔒 Срок ${a.plan === 'trial' ? 'бесплатного периода' : 'тарифа'} закончился. Чтобы продолжить: @Miqyos_menejer`,
+      accessTrialFull: '🔒 Задания вашего тарифа использованы. Чтобы разместить ещё: @Miqyos_menejer',
+      priceList: 'Тарифы: 1 задание — 49 000 сум · 1 месяц — 199 000 сум · всё сделаем мы — 480 000 сум',
       pricePromo: '🎁 Акция для первых 30 бизнесов: 99 000 сум в месяц (до 3 месяцев), при оплате до 15 декабря.',
       err_image_invalid: 'Файл не похож на изображение. Выберите фото JPG или PNG.',
       err_image_too_large: (d) => `Фото должно быть не больше ${d.limitMb || 5} МБ.`,
@@ -1407,12 +1409,12 @@
     const a = state.user?.access;
     if (!a) return '';
     // Narxlar: sinovda, muddat tugaganda yoki tugashiga 3 kun qolganda
-    const prices = a.plan === 'trial' || !a.active || a.daysLeft <= 3
+    const prices = a.plan !== 'paid' || !a.active || a.daysLeft <= 3
       ? `<span class="access-prices">${esc(t('priceList'))}${a.promo ? `<br>${esc(t('pricePromo'))}` : ''}</span>`
       : '';
     const box = (cls, text) => `<div class="notice ${cls} access-note">${esc(text)}${prices}</div>`;
     if (!a.active) return box('notice-danger', t('accessExpired', a));
-    if (a.plan === 'trial' && a.adsUsed >= a.adsLimit) return box('notice-warn', t('accessTrialFull'));
+    if (a.adsLimit && a.adsUsed >= a.adsLimit) return box('notice-warn', t('accessTrialFull'));
     return box('', t(a.plan === 'trial' ? 'accessTrial' : 'accessPaid', a));
   }
 
@@ -1640,7 +1642,7 @@
     const e = state.errors;
     const field = (name, label, control, extra = '') =>
       `<div class="field ${e[name] ? 'err' : ''}" data-field="${name}">
-        ${label}${control}${e[name] ? `<span class="err-text">${esc(t(`e_${name}`))}</span>` : extra}
+        ${label}${control}${e[name] ? `<span class="err-text">${esc(t(`e_${name}`, slotsMax()))}</span>` : extra}
       </div>`;
     const lbl = (id, text, opt = false) => `<label for="${id}">${esc(text)}${opt ? `<span class="opt">${esc(t('optional'))}</span>` : ''}</label>`;
     // Tanlash ro'yxati sohalar bo'yicha guruhlangan: <optgroup> ichida aniq turlar
@@ -1947,6 +1949,9 @@
     return /^\d+$/.test(s) ? Number(s) : NaN;
   };
 
+  // Bitta vazifadagi blogerlar chegarasi ta'rifga bog'liq (src/access.js, planLimits)
+  const slotsMax = () => state.user?.access?.slotsMax || 5;
+
   function validateForm(f) {
     const errors = {};
     const inRange = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
@@ -1961,7 +1966,7 @@
     const minViews = f.minViews === '' || f.minViews == null ? 0 : digits(f.minViews);
     if (!inRange(minViews, 0, 100000000)) errors.minViews = true;
     if (!inRange(digits(f.days), 1, 90)) errors.days = true;
-    if (!inRange(digits(f.slots), 1, 100)) errors.slots = true;
+    if (!inRange(digits(f.slots), 1, slotsMax())) errors.slots = true;
     if (f.city.length > 40) errors.city = true;
     if (fullDescription(f).length > 600) errors.description = true;
     return errors;
@@ -2011,8 +2016,8 @@
           description: fullDescription(f)
         }
       });
-      // Bepul sinovdagi vazifalar hisobi
-      if (state.user?.access?.plan === 'trial') state.user.access.adsUsed += 1;
+      // Ta'rifdagi vazifalar hisobi
+      if (state.user?.access?.adsLimit) state.user.access.adsUsed += 1;
       // Rasm alohida yuklanadi. U yuklanmasa ham vazifa joylangan bo'ladi.
       let imageFailed = false;
       if (f.image) {

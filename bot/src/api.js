@@ -9,7 +9,7 @@ import {
   countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, listActiveCampaigns, listBloggerApplications,
   listBusinessCampaigns, listBusinessRequests, setCampaignImage, setCampaignStatus, touchUser, updateUser
 } from './db.js';
-import { accessOut, assertCanPost, ensureAccess } from './access.js';
+import { accessOut, assertCanPost, ensureAccess, planLimits } from './access.js';
 import { tr } from './i18n.js';
 import { imageOut, newImageKey, pickSizes, sniffImage, statsImageUrl } from './images.js';
 import { complaintOut, decideResultBy, resultOut, reviewResult, submitComplaint, submitResult, validateReview } from './results.js';
@@ -359,10 +359,10 @@ async function route(ctx, user, method, path, url, request) {
   if (method === 'POST' && path === '/api/campaigns') {
     requireRole(user, 'business');
     const data = validateCampaign(await readBody(request));
-    // Bepul sinov (7 kun, 2 vazifa) yoki pullik ta'rif muddati (access.js)
-    await assertCanPost(db, user);
-    if ((await countActiveCampaigns(db, id)) >= LIMITS.activeCampaigns) {
-      throw new AppError('too_many_campaigns', 409, { limit: LIMITS.activeCampaigns });
+    // Ta'rif muddati, vazifalar soni va blogerlar chegarasi (access.js)
+    const { active } = planLimits(await assertCanPost(db, user, data.slots));
+    if ((await countActiveCampaigns(db, id)) >= active) {
+      throw new AppError('too_many_campaigns', 409, { limit: active });
     }
     // Jamoa bor bo'lsa, vazifa tasdiqlanguncha blogerlarga ko'rinmaydi
     const moderation = (await moderationEnabled(ctx)) ? 'pending' : 'approved';
