@@ -1,7 +1,7 @@
 // Bizneslarga qoidalar haqida bir martalik xabar (src/rules.js)
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { BLOGGER_RULES, BLOGGER_WAIT_MESSAGE, BUSINESS_RULES, CLOSED_ADS_MESSAGE, NOT_SHOP_MESSAGE, TARIFF_MESSAGE, TARIFF_REMINDER_MESSAGE } from '../src/rules.js';
+import { FREE_OFFER_FROM, freeOfferText, BLOGGER_RULES, BLOGGER_WAIT_MESSAGE, BUSINESS_RULES, CLOSED_ADS_MESSAGE, NOT_SHOP_MESSAGE, TARIFF_MESSAGE, TARIFF_REMINDER_MESSAGE } from '../src/rules.js';
 import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
 
 let tg;
@@ -261,4 +261,39 @@ test('“yangi vazifalarni kuting” xabari faqat tasdiqlangan blogerlarga va bi
   assert.equal(got(952).length, 0);
   assert.equal(got(953).length, 0);
   assert.equal(await setting('blogger_wait_notice'), 'done');
+});
+
+test('bepul vazifa taklifi faqat sinovi tugagan bizneslarga, 10:00 dan keyin va bir marta boradi', async (t) => {
+  for (const id of [801, 802, 803, 804]) await registerBusiness(env, tgUser(id));
+  await registerBlogger(env, tgUser(805));
+  await registerBusiness(env, tgUser(806), { approve: false });
+  const setAccess = (id, plan, until) =>
+    env.DB.prepare('UPDATE users SET access_plan = ?1, access_until = ?2, access_closed_at = ?2 WHERE tg_id = ?3').bind(plan, until, id).run();
+  await setAccess(801, 'trial', FREE_OFFER_FROM - 86400);
+  await setAccess(802, 'trial', FREE_OFFER_FROM + 30 * 86400); // sinovi ochiq
+  await setAccess(803, 'paid', FREE_OFFER_FROM - 86400);
+  await setAccess(804, 'trial', FREE_OFFER_FROM - 86400);
+  await putSetting('free_offer_notice', 'go');
+  const got = (id) => tg.sent(id).filter((c) => c.body.text.includes('2 ta reklama vazifasini bepul'));
+
+  t.mock.timers.enable({ apis: ['Date'], now: (FREE_OFFER_FROM - 60) * 1000 });
+  await runCron(env);
+  assert.equal(got(801).length, 0);
+  assert.equal(await setting('free_offer_notice'), 'go');
+
+  t.mock.timers.setTime(FREE_OFFER_FROM * 1000);
+  await runCron(env);
+  await runCron(env);
+  assert.deepEqual([801, 802, 803, 804, 805, 806].map((id) => got(id).length), [1, 0, 0, 1, 0, 0]);
+  assert.equal(await setting('free_offer_notice'), 'done');
+});
+
+test('bepul vazifa taklifida ism va biznes nomi: xato yozilganlari ishlatilmaydi, belgilar zararsizlanadi', () => {
+  const head = (name, company, lang = 'uz') => freeOfferText({ name, company, lang }).split('\n').filter(Boolean).slice(0, 2).join(' ');
+  assert.match(head('shoxsanam', 'Happy gips'), /^Assalomu alaykum, Shoxsanam! .* Happy gips uchun/);
+  assert.match(head('Kampanoyam yoq', 'Market'), /^Assalomu alaykum! .* Biznesingiz uchun/);
+  assert.match(head('Mol qoy', 'Mol qo'), /^Assalomu alaykum! .* Biznesingiz uchun/);
+  assert.match(head('Nazira', 'https://t.me/abc'), /Nazira! .* Biznesingiz uchun/);
+  assert.match(head('A<b>', 'X & Y'), /A&lt;b&gt;! .* X &amp; Y uchun/);
+  assert.match(head('Анна', 'Dom', 'ru'), /^Здравствуйте, Анна! .*для «Dom»/);
 });
