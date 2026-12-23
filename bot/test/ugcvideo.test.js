@@ -29,10 +29,10 @@ const row = (appId) => env.DB.prepare('SELECT * FROM applications WHERE id = ?1'
 const waitApp = async (id = blogger.id) => (await env.DB.prepare('SELECT ugc_wait_app FROM users WHERE tg_id = ?1').bind(id).first()).ugc_wait_app;
 
 // Biznes va bloger ro'yxatdan o'tadi, UGC vazifa ochiladi, bloger so'rov yuboradi; accept — biznes qabul qiladi
-async function ugcApp({ accept = true, campaign = {}, who = blogger } = {}) {
-  const c = (await createCampaign(env, business, { ...ugc, ...campaign })).data.campaign;
+async function ugcApp({ accept = true, campaign = {}, who = blogger, owner = business } = {}) {
+  const c = (await createCampaign(env, owner, { ...ugc, ...campaign })).data.campaign;
   const app = (await api(env, who, `/api/campaigns/${c.id}/apply`, { method: 'POST', body: { ugcAck: true } })).data.application;
-  if (accept) await api(env, business, `/api/applications/${app.id}/decision`, { method: 'POST', body: { decision: 'accept' } });
+  if (accept) await api(env, owner, `/api/applications/${app.id}/decision`, { method: 'POST', body: { decision: 'accept' } });
   return app.id;
 }
 async function setup(opts) {
@@ -262,7 +262,9 @@ test('ikki biznes: bir biznes uchun video so‘ralmasdan boshqasiga ketmaydi', a
 test('ko‘p UGC so‘rov: tugmasi bosilgan so‘rov ro‘yxat chegarasidan chiqib qolmaydi', async () => {
   const oldest = await setup({ campaign: { title: 'Eng eski vazifa' } });
   await env.DB.prepare('UPDATE applications SET accepted_at = accepted_at - 1000 WHERE id = ?1').bind(oldest).run();
-  for (let i = 1; i <= 7; i += 1) await ugcApp({ campaign: { title: `Video ${i}` } });
+  const second = tgUser(101); // bitta biznesda bir vaqtda 5 tagacha faol vazifa
+  await registerBusiness(env, second, { company: 'Ikkinchi' });
+  for (let i = 1; i <= 7; i += 1) await ugcApp({ campaign: { title: `Video ${i}` }, owner: i <= 4 ? business : second });
   await press(env, blogger, `uv:s:${oldest}`);
   tg.clear();
   await sendVideo(env, blogger, 'OLDEST');

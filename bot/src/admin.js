@@ -3,7 +3,7 @@
 //   - GET /admin/login?t=... — havola ochilganda brauzerga sessiya cookie'si beriladi (30 kun);
 //   - /api/admin/* — panel API'si (faqat ADMIN_IDS dagilar uchun).
 
-import { accessOut, assertCanPost, ensureAccess, setAccess } from './access.js';
+import { accessOut, assertCanPost, ensureAccess, planLimits, setAccess } from './access.js';
 import { readImage, uploadImage, validateCampaign } from './api.js';
 import { contentModeOf, dealTypeOf, videoSpecOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers, isRegion } from './constants.js';
 import {
@@ -664,9 +664,9 @@ async function route(ctx, admin, method, path, url, request) {
     if (!business || business.role !== 'business' || business.reg_step !== 'done') throw new AppError('not_found', 404);
     if (!isApproved(business)) throw new AppError('forbidden', 403);
     const data = validateCampaign(await readJson(request));
-    await assertCanPost(db, business);
-    if ((await countActiveCampaigns(db, business.tg_id)) >= LIMITS.activeCampaigns) {
-      throw new AppError('too_many_campaigns', 409, { limit: LIMITS.activeCampaigns });
+    const { active } = planLimits(await assertCanPost(db, business, data.slots));
+    if ((await countActiveCampaigns(db, business.tg_id)) >= active) {
+      throw new AppError('too_many_campaigns', 409, { limit: active });
     }
     const id = await createCampaign(db, business.tg_id, { ...data, moderation: 'approved' });
     await enqueueAdBroadcast(db, id);

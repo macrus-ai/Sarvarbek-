@@ -5,7 +5,7 @@
 // - ANTHROPIC_API_KEY secreti bo'lmasa, bot "ulanmagan" deb javob beradi.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { CONTACT, PRICE_TEXT, TRIAL_ADS, TRIAL_DAYS, promoOpen } from './access.js';
+import { CONTACT, PRICE_TEXT, FREE_UNTIL, TRIAL_ADS, TRIAL_DAYS, promoOpen } from './access.js';
 import { BLOGGER_RULES, BUSINESS_RULES, NOT_SHOP_MESSAGE } from './rules.js';
 import { esc } from './util.js';
 
@@ -34,7 +34,7 @@ async function systemPrompt(db) {
     '',
     'Qanday ishlaydi: biznes va bloger botda /start orqali ro‘yxatdan o‘tadi, jamoa profilni tekshiradi. Biznes mini ilovada vazifa joylaydi, bloger so‘rov yuboradi, biznes qabul qiladi yoki rad etadi. Bloger reklamani joylagach post havolasini yuboradi, biznes natijani tasdiqlaydi.',
     '',
-    `Biznes uchun bepul sinov: ${TRIAL_DAYS} kun va ${TRIAL_ADS} ta vazifa. Platforma pulni ushlamaydi va komissiya olmaydi.`,
+    `Biznes uchun bepul davr: ${TRIAL_ADS} ta vazifa, ${FREE_UNTIL} gacha yoki tasdiqlangandan ${TRIAL_DAYS} kun (qaysi kech bo‘lsa). Bloger haqi va mahsulot alohida. Platforma pulni ushlamaydi va komissiya olmaydi.`,
     plain(PRICE_TEXT.uz),
     promo,
     '',

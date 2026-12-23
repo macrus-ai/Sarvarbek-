@@ -1,9 +1,11 @@
 // Biznesning platformadan foydalanish muddati (dostup).
 //
-// - Bepul sinov (plan 'trial'): biznes tasdiqlangan paytdan 7 kun va shu davrda 2 ta reklama vazifasi
-//   (rad etilgan vazifa hisoblanmaydi). Vazifalar tugasa, yangisini joylab bo'lmaydi, joylanganlari muddat oxirigacha turadi.
-// - Pullik ta'rif (plan 'paid'): admin paneldan ochiladi: boshlanish va tugash sanasi, izoh. Vazifa soni cheklanmaydi
-//   (faqat bir vaqtdagi faol vazifalar chegarasi, LIMITS.activeCampaigns).
+// - Bepul davr (plan 'trial'): 2 ta reklama vazifasi, FREE_UNTIL gacha yoki tasdiqlangandan TRIAL_DAYS kun (qaysi kech bo'lsa).
+//   Rad etilgan vazifa hisoblanmaydi. Vazifalar tugasa, yangisini joylab bo'lmaydi, joylanganlari muddat oxirigacha turadi.
+// - Bitta vazifa (plan 'single'): to'langan sondagi vazifa (users.access_ads, standart 1), odatda 30 kun.
+// - 1 oy (plan 'paid'): vazifa soni cheklanmaydi, faqat bir vaqtdagi faol vazifalar soni.
+//   Pullik ta'riflar admin paneldan ochiladi: boshlanish va tugash sanasi, izoh.
+// - Bitta vazifadagi blogerlar va faol vazifalar chegarasi ta'rifga bog'liq: planLimits().
 // - Muddat tugash sanasining boshida (Toshkent vaqti bilan 00:00) cron (index.js dagi scheduled) dostupni yopadi:
 //   faol vazifalar yopiladi, biznesga va jamoaga xabar boradi. Bir kun oldin biznesga eslatma boradi.
 //   Adminlar esidan chiqsa ham, bot o'zi yopadi.
@@ -12,15 +14,28 @@
 import { notifyAdmins, AppError } from './services.js';
 import { esc, isManagedId, now } from './util.js';
 
-export const TRIAL_DAYS = 7;
+export const TRIAL_DAYS = 14;
 export const TRIAL_ADS = 2;
+export const FREE_UNTIL = '2027-02-01'; // shu kun 00:00 (Toshkent) gacha hamma yangi biznesga bepul
+
+// slots: bitta vazifada qabul qilinadigan blogerlar; active: bir vaqtdagi faol vazifalar
+const PLAN_LIMITS = {
+  trial: { slots: 5, active: 2, ads: TRIAL_ADS },
+  single: { slots: 5, active: 5, ads: 1 },
+  paid: { slots: 10, active: 5, ads: null }
+};
+export function planLimits(user) {
+  const l = PLAN_LIMITS[user?.access_plan] || PLAN_LIMITS.trial;
+  const ads = l.ads == null ? null : Number(user?.access_ads) || l.ads;
+  return { slots: l.slots, active: Math.max(l.active, ads || 0), ads };
+}
 export const CONTACT = '@Miqyos_menejer · +998 93 000 84 99';
 
 // Pullik ta'rif narxlari (so'm). O'zgartirilsa: mini ilova (public/app.js, priceList), admin paneldagi paketlar
 // (public/admin/admin.js, PACKAGES) va qoidalar (rules.js, 18-band) ham yangilanadi.
 export const PRICE_TEXT = {
-  uz: '💳 <b>Ta’riflar:</b>\n• 1 oy — 199 000 so‘m\n• 3 oy — 499 000 so‘m\n• 6 oy — 899 000 so‘m',
-  ru: '💳 <b>Тарифы:</b>\n• 1 месяц — 199 000 сум\n• 3 месяца — 499 000 сум\n• 6 месяцев — 899 000 сум'
+  uz: '💳 <b>Ta’riflar:</b>\n• 1 ta vazifa — 49 000 so‘m (30 kun, 5 tagacha bloger)\n• 1 oy — 199 000 so‘m (vazifalar soni cheklanmaydi, bir vaqtda 5 tagacha faol)\n• Hammasini biz qilamiz — 480 000 so‘m (3 ta post)',
+  ru: '💳 <b>Тарифы:</b>\n• 1 задание — 49 000 сум (30 дней, до 5 блогеров)\n• 1 месяц — 199 000 сум (число заданий не ограничено, одновременно до 5 активных)\n• Всё сделаем мы — 480 000 сум (3 публикации)'
 };
 // Boshlanish aksiyasi: PROMO_END gacha va pullik ta'rifdagi bizneslar PROMO_LIMIT taga yetguncha ko'rsatiladi
 export const PROMO_LIMIT = 30;
@@ -73,7 +88,7 @@ export function fmtDate(ts) {
 export async function ensureAccess(db, user) {
   if (!user || user.role !== 'business' || user.moderation !== 'approved' || user.access_plan) return user;
   const ts = now();
-  const until = ts + TRIAL_DAYS * DAY;
+  const until = Math.max(ts + TRIAL_DAYS * DAY, dayStart(FREE_UNTIL));
   await db
     .prepare(
       `UPDATE users SET access_plan = 'trial', access_from = ?1, access_until = ?2, access_warned_at = NULL,
@@ -98,62 +113,76 @@ export async function accessOut(db, user) {
   if (!user || user.role !== 'business' || !user.access_plan) return null;
   const until = Number(user.access_until) || 0;
   const left = until - now();
-  const trial = user.access_plan === 'trial';
+  const limits = planLimits(user);
   return {
     plan: user.access_plan,
     from: user.access_from ? ymdOf(user.access_from) : null,
     until: until ? ymdOf(until) : null,
     active: left > 0,
     daysLeft: left > 0 ? Math.ceil(left / DAY) : 0,
-    adsUsed: trial ? Number(await trialAdsUsed(db, user)) || 0 : null,
-    adsLimit: trial ? TRIAL_ADS : null,
+    adsUsed: limits.ads ? Number(await trialAdsUsed(db, user)) || 0 : null,
+    adsLimit: limits.ads,
+    slotsMax: limits.slots,
+    activeMax: limits.active,
     note: user.access_note || null,
     promo: await promoOpen(db),
     closedAt: user.access_closed_at || null
   };
 }
 
-// Yangi vazifa joylashdan oldin: muddat ochiqmi va bepul sinovdagi vazifalar tugamaganmi.
-export async function assertCanPost(db, user) {
+// Yangi vazifa joylashdan oldin: muddat ochiqmi, ta'rifdagi vazifalar tugamaganmi va blogerlar soni chegaradami.
+export async function assertCanPost(db, user, slots = 1) {
   const u = await ensureAccess(db, user);
   if (!u || u.role !== 'business') return u;
   if (!u.access_until || Number(u.access_until) <= now()) {
     throw new AppError('access_expired', 403, { plan: u.access_plan || null, contact: CONTACT });
   }
-  if (u.access_plan === 'trial' && (Number(await trialAdsUsed(db, u)) || 0) >= TRIAL_ADS) {
-    throw new AppError('trial_ads_used', 403, { limit: TRIAL_ADS, contact: CONTACT });
+  const limits = planLimits(u);
+  if (limits.ads && (Number(await trialAdsUsed(db, u)) || 0) >= limits.ads) {
+    throw new AppError('trial_ads_used', 403, { plan: u.access_plan, limit: limits.ads, contact: CONTACT });
   }
+  if (slots > limits.slots) throw new AppError('slots_limit', 400, { limit: limits.slots });
   return u;
 }
 
 /* ---------- Admin: ta'rif ochish ---------- */
 
-// body: { plan: 'paid' | 'trial', from: 'YYYY-MM-DD', until: 'YYYY-MM-DD', note? }
+// body: { plan: 'paid' | 'single' | 'trial', from: 'YYYY-MM-DD', until: 'YYYY-MM-DD', ads?, note? }
 export async function setAccess(ctx, adminId, business, body) {
-  const plan = body?.plan === 'trial' ? 'trial' : body?.plan === 'paid' ? 'paid' : null;
-  const from = dayStart(body?.from);
+  const plan = Object.hasOwn(PLAN_LIMITS, body?.plan ?? '') ? body.plan : null;
+  let from = dayStart(body?.from);
   const until = dayStart(body?.until);
   const note = typeof body?.note === 'string' ? body.note.trim().slice(0, 200) : '';
   const fields = [];
   if (!plan) fields.push('plan');
   if (from == null) fields.push('from');
   if (until == null || (from != null && until <= from)) fields.push('until');
+  // Vazifalar soni: bo'sh bo'lsa, ta'rifning standarti
+  const adsRaw = String(body?.ads ?? '').trim();
+  const ads = plan === 'paid' || !adsRaw ? null : Number(adsRaw);
+  if (ads != null && !(Number.isInteger(ads) && ads >= 1 && ads <= 50)) fields.push('ads');
   if (fields.length) throw new AppError('invalid', 400, { fields });
+
+  // Vazifalar access_from dan sanaladi. Shu davrning o'zi tahrirlansa, hisob saqlanadi; bugun ochilgan yangi davrga
+  // esa bugun, lekin undan oldin joylangan vazifa qo'shilmaydi.
+  if (business.access_plan === plan && business.access_from && ymdOf(business.access_from) === body.from) {
+    from = Number(business.access_from);
+  } else if (ymdOf(now()) === body.from) from = now();
 
   await ctx.db
     .prepare(
-      `UPDATE users SET access_plan = ?1, access_from = ?2, access_until = ?3, access_note = ?4, access_set_by = ?5,
+      `UPDATE users SET access_plan = ?1, access_from = ?2, access_until = ?3, access_note = ?4, access_set_by = ?5, access_ads = ?8,
          access_warned_at = NULL, access_closed_at = NULL, updated_at = ?6
        WHERE tg_id = ?7`
     )
-    .bind(plan, from, until, note || null, adminId, now(), business.tg_id)
+    .bind(plan, from, until, note || null, adminId, now(), business.tg_id, ads)
     .run();
 
   // Biznesga xabar (faqat muddat hozir ochiq bo'lsa)
   if (until > now() && !isManagedId(business.tg_id)) {
     const T = TEXT[business.lang === 'ru' ? 'ru' : 'uz'];
     try {
-      await ctx.tg.send(business.tg_id, T.opened(plan, fmtDate(from), fmtDate(until)));
+      await ctx.tg.send(business.tg_id, T.opened(plan, fmtDate(from), fmtDate(until), planLimits({ access_plan: plan, access_ads: ads })));
     } catch (e) {
       console.warn('access opened notice failed:', e.message);
     }
@@ -230,9 +259,10 @@ const TEXT = {
       `${prices}\n\nDavom ettirish uchun pullik ta’rif ulang: ${CONTACT}`,
     closed: (plan, n, prices) =>
       `🔒 <b>${plan === 'trial' ? 'Bepul sinov muddati tugadi.' : 'Ta’rifingiz muddati tugadi.'}</b>\n\n` +
-      `${n ? `Faol vazifalaringiz (${n} ta) yopildi.\n\n` : ''}${prices}\n\nYangi vazifa joylash uchun pullik ta’rif ulang: ${CONTACT}`,
-    opened: (plan, from, until) =>
-      `✅ <b>${plan === 'trial' ? 'Bepul sinov' : 'Pullik ta’rif'} ochildi: ${from} – ${until}.</b>\n\n` +
+      `${n ? `Faol vazifalaringiz (${n} ta) yangi so‘rovlarga yopildi. Qabul qilingan blogerlar bilan ish davom etadi.\n\n` : ''}${prices}\n\nYangi vazifa joylash uchun pullik ta’rif ulang: ${CONTACT}`,
+    opened: (plan, from, until, l) =>
+      `✅ <b>${plan === 'trial' ? 'Bepul davr' : 'Pullik ta’rif'} ochildi: ${from} – ${until}.</b>\n\n` +
+      `${l.ads ? `Vazifalar: ${l.ads} ta` : `Bir vaqtda ${l.active} tagacha faol vazifa`}, har birida ${l.slots} tagacha bloger.\n` +
       `Endi reklama vazifasi joylashingiz mumkin. Yopilgan vazifalar qayta ochilmaydi: yangi vazifa joylang. ` +
       `Muddat ${until} kuni tugaydi.`,
     adminClosed: (u, n) =>
@@ -247,9 +277,10 @@ const TEXT = {
       `${prices}\n\nЧтобы продолжить, подключите платный тариф: ${CONTACT}`,
     closed: (plan, n, prices) =>
       `🔒 <b>${plan === 'trial' ? 'Бесплатный пробный период закончился.' : 'Срок вашего тарифа закончился.'}</b>\n\n` +
-      `${n ? `Активные задания (${n}) закрыты.\n\n` : ''}${prices}\n\nЧтобы размещать задания, подключите платный тариф: ${CONTACT}`,
-    opened: (plan, from, until) =>
-      `✅ <b>${plan === 'trial' ? 'Пробный период' : 'Платный тариф'} открыт: ${from} – ${until}.</b>\n\n` +
+      `${n ? `Активные задания (${n}) закрыты для новых заявок. Работа с принятыми блогерами продолжается.\n\n` : ''}${prices}\n\nЧтобы размещать задания, подключите платный тариф: ${CONTACT}`,
+    opened: (plan, from, until, l) =>
+      `✅ <b>${plan === 'trial' ? 'Бесплатный период' : 'Платный тариф'} открыт: ${from} – ${until}.</b>\n\n` +
+      `${l.ads ? `Заданий: ${l.ads}` : `Одновременно до ${l.active} активных заданий`}, в каждом до ${l.slots} блогеров.\n` +
       `Теперь можно размещать задания. Закрытые задания снова не открываются: разместите новое. ` +
       `Срок заканчивается ${until}.`
   }
