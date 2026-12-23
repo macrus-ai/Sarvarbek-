@@ -9,7 +9,7 @@
 import { dayStart } from './access.js';
 import { getSetting, setSetting } from './db.js';
 import { TelegramError } from './telegram.js';
-import { MANAGED_BASE, botIdOf, now } from './util.js';
+import { MANAGED_BASE, botIdOf, esc, now } from './util.js';
 
 export const RULES_NOTICE = 'business_rules_notice'; // 'go' — boshlash, {"after": ID} — davomi, 'done' — tugadi
 
@@ -350,7 +350,53 @@ export const BLOGGER_WAIT_MESSAGE = {
   ].join('\n')
 };
 
+// Sinovi tugagan bizneslarga 2 ta bepul vazifa taklifi, bir martalik (migratsiya 0036 'go' qiladi).
+// Matn manbasi: Loyiha/Muloqot shablonlari/Bizneslar/bepul-davr-xabari-2026-12-23.md
+export const FREE_OFFER_NOTICE = 'free_offer_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+export const FREE_OFFER_FROM = 1798088400; // 2026-12-24 10:00 (Toshkent): tunda yuborilmaydi
+
+// Ro'yxatdan o'tishda ism yoki biznes nomi o'rniga yozilgan so'zlar, havolalar: xabarda ishlatilmaydi
+const NOT_A_NAME = /yo[qʻ‘’'`]|\bqo[yʻ‘’'`]?$|^\d+$/i;
+const NOT_A_COMPANY = /https?:|t\.me|sotaman|profil|^mol\b|^market$|^d[uoòў].{0,2}kon$|^бозорда/i;
+
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function freeOfferText(u) {
+  const name = String(u.name || '').trim();
+  const company = String(u.company || '').trim();
+  const okName = name && !NOT_A_NAME.test(name);
+  const okCompany = company && !NOT_A_COMPANY.test(company);
+  if (u.lang === 'ru') {
+    return [
+      `Здравствуйте${okName ? `, ${esc(capital(name))}` : ''}! Я Сарварбек из Miqyos.`,
+      '',
+      `Хочу бесплатно открыть для ${okCompany ? `«${esc(company)}»` : 'вашего бизнеса'} 2 рекламных задания до 31 января. Вы предлагаете товар или оплату, блогеры сами отправляют заявки, а вы выбираете подходящего. Товар или оплата блогеру с вашей стороны, за Miqyos платить не нужно.`,
+      '',
+      'Второе задание откроется после того, как вы ответите на заявки по первому и отметите результат.',
+      '',
+      'Если хотите, первое задание составлю сам. Чтобы начать, напишите «да» менеджеру @Miqyos_menejer.'
+    ].join('\n');
+  }
+  return [
+    `Assalomu alaykum${okName ? `, ${esc(capital(name))}` : ''}! Men Sarvarbek, Miqyosdanman.`,
+    '',
+    `${okCompany ? esc(company) : 'Biznesingiz'} uchun 31-yanvargacha 2 ta reklama vazifasini bepul ochib bermoqchiman. Siz mahsulot yoki pul taklif qilasiz, blogerlar o‘zi so‘rov yuboradi, mosini siz tanlaysiz. Bloger haqi yoki mahsulot sizdan, Miqyos uchun to‘lov yo‘q.`,
+    '',
+    'Ikkinchi vazifa birinchisining so‘rovlariga javob berib, natijasini belgilaganingizdan keyin ochiladi.',
+    '',
+    'Xohlasangiz, birinchi vazifani o‘zim yozib beraman. Boshlash uchun @Miqyos_menejer ga «ha» deb yozing.'
+  ].join('\n');
+}
+
 const AUDIENCES = {
+  freeOffer: {
+    key: FREE_OFFER_NOTICE,
+    role: 'business',
+    text: freeOfferText,
+    notBefore: FREE_OFFER_FROM,
+    where: () => `AND tg_id <> ${OWN_BUSINESS_ID}
+      AND moderation = 'approved' AND access_plan = 'trial' AND access_until <= ${now()}`
+  },
   tariffReminder: {
     key: TARIFF_REMINDER_NOTICE,
     role: 'business',
@@ -398,7 +444,7 @@ export async function approvalRules(db, user, botId) {
   return got ? null : rulesText(user.role, user.lang);
 }
 
-const targetsSql = (extra) => `SELECT tg_id, lang FROM users
+const targetsSql = (extra) => `SELECT tg_id, lang, name, company FROM users
   WHERE role = ?4 AND registered_at IS NOT NULL AND COALESCE(moderation, '') <> 'rejected'
     AND bot_id = ?1 AND tg_id > ?2 AND tg_id < ${MANAGED_BASE}
     ${extra}
@@ -426,7 +472,8 @@ export async function swapState(db, key, from, to) {
 // Ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormasligi uchun guruh yuborishdan OLDIN band qilinadi:
 // sozlama guruh oxiridagi id ga suriladi. Telegram "kuting" desa, yuborilmay qolganlar uchun orqaga qaytariladi.
 export async function noticeRules(ctx, kind, { limit = 10 } = {}) {
-  const { key, role, texts, where } = AUDIENCES[kind];
+  const { key, role, texts, text, where, notBefore } = AUDIENCES[kind];
+  if (notBefore && now() < notBefore) return null;
   const state = await getSetting(ctx.db, key);
   if (!state || state === 'done') return null;
 
@@ -450,7 +497,7 @@ export async function noticeRules(ctx, kind, { limit = 10 } = {}) {
   let stopped = false;
   for (const u of targets) {
     try {
-      await ctx.tg.send(u.tg_id, texts[u.lang === 'ru' ? 'ru' : 'uz']);
+      await ctx.tg.send(u.tg_id, text ? text(u) : texts[u.lang === 'ru' ? 'ru' : 'uz']);
       sent += 1;
     } catch (e) {
       // "Kuting" yoki tarmoq xatosi: keyingi daqiqada shu odamdan davom etamiz.
