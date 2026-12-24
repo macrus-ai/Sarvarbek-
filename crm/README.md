@@ -42,7 +42,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
   - tahrirlash: nom, soha, viloyat, manzil, yangi telefon, Instagram yoki Telegram (yangi aloqa boshqa lidda bo'lsa qo'shilmaydi, ogohlantiradi);
   - hamma o'zgarishlar tarixi.
 - **Hisobot**: Bugun, Kecha, 7 kun, 30 kun: qo'ng'iroq, suhbat, qiziqqanlar, xabarlar, qo'ng'iroqdan keyin botga qo'shilganlar, yo'qotilganlar va sabablari. Menejer faqat o'zini ko'radi.
-- **Kunlik hisobot guruhga**: har kuni 19:00 dan keyingi birinchi jadval sinxronida monitoring boti guruhga xodimlar bo'yicha sonlarni yuboradi (mijoz ma'lumotisiz). GitHub secretlari: `MONITOR_BOT_TOKEN` va `MONITOR_CHAT_ID`; ular bo'lmasa o'chiq. Sinxron to'xtab qolsa, hisobot ham kelmaydi.
+- **Hisobot guruhga** (@miqyos_hisobot_bot orqali, faqat sonlar, mijoz ma'lumotisiz): dushanba–shanba 10:00 dan 16:00 gacha har soat boshida (oxirgi soat va bugun jami; ish vaqti 09:00–16:00), har kuni 19:00 da kunlik umumiy hisobot (yakshanba faqat ish bo'lgan bo'lsa). Soat boshida `src/clock.js` yuboradi, u o'tkazib yuborsa, jadval sinxroni 10 daqiqa ichida. GitHub secretlari: `MONITOR_BOT_TOKEN` va `MONITOR_CHAT_ID`; ular bo'lmasa o'chiq.
 - **Sozlamalar**: foydalanuvchilar (5 tagacha, admin yoki menejer), tayyor matnlar (admin tahrirlaydi, `{biznes}` va `{xodim}` o'rniga nom qo'yiladi), jadval sinxroni holati, jadvalga qaytib yozish, CSV eksport.
 
 ## Nima bo'ldi?
@@ -134,7 +134,7 @@ Sinxron bir soatdan ko'p bo'lmasa, CRM "Bugun" sahifasida ogohlantiradi.
   - `src/api.js`: interfeys API.
   - `src/sync.js`: jadval sinxroni va qaytib yozish.
   - `src/work.js`: aloqa natijasi, mijozni xodimga yuborish, eslatmalar, qo'ng'iroqlar navbati, hisobot, tayyor matnlar.
-  - `src/digest.js`: monitoring guruhiga kunlik hisobot.
+  - `src/digest.js`: monitoring guruhiga soatbay va kunlik hisobot.
   - `src/push.js`, `src/clock.js`: push-bildirishnoma va har daqiqalik budilnik. `public/sw.js`: qurilmadagi fon skripti.
   - `src/leads.js`: lidlarni qabul qilish, dublikatlar, bosqichlar.
   - `src/keys.js`: telefon, Instagram va Telegram kalitlarini ajratish.
