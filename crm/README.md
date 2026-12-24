@@ -16,7 +16,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 2. **Bo'sh boshlanish.** Xodim faqat o'ziga biriktirilgan mijozni ko'radi. Yangi hisobda hech narsa yo'q. Mas'ulsiz mijozlar faqat adminga ko'rinadi.
 3. **Mijoz yuborish.** Admin Baza bo'limida mijozlarni belgilaydi yoki "Birinchi 10 ta" ni bosadi, xodimni tanlab "Yuborish" ni bosadi (bir martada 200 tagacha). Tez tanlash faqat bo'sh mijozlarni oladi: gaplashilgan, boshqa xodimdagi, rad etgan, yo'qotilgan, qo'shilgan va to'laganlar o'tkazib yuboriladi (qo'lda belgilasa bo'ladi). Yuborilgan mijoz voronkaga chiqadi, yo'qotilgani qayta "Yangi" bo'ladi, ochiq vazifalari yangi xodimga o'tadi. Boshqa xodimdagi mijoz faqat tasdiqdan keyin ko'chadi.
 4. **Suhbat.** Xodim "Nima bo'ldi?" da natijani tanlaydi va izoh yozadi (suhbat bo'lgan bo'lsa, izoh shart). Keyingi qadamga aniq kun va soat qo'yadi. Izoh vazifaga ham yoziladi.
-5. **Eslatma.** Vaqtidan 20 daqiqa oldin CRM sahifasida eslatma oynasi (mijoz, telefon, izoh) va ovoz chiqadi, "Tushundim" bosilmaguncha turadi. Muddat yoki bajaruvchi o'zgarsa, eslatma qaytadan chiqadi.
+5. **Eslatma.** Vaqtidan 20 daqiqa oldin ovoz bilan tepada bitta kichik oyna chiqadi (15 soniyada yopiladi, bir nechta eslatma ham bitta oynada). Ko‘rilmagan eslatmalar tepadagi qo‘ng‘iroqchada: soni ko‘rinadi, bosilsa ro‘yxat ochiladi, "✓" (Tushundim) bosilguncha turadi. Muddat yoki bajaruvchi o'zgarsa, eslatma qaytadan chiqadi.
    - CRM ochiq bo'lsa, sahifa har 30 soniyada tekshiradi. CRM yopiq bo'lsa, qurilmaga **push-bildirishnoma** keladi (pastdagi bo'lim).
    - Xodim ruxsat bersa, boshqa oynada ishlaganda kompyuter bildirishnomasi ham chiqadi.
 
@@ -70,7 +70,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 
 ## Bildirishnoma (CRM yopiq bo'lsa ham)
 
-Har kim har qurilmada bir marta yoqadi: Sozlamalar → Eslatmalar → "Bildirishnomani yoqish", keyin "Sinov xabari" bilan tekshiradi. Yangi mijoz yuborilganda ham keladi.
+Har kim har qurilmada bir marta yoqadi: Sozlamalar → Eslatmalar → "Bildirishnomani yoqish", keyin "Sinov xabari" bilan tekshiradi. Yangi mijoz yuborilganda ham keladi. 3 tadan ko‘p ko‘rilmagan eslatma bitta bildirishnomaga jamlanadi, bosilsa CRM ro‘yxat bilan ochiladi.
 
 - Android va kompyuterda Chrome'da ishlaydi. Kompyuterda Chrome butunlay yopilgan bo'lsa, xabar Chrome ochilganda keladi.
 - iPhone'da (iOS 16.4+) faqat CRM bosh ekranga qo'shilgan bo'lsa ishlaydi: Safari → Ulashish → "Bosh ekranga qo'shish", keyin shu belgidan ochib kirish.

@@ -28,12 +28,17 @@
       <a href="#/sozlamalar" data-view="sozlamalar" class="only-wide">Sozlamalar</a>
     </nav>
     <button class="btn btn-primary add-lead" id="addLead" type="button" hidden>Yangi mijoz</button>
+    <button class="bell" id="bell" type="button" aria-label="Eslatmalar" aria-expanded="false" aria-controls="reminders" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 4h16l-2-4V9a6 6 0 0 0-6-6zM9.5 19.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span class="badge" id="bellCount" hidden></span>
+    </button>
     <a class="me-link" id="meLink" href="#/sozlamalar" title="Sozlamalar" hidden></a>
   </header>
   <main id="view" class="view"></main>
   <aside id="drawer" class="drawer" hidden role="dialog" aria-label="Mijoz kartasi"></aside>
   <div id="scrim" class="scrim" hidden></div>
-  <div id="reminders" class="reminders" role="alert" hidden></div>
+  <section id="reminders" class="reminders" aria-label="Eslatmalar" hidden></section>
+  <div id="popup" class="popup" role="alert" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="/app.js" defer></script>
 </body>

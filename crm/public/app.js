@@ -1253,8 +1253,9 @@
   }
   navigator.serviceWorker?.addEventListener('message', (e) => {
     if (!e.data?.open || !state.me?.has_password) return;
-    if (e.data.lead) openPushed(Number(e.data.lead), Number(e.data.task));
-    else poll();
+    if (e.data.lead) return openPushed(Number(e.data.lead), Number(e.data.task));
+    if (e.data.panel) showPanel(true);
+    poll();
   });
   // Boshqa joyda ko'rilgan eslatmaning bildirishnomasi ekranda qolib ketmasin
   async function closeOldNotes(d) {
@@ -1262,7 +1263,8 @@
     if (!reg) return;
     const live = new Set(d.reminders.map((r) => `t:${r.id}:${r.due_at}`));
     if (d.new_leads) live.add('new');
-    for (const n of await reg.getNotifications()) if ((n.tag === 'new' || n.tag.startsWith('t:')) && !live.has(n.tag)) n.close();
+    if (d.reminders.length) live.add('sum');
+    for (const n of await reg.getNotifications()) if ((['new', 'sum'].includes(n.tag) || n.tag.startsWith('t:')) && !live.has(n.tag)) n.close();
   }
   let audio = null;
   // Brauzer ovozga faqat foydalanuvchi sahifani bir marta bosgandan keyin ruxsat beradi
@@ -1297,7 +1299,10 @@
   function stopReminders() {
     pollSeq += 1;
     alerted.clear();
-    reminders.hidden = true;
+    due = null;
+    showPanel(false);
+    hidePopup();
+    bell.hidden = true;
     reminders.replaceChildren();
     reminders.dataset.key = '';
     document.title = TITLE;
@@ -1313,49 +1318,131 @@
     const d = await api('GET', '/due').catch(() => null); // aloqa uzilsa, keyingi safar
     if (d && my === pollSeq && state.me) { drawReminders(d); closeOldNotes(d).catch(() => null); }
   }
+  /* Tepadagi qo'ng'iroqcha: hamma eslatma bitta ro'yxatda. Yangisi kelganda tepada bitta kichik oyna chiqib, o'zi yopiladi;
+     ko'rilmaguncha qo'ng'iroqchadagi son turadi. */
+  const bell = $('#bell');
+  const popup = $('#popup');
+  const POPUP_SEC = 15;
+  let due = null; // oxirgi /due javobi
+  let popupTimer = null;
+  const noteKey = (r) => `${r.id}:${r.due_at}`;
+  const hhmm = (ts) => new Date((ts + TZ) * 1000).toISOString().slice(11, 16);
+  const ackDue = async (body) => { if (await run(() => api('POST', '/due/ack', body))) await poll(); };
+  const openFrom = (r) => { showPanel(false); hidePopup(); ackDue({ ids: [r.id] }); return openLead(r.lead_id); };
+  const showNew = () => {
+    showPanel(false);
+    hidePopup();
+    ackDue({ leads_at: due.at });
+    facets = null;
+    hideDrawer();
+    history.replaceState(null, '', '#/bugun');
+    window.scrollTo(0, 0);
+    return route();
+  };
+  function showPanel(on) {
+    if (on) hidePopup();
+    reminders.hidden = !on;
+    bell.setAttribute('aria-expanded', String(on));
+  }
+  function hidePopup() {
+    clearInterval(popupTimer);
+    popup.hidden = true;
+    popup.dataset.keys = '';
+  }
+  function drawPanel(d) {
+    const n = d.reminders.length + (d.new_leads ? 1 : 0);
+    // O'zgarish bo'lmasa qayta chizilmaydi: bosilayotgan tugma ostidan chiqib ketmasin
+    const key = JSON.stringify([d.new_leads, d.reminders.map((r) => [noteKey(r), r.title, r.note, leftText(r.due_at, d.at)])]);
+    if (key === reminders.dataset.key) return;
+    const scroll = reminders.querySelector('.notes')?.scrollTop || 0;
+    reminders.dataset.key = key;
+    // Eng yaqini tepada, bir soatdan ko'p kechikkanlar pastda (yangisi oldin)
+    const old = d.reminders.filter((r) => r.due_at < d.at - 3600).reverse();
+    const items = [...d.reminders.filter((r) => r.due_at >= d.at - 3600), ...old].map((r) => h('li', { class: r.due_at <= d.at ? 'note late' : 'note' },
+      h('button', { class: 'note-open', type: 'button', onclick: () => openFrom(r) },
+        h('span', { class: 'note-time' }, h('b', null, hhmm(r.due_at)), h('span', null, r.due_at < d.at - 3600 ? ago(r.due_at) : leftText(r.due_at, d.at))),
+        h('span', { class: 'note-main' },
+          h('b', null, r.title),
+          h('span', { class: 'note-lead' }, [r.lead_name, r.phones].filter(Boolean).join(' · ')),
+          r.note ? h('span', { class: 'note-text' }, r.note) : null)),
+      h('button', { class: 'note-ok', type: 'button', title: 'Tushundim', 'aria-label': `Tushundim: ${r.title}, ${r.lead_name}`, onclick: () => ackDue({ ids: [r.id] }) }, '✓')));
+    if (d.new_leads) {
+      items.unshift(h('li', { class: 'note new' }, h('button', { class: 'note-open', type: 'button', onclick: showNew },
+        h('span', { class: 'note-time' }, h('b', null, `+${d.new_leads}`), h('span', null, 'yangi')),
+        h('span', { class: 'note-main' }, h('b', null, `Sizga ${d.new_leads} ta mijoz yuborildi`), h('span', { class: 'note-lead' }, 'Ko‘rish uchun bosing')))));
+    }
+    reminders.replaceChildren(...[
+      h('div', { class: 'notes-head' }, h('h2', null, 'Eslatmalar'),
+        n > 1 ? h('button', { class: 'btn-link', type: 'button', onclick: () => ackDue({ ids: d.reminders.map((r) => r.id), leads_at: d.at }) }, 'Hammasini tushundim') : null),
+      n ? h('ul', { class: 'notes' }, items) : h('p', { class: 'empty' }, 'Yangi eslatma yo‘q. Vazifa vaqtidan 20 daqiqa oldin shu yerda chiqadi.'),
+      notifyBtn()
+    ].filter(Boolean));
+    if (n) reminders.querySelector('.notes').scrollTop = scroll;
+  }
+  // Bitta oyna: bitta eslatma bo'lsa o'zi, ko'p bo'lsa jami soni va eng yaqin uchtasi
+  function drawPopup(d, fresh, isNew) {
+    if (!reminders.hidden) return;
+    const n = fresh.length + (isNew ? 1 : 0);
+    const one = n === 1 ? fresh[0] : null;
+    const btn = (cls, label, fn) => h('button', { class: `btn btn-small ${cls}`, type: 'button', onclick: fn }, label);
+    popup.replaceChildren(...[
+      h('div', { class: 'popup-head' }, h('b', null, one ? `${leftText(one.due_at, d.at)} · ${hhmm(one.due_at)}` : n === 1 ? 'Yangi mijozlar' : `${n} ta eslatma`),
+        h('button', { class: 'popup-x', type: 'button', 'aria-label': 'Yopish', onclick: hidePopup }, '×')),
+      one ? h('p', { class: 'popup-title' }, one.title) : null,
+      one ? h('p', null, [one.lead_name, one.phones].filter(Boolean).join(' · ')) : null,
+      one?.note ? h('p', { class: 'note-text' }, one.note) : null,
+      isNew ? h('p', { class: n === 1 ? 'popup-title' : null }, `Sizga ${d.new_leads} ta mijoz yuborildi`) : null,
+      ...(one ? [] : [...fresh.filter((r) => r.due_at >= d.at - 3600), ...fresh.filter((r) => r.due_at < d.at - 3600).reverse()].slice(0, 3).map((r) => h('p', { class: 'popup-line' }, h('b', null, hhmm(r.due_at)), ` ${r.title}: ${r.lead_name}`))),
+      h('div', { class: 'actions' }, one
+        ? [btn('btn-primary', 'Mijozni ochish', () => openFrom(one)), btn('', 'Tushundim', () => { hidePopup(); ackDue({ ids: [one.id] }); })]
+        : n === 1 ? btn('btn-primary', 'Ko‘rish', showNew) : btn('btn-primary', 'Hammasini ko‘rish', (e) => { e.stopPropagation(); showPanel(true); }))
+    ].filter(Boolean));
+    popup.dataset.keys = JSON.stringify([...fresh.map(noteKey), ...(isNew ? ['new'] : [])]);
+    popup.hidden = false;
+    clearInterval(popupTimer);
+    // Vaqt faqat sahifa ko'rinib turganda va sichqoncha ustida bo'lmaganda sanaladi.
+    // Mijoz kartasi ochiq bo'lsa qo'ng'iroqcha uning ostida qoladi, shuning uchun oyna yopilmay turadi
+    let left = POPUP_SEC;
+    popupTimer = setInterval(() => { if (!document.hidden && drawer.hidden && !popup.matches(':hover, :focus-within') && (left -= 1) <= 0) hidePopup(); }, 1000);
+  }
   function drawReminders(d) {
+    due = d;
     setBadge(d.due);
-    const ack = async (body) => { if (await run(() => api('POST', '/due/ack', body))) await poll(); };
-    const openFrom = (r) => { ack({ ids: [r.id] }); return openLead(r.lead_id); };
-    const showNew = () => { ack({ leads_at: d.at }); facets = null; hideDrawer(); history.replaceState(null, '', '#/bugun'); window.scrollTo(0, 0); return route(); };
     const n = d.reminders.length + (d.new_leads ? 1 : 0);
     document.title = n ? `(${n}) Eslatma · ${TITLE}` : TITLE;
-    // O'zgarish bo'lmasa qayta chizilmaydi: bosilayotgan tugma ostidan chiqib ketmasin
-    const key = JSON.stringify([d.new_leads, d.reminders.map((r) => [r.id, r.due_at, r.title, r.note, leftText(r.due_at, d.at)])]);
-    if (key !== reminders.dataset.key) {
-      reminders.dataset.key = key;
-      reminders.hidden = !n;
-      reminders.replaceChildren(...[
-        d.new_leads ? h('article', { class: 'remind new' },
-          h('b', { class: 'remind-top' }, 'Yangi mijozlar'),
-          h('p', { class: 'remind-title' }, `Sizga ${d.new_leads} ta mijoz yuborildi`),
-          h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: showNew }, 'Ko‘rish'))) : null,
-        ...d.reminders.map((r) => h('article', { class: 'remind' },
-          h('b', { class: 'remind-top' }, h('span', null, leftText(r.due_at, d.at)), h('span', null, fmtWhen(r.due_at))),
-          h('p', { class: 'remind-title' }, r.title),
-          h('p', null, [r.lead_name, r.phones].filter(Boolean).join(' · ')),
-          r.note ? h('p', { class: 'remind-note' }, r.note) : null,
-          h('div', { class: 'actions' },
-            h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => openFrom(r) }, 'Mijozni ochish'),
-            h('button', { class: 'btn btn-small', type: 'button', onclick: () => ack({ ids: [r.id] }) }, 'Tushundim')))),
-        d.reminders.length > 2 ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => ack({ ids: d.reminders.map((r) => r.id) }) }, 'Hammasini tushundim') : null,
-        n ? notifyBtn() : null
-      ].filter(Boolean));
+    bell.hidden = false;
+    bell.classList.toggle('on', n > 0);
+    bell.setAttribute('aria-label', n ? `Eslatmalar: ${n} ta` : 'Eslatmalar');
+    $('#bellCount').hidden = !n;
+    $('#bellCount').textContent = d.reminders.length >= 20 ? '20+' : String(n);
+    drawPanel(d);
+    // Oynadagi eslatmalar boshqa joyda ko'rib bo'lingan bo'lsa, oyna ham yopiladi
+    if (!popup.hidden) {
+      const live = new Set([...d.reminders.map(noteKey), ...(d.new_leads ? ['new'] : [])]);
+      if (!JSON.parse(popup.dataset.keys).some((k) => live.has(k))) hidePopup();
     }
-    const fresh = d.reminders.filter((r) => !alerted.has(`${r.id}:${r.due_at}`));
+    const fresh = d.reminders.filter((r) => !alerted.has(noteKey(r)));
     const newKey = d.new_leads ? `new:${d.new_leads}` : null;
-    for (const r of fresh) {
-      alerted.add(`${r.id}:${r.due_at}`);
-      systemNote(`${leftText(r.due_at, d.at)}: ${r.title}`, [r.lead_name, r.note].filter(Boolean).join('\n'), () => openFrom(r));
-    }
-    if (newKey && !alerted.has(newKey)) {
-      alerted.add(newKey);
-      fresh.push(newKey);
-      systemNote('Yangi mijozlar', `Sizga ${d.new_leads} ta mijoz yuborildi`, showNew);
-    }
+    const isNew = Boolean(newKey) && !alerted.has(newKey);
     if (!d.new_leads) for (const k of alerted) if (k.startsWith('new:')) alerted.delete(k);
-    if (fresh.length) beep();
+    if (!fresh.length && !isNew) return;
+    fresh.forEach((r) => alerted.add(noteKey(r)));
+    if (isNew) alerted.add(newKey);
+    drawPopup(d, fresh, isNew);
+    beep();
+    if (fresh.length === 1) systemNote(`${leftText(fresh[0].due_at, d.at)}: ${fresh[0].title}`, [fresh[0].lead_name, fresh[0].note].filter(Boolean).join('\n'), () => openFrom(fresh[0]));
+    else if (fresh.length) systemNote(`${fresh.length} ta eslatma`, 'Ko‘rish uchun bosing', () => showPanel(true));
+    if (isNew) systemNote('Yangi mijozlar', `Sizga ${d.new_leads} ta mijoz yuborildi`, showNew);
   }
+  bell.addEventListener('click', () => { const on = reminders.hidden; showPanel(on); if (on) poll(); });
+  document.addEventListener('click', (e) => { if (!reminders.hidden && e.target.isConnected && !reminders.contains(e.target) && !bell.contains(e.target)) showPanel(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || reminders.hidden) return;
+    e.stopImmediatePropagation();
+    showPanel(false);
+    bell.focus();
+  }, true);
+  window.addEventListener('hashchange', () => showPanel(false));
   setInterval(poll, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   window.addEventListener('online', poll);
@@ -1387,10 +1474,12 @@
     $('#meLink').textContent = state.me.name;
     // Bildirishnoma bosilib ochilgan: mijoz kartasi (kirish so'ralgan bo'lsa ham, kirgandan keyin)
     const want = location.hash.match(/[?&]lead=(\d+)(?:&task=(\d+))?/);
-    if (want) history.replaceState(null, '', '#/bugun');
+    const wantPanel = /[?&]eslatma=1/.test(location.hash);
+    if (want || wantPanel) history.replaceState(null, '', '#/bugun');
     if (!location.hash) location.hash = '#/bugun';
     route();
     if (want) openPushed(Number(want[1]), Number(want[2]));
+    if (wantPanel) showPanel(true);
     syncPush();
   }
   $('#addLead').addEventListener('click', openNewLead);
