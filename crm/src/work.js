@@ -125,11 +125,12 @@ export async function giveWithTask(db, lead, assignee, user, at) {
 export const REMIND_BEFORE = 20 * 60;
 
 // Interfeys har 30 soniyada so'raydi: 20 daqiqa ichida boshlanadigan (yoki o'tib ketgan) va hali ko'rilmagan vazifalarim
+// Ko'p bo'lsa, eng yangi 20 tasi: endi kelgan eslatma eski kechikkanlar orasida yo'qolmasin
 export async function dueInfo(env, user, at) {
   const { results } = await env.DB
     .prepare(
       `SELECT t.id, t.title, t.note, t.due_at, t.pushed_at, l.id AS lead_id, l.name AS lead_name, l.phones FROM tasks t JOIN leads l ON l.id = t.lead_id
-       WHERE t.done_at IS NULL AND t.remind_ack_at IS NULL AND t.due_at <= ?1 AND t.assignee_id = ?2 AND l.stage != 'lost' ORDER BY t.due_at LIMIT 20`
+       WHERE t.done_at IS NULL AND t.remind_ack_at IS NULL AND t.due_at <= ?1 AND t.assignee_id = ?2 AND l.stage != 'lost' ORDER BY t.due_at DESC LIMIT 20`
     )
     .bind(at + REMIND_BEFORE, user.tg_id)
     .all();
@@ -139,7 +140,7 @@ export async function dueInfo(env, user, at) {
     .first();
   // pushed_at, new_at, test_at: fon skripti (public/sw.js) qaysi birini ko'rsatishni shundan biladi
   const testAt = await env.DB.prepare('SELECT MAX(test_at) AS x FROM push_subs WHERE token_hash = ?1 AND test_at > ?2').bind(user.hash || '', at - 120).first('x');
-  return { due: await dueCount(env, user, at), at, reminders: results, new_leads: Number(fresh.n), new_at: Number(fresh.new_at) || null, test_at: Number(testAt) || null };
+  return { due: await dueCount(env, user, at), at, reminders: results.reverse(), new_leads: Number(fresh.n), new_at: Number(fresh.new_at) || null, test_at: Number(testAt) || null };
 }
 
 export async function ackReminders(env, user, body, at) {

@@ -7,6 +7,7 @@ import { bad, now } from './util.js';
 import { REMIND_BEFORE } from './work.js';
 
 const MAX_DEVICES = 5;
+const FRESH = 3600; // yangi obunaga push serveri birinchi soniyalarda adashib 410 qaytarishi mumkin (sinovda ko'rilgan): o'chirilmaydi
 const LATE = 3600; // bundan ko'p kechikkan vazifa uchun push yuborilmaydi (sahifada baribir ko'rinadi)
 const HOSTS = /^(fcm\.googleapis\.com|[\w-]+\.google\.com|[\w.-]+\.push\.services\.mozilla\.com|[\w.-]+\.push\.apple\.com|[\w.-]+\.notify\.windows\.com)$/;
 
@@ -53,8 +54,8 @@ async function sendOne(env, endpoint, at) {
   }
   if (status >= 200 && status < 300) return 'ok';
   if (status === 404 || status === 410) {
-    await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?1').bind(endpoint).run();
-    return 'gone';
+    const del = await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?1 AND created_at < ?2').bind(endpoint, at - FRESH).run();
+    return del.meta.changes ? 'gone' : 'retry';
   }
   console.warn('push HTTP', status);
   return status === 429 || status >= 500 ? 'retry' : 'fail';
@@ -131,6 +132,11 @@ export async function testPush(env, user, body, at) {
   const endpoint = String(body.endpoint || '');
   const r = await env.DB.prepare('UPDATE push_subs SET test_at = ?1 WHERE endpoint = ?2 AND tg_id = ?3 AND token_hash = ?4').bind(at, endpoint, user.tg_id, user.hash).run();
   if (!r.meta.changes || !vapidJwk(env)) throw bad('Avval bildirishnomani yoqing');
-  if ((await sendOne(env, endpoint, at)) !== 'ok') throw bad('Sinov xabari ketmadi. Bildirishnomani qayta yoqib ko‘ring.');
+  let sent = await sendOne(env, endpoint, at);
+  for (let i = 0; i < 3 && sent === 'retry'; i += 1) {
+    await new Promise((done) => setTimeout(done, 1500));
+    sent = await sendOne(env, endpoint, at);
+  }
+  if (sent !== 'ok') throw bad('Sinov xabari ketmadi. Bir daqiqadan keyin qayta urinib ko‘ring.');
   return { ok: true };
 }

@@ -103,6 +103,18 @@ test('vaqt yoki mas’ul o‘zgarsa qayta ketadi; ko‘rilgan, bajarilgan va esk
   assert.equal(await sendDue(env, t), 0);
 });
 
+test('20 tadan ko‘p kechikkan vazifa bo‘lsa ham yangi eslatma ro‘yxatda chiqadi', async () => {
+  const { env, a, ids, task } = await setup();
+  const t = now();
+  const id = await task(t + 600);
+  const ins = env.DB.raw.prepare("INSERT INTO tasks (lead_id, title, due_at, assignee_id, created_at) VALUES (?, 'eski', ?, ?, ?)");
+  for (let i = 1; i <= 21; i += 1) ins.run(ids[1], t - i * 86400, a.id, t);
+  const { reminders } = (await api(env, a.cookie, 'GET', '/due')).data;
+  assert.equal(reminders.length, 20);
+  assert.equal(reminders.at(-1).id, id);
+  assert.ok(reminders[0].due_at < reminders[1].due_at);
+});
+
 test('xato: 410 obunani o‘chiradi, vaqtinchalik xatoda keyingi daqiqada qayta uriniladi', async () => {
   const { env, a, sub, task, subs } = await setup();
   await sub(a.cookie, 'a1');
@@ -114,9 +126,25 @@ test('xato: 410 obunani o‘chiradi, vaqtinchalik xatoda keyingi daqiqada qayta 
   answer = () => 0;
   assert.equal(await sendDue(env, t + 60), 0);
   answer = (u) => (u === ep('a1') ? 410 : 201);
+  env.DB.raw.prepare('UPDATE push_subs SET created_at = created_at - 7200 WHERE endpoint = ?').run(ep('a1'));
   assert.equal(await sendDue(env, t + 120), 1);
   assert.deepEqual(subs(), [ep('a2')]);
   assert.equal(await sendDue(env, t + 180), 0);
+});
+
+test('endi yoqilgan obunaga adashib kelgan 410 uni o‘chirmaydi: keyingi urinishda ketadi', async () => {
+  const { env, a, sub, task, subs } = await setup();
+  await sub(a.cookie, 'a1');
+  const t = now();
+  await task(t + 600);
+  answer = () => 410;
+  assert.equal(await sendDue(env, t), 0);
+  assert.deepEqual(subs(), [ep('a1')]);
+  answer = () => 201;
+  assert.equal(await sendDue(env, t + 60), 1);
+  let n = 0;
+  answer = () => ((n += 1) === 1 ? 410 : 201);
+  assert.equal((await api(env, a.cookie, 'POST', '/push/test', { endpoint: ep('a1') })).status, 200);
 });
 
 test('chiqqan, paroli almashgan va chiqarilgan xodimga ketmaydi; umumiy qurilma oxirgi kirganniki', async () => {
