@@ -9,6 +9,7 @@
 //
 // Kalit bot tokenidan hosil qilinadi: Apps Script'da BOT_TOKEN allaqachon bor, yangi maxfiy qiymat kerak emas.
 
+import { sendDigest } from './digest.js';
 import { businessStates, newBusinesses } from './botdb.js';
 import { effectiveStage, ingestBotBusinesses, ingestSheetRows, searchText } from './leads.js';
 import { json, now, safeEqual, sha256Hex } from './util.js';
@@ -174,6 +175,11 @@ export async function handleSheetSync(request, env) {
       bot = await pullBot(env, at);
     } catch (e) {
       console.warn('pullBot failed:', e.message);
+    }
+    try {
+      await sendDigest(env, new URL(request.url).origin, at);
+    } catch (e) {
+      console.warn('digest failed:', e?.name);
     }
     return json({ ok: true, need, bot });
   }
