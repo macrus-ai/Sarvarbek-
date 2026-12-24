@@ -97,6 +97,10 @@ export const clean = (v, max = 2000) =>
 export const MANAGED_BASE = 2 ** 50;
 export const isManagedId = (id) => Number.isSafeInteger(Number(id)) && Number(id) >= MANAGED_BASE;
 
+// Telegramsiz CRM xodimi: tg_id o'rnida ichki raqam (haqiqiy Telegram ID'lar bundan ancha kichik)
+export const CRM_USER_BASE = 2 ** 52;
+export const isLocalUser = (id) => Number(id) >= CRM_USER_BASE;
+
 export function adminIds(env) {
   return String(env.ADMIN_IDS || '')
     .split(/[\s,]+/)

@@ -51,14 +51,106 @@ export async function checkAssignee(db, id) {
   if (!(await db.prepare('SELECT 1 AS x FROM crm_users WHERE tg_id = ?1 AND active = 1').bind(id).first())) throw bad('Bunday foydalanuvchi yo‘q');
 }
 
-export async function parseTask(db, body, user, at) {
+// Xodim vazifani faqat o'ziga qo'yadi (keep: vazifaning hozirgi bajaruvchisi, tahrirda o'zgarmasa ruxsat)
+export async function parseTask(db, body, user, at, { fallback = user.tg_id, keep = null } = {}) {
   const title = clean(body.title, 300);
   const due = Number(body.due_at);
   if (!title) throw bad('Vazifani yozing');
   if (!Number.isFinite(due) || due < at - 365 * DAY || due > at + 3 * 365 * DAY) throw bad('Muddat noto‘g‘ri');
-  const assignee = body.assignee_id ? Number(body.assignee_id) : user.tg_id;
+  const assignee = body.assignee_id ? Number(body.assignee_id) : Number(fallback);
+  if (user.role !== 'admin' && assignee !== user.tg_id && assignee !== Number(keep)) throw new HttpError(403, 'Vazifani faqat o‘zingizga qo‘ya olasiz');
   if (assignee !== user.tg_id) await checkAssignee(db, assignee);
-  return { title, due: Math.floor(due), assignee };
+  return { title, due: Math.floor(due), assignee, note: String(body.note ?? '').trim().slice(0, 2000) || null };
+}
+
+export const addTaskStmt = (db, leadId, t, user, at) =>
+  db
+    .prepare('INSERT INTO tasks (lead_id, title, due_at, assignee_id, created_by, created_at, note) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)')
+    .bind(leadId, t.title, t.due, t.assignee, user.tg_id, at, t.note);
+
+/* ---------- Mijozni xodimga yuborish ---------- */
+// Xodim faqat o'ziga biriktirilgan mijozlarni ko'radi. Yuborilgan mijoz voronkaga chiqadi (aks holda "Bugun"da ko'rinmaydi),
+// "Yo'qotildi" bo'lsa qayta "Yangi" bo'ladi, ochiq vazifalari yangi mas'ulga o'tadi: eslatma to'g'ri odamga chiqsin.
+export function assignStmts(db, ids, owner, name, user, at) {
+  const list = JSON.stringify(ids);
+  const IN = 'IN (SELECT value FROM json_each(?1))';
+  return [
+    db
+      .prepare(`INSERT INTO activities (lead_id, user_id, kind, text, created_at) SELECT id, ?2, 'system', ?3 || CASE WHEN stage = 'lost' THEN '. Qayta ochildi' ELSE '' END, ?4 FROM leads WHERE id ${IN}`)
+      .bind(list, user.tg_id, `Mas’ul: ${name}`, at),
+    db
+      .prepare(
+        `UPDATE leads SET owner_id = ?2, assigned_at = ?3, assigned_by = ?4, in_pipeline = 1, updated_at = ?3,
+           stage = CASE WHEN stage = 'lost' THEN 'new' ELSE stage END, lost_reason = NULL, lost_code = NULL,
+           queue_by = NULL, queue_at = NULL, queue_skip_at = NULL WHERE id ${IN}`
+      )
+      .bind(list, owner, at, user.tg_id),
+    db.prepare(`UPDATE tasks SET assignee_id = ?2, remind_ack_at = NULL WHERE done_at IS NULL AND assignee_id IS NOT ?2 AND lead_id ${IN}`).bind(list, owner)
+  ];
+}
+
+export async function assignLeads(env, user, body, at) {
+  const db = env.DB;
+  const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(Number))].filter((n) => Number.isSafeInteger(n) && n > 0);
+  if (!ids.length) throw bad('Mijozlarni tanlang');
+  if (ids.length > 200) throw bad('Bir martada ko‘pi bilan 200 ta mijoz yuboring');
+  const owner = Number(body.owner_id);
+  const u = await db.prepare('SELECT name FROM crm_users WHERE tg_id = ?1 AND active = 1').bind(owner).first();
+  if (!u) throw bad('Xodimni tanlang');
+  const { results } = await db.prepare('SELECT id, owner_id FROM leads WHERE id IN (SELECT value FROM json_each(?1))').bind(JSON.stringify(ids)).all();
+  const move = results.filter((l) => Number(l.owner_id) !== owner);
+  // Boshqa xodim ishlayotgan mijoz bexosdan olib qo'yilmasin
+  const taken = move.filter((l) => l.owner_id && Number(l.owner_id) !== user.tg_id).length;
+  if (taken && !body.force) return { ok: false, taken };
+  if (move.length) await db.batch(assignStmts(db, move.map((l) => Number(l.id)), owner, u.name, user, at));
+  return { ok: true, count: move.length, name: u.name };
+}
+
+// Admin vazifani mas'ul bo'lmagan xodimga bersa, mijoz ham unga o'tadi (aks holda xodim vazifasini ocha olmaydi)
+export async function giveWithTask(db, lead, assignee, user, at) {
+  if (assignee === user.tg_id || Number(lead.owner_id) === assignee) return;
+  const u = await db.prepare('SELECT name, role FROM crm_users WHERE tg_id = ?1').bind(assignee).first();
+  if (u?.role !== 'manager') return;
+  await db.batch([
+    db.prepare('UPDATE leads SET owner_id = ?1, assigned_at = ?2, assigned_by = ?3, in_pipeline = 1 WHERE id = ?4').bind(assignee, at, user.tg_id, lead.id),
+    // Oldingi xodimning vazifalari ham o'tadi, adminniki o'zida qoladi
+    db
+      .prepare("UPDATE tasks SET assignee_id = ?1, remind_ack_at = NULL WHERE lead_id = ?2 AND done_at IS NULL AND assignee_id IS NOT ?1 AND assignee_id IN (SELECT tg_id FROM crm_users WHERE role = 'manager')")
+      .bind(assignee, lead.id),
+    activityStmt(db, lead.id, 'system', `Mas’ul: ${u.name} (vazifa berildi)`, at, user.tg_id)
+  ]);
+}
+
+/* ---------- CRM ichidagi eslatma ---------- */
+export const REMIND_BEFORE = 20 * 60;
+
+// Interfeys har 30 soniyada so'raydi: 20 daqiqa ichida boshlanadigan (yoki o'tib ketgan) va hali ko'rilmagan vazifalarim
+export async function dueInfo(env, user, at) {
+  const { results } = await env.DB
+    .prepare(
+      `SELECT t.id, t.title, t.note, t.due_at, l.id AS lead_id, l.name AS lead_name, l.phones FROM tasks t JOIN leads l ON l.id = t.lead_id
+       WHERE t.done_at IS NULL AND t.remind_ack_at IS NULL AND t.due_at <= ?1 AND t.assignee_id = ?2 AND l.stage != 'lost' ORDER BY t.due_at LIMIT 20`
+    )
+    .bind(at + REMIND_BEFORE, user.tg_id)
+    .all();
+  const fresh = await env.DB
+    .prepare('SELECT COUNT(*) AS n FROM leads WHERE owner_id = ?1 AND assigned_by != ?1 AND assigned_at > (SELECT assign_seen_at FROM crm_users WHERE tg_id = ?1)')
+    .bind(user.tg_id)
+    .first('n');
+  return { due: await dueCount(env, user, at), at, reminders: results, new_leads: Number(fresh) };
+}
+
+export async function ackReminders(env, user, body, at) {
+  const ids = (Array.isArray(body.ids) ? body.ids : []).map(Number).filter(Number.isSafeInteger).slice(0, 50);
+  if (ids.length) {
+    await env.DB
+      .prepare('UPDATE tasks SET remind_ack_at = ?1 WHERE assignee_id = ?2 AND due_at <= ?3 AND id IN (SELECT value FROM json_each(?4))')
+      .bind(at, user.tg_id, at + REMIND_BEFORE, JSON.stringify(ids))
+      .run();
+  }
+  const seen = Number(body.leads_at);
+  if (Number.isSafeInteger(seen) && seen > 0) await env.DB.prepare('UPDATE crm_users SET assign_seen_at = MAX(assign_seen_at, ?1) WHERE tg_id = ?2').bind(Math.min(seen, at), user.tg_id).run();
+  return { ok: true };
 }
 
 /* ---------- Aloqa natijasi ---------- */
@@ -70,7 +162,9 @@ export async function saveOutcome(env, user, l, body, at) {
   const id = Number(l.id);
   const note = String(body.note ?? '').trim().slice(0, 4000);
   const lost = o.lost ? lostReason(body.lost_code, body.lost_note) : null;
-  const next = !lost && body.next ? await parseTask(db, body.next, user, at) : null;
+  // Admin xodimning mijozi bilan gaplashsa, keyingi qadam mas'ul xodimda qoladi
+  const next = !lost && body.next ? await parseTask(db, body.next, user, at, { fallback: l.owner_id || user.tg_id }) : null;
+  if (next && !next.note) next.note = note.slice(0, 2000) || null; // eslatmada nima gaplashilgani ko'rinsin
 
   // Aloqa uzilib, so'rov qayta yuborilgan bo'lsa, ikkinchi marta yozilmaydi
   const text = [o.label, note].filter(Boolean).join('. ');
@@ -117,12 +211,11 @@ export async function saveOutcome(env, user, l, body, at) {
       if (promoted) stmts.push(activityStmt(db, id, 'stage', `Voronkaga qo‘shildi: ${o.label}`, at, user.tg_id));
     }
     if (next) {
-      stmts.push(
-        db.prepare('INSERT INTO tasks (lead_id, title, due_at, assignee_id, created_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(id, next.title, next.due, next.assignee, user.tg_id, at)
-      );
+      stmts.push(addTaskStmt(db, id, next, user, at));
     }
   }
   await db.batch(stmts);
+  if (next) await giveWithTask(db, { ...l, owner_id: l.owner_id || user.tg_id }, next.assignee, user, at);
   return { ok: true };
 }
 
@@ -136,6 +229,7 @@ const QUEUE_WHERE = `COALESCE(l.bot_tg_id, 0) NOT IN (SELECT value FROM json_eac
   AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')
   AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL)`;
 const QUEUE_SOURCE = {
+  mine: 'l.owner_id = ?1',
   bot: 'l.in_pipeline = 1 AND l.bot_tg_id IS NOT NULL',
   cold: "l.in_pipeline = 0 AND COALESCE(l.sheet_status, '') NOT IN ('Rad etdi', 'Qo''shildi', 'Qo‘shildi')"
 };
@@ -148,19 +242,21 @@ async function paidIds(env, at) {
 
 export async function queueStats(env, user, region, at, paid = null) {
   const skip = paid || (await paidIds(env, at));
+  const admin = user.role === 'admin';
   const count = (src) =>
     env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${QUEUE_SOURCE[src]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.region = ?3)`).bind(user.tg_id, at - CLAIM_TTL, region, skip).first('n');
   const day = await env.DB
     .prepare("SELECT COUNT(*) AS calls, COALESCE(SUM(outcome IN ('callback', 'interested', 'thinking', 'refused')), 0) AS talked FROM activities WHERE kind = 'call' AND user_id = ?1 AND created_at >= ?2")
     .bind(user.tg_id, startOfDay(at))
     .first();
-  return { bot: Number(await count('bot')), cold: Number(await count('cold')), calls: Number(day.calls), talked: Number(day.talked) };
+  return { mine: Number(await count('mine')), bot: admin ? Number(await count('bot')) : 0, cold: admin ? Number(await count('cold')) : 0, calls: Number(day.calls), talked: Number(day.talked) };
 }
 
 // Keyingi mijozni beradi va uni band qiladi (ikki kishiga bitta raqam tushmaydi). skip — o'tkazib yuborilgan mijoz navbat oxiriga.
 export async function queueNext(env, user, body, at) {
   const db = env.DB;
-  const source = QUEUE_SOURCE[body.source] ? body.source : 'cold';
+  // Xodim faqat o'ziga yuborilganlar ichidan oladi
+  const source = user.role !== 'admin' ? 'mine' : Object.hasOwn(QUEUE_SOURCE, String(body.source)) ? body.source : 'cold';
   const region = clean(body.region, 100);
   const paid = await paidIds(env, at);
   if (Number(body.skip) > 0) {

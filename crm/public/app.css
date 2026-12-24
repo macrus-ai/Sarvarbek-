@@ -129,7 +129,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- Ro'yxat qatorlari ---------- */
 .rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-s); }
 .row {
-  display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center;
   padding: 12px 16px; border-top: 1px solid var(--line); cursor: pointer; text-align: left; width: 100%;
   background: none; border-left: 0; border-right: 0; border-bottom: 0;
 }
@@ -308,6 +308,33 @@ a.chip { text-decoration: none; }
 .modal > .close { position: absolute; right: 16px; top: 16px; }
 .modal h2 { font: 900 30px/1 var(--font-display); margin: 0 90px 16px 0; }
 
+/* ---------- Xodimga yuborish ---------- */
+.pick { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.pick + .pick { border-top: 1px solid var(--line); }
+.pick .row { border-top: 0; padding-left: 4px; min-width: 0; }
+.pick-box { display: grid; place-items: center; width: 48px; cursor: pointer; }
+.pick-box input { width: 22px; height: 22px; accent-color: var(--cobalt); }
+.picker { align-items: center; margin-bottom: 16px; }
+.sendbar {
+  position: sticky; top: calc(var(--top) + 8px); z-index: 15; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  background: var(--surface); border: 2px solid var(--ink); border-radius: var(--r-s); padding: 12px 16px;
+}
+.sendbar b { font: 800 22px/1 var(--font-display); margin-right: auto; }
+.task-note { color: var(--muted); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.clip { max-width: min(46ch, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { font: 800 19px/1.1 var(--font-display); margin: 20px 0 10px; }
+.creds { background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--r-s); padding: 12px 14px; font-size: 17px; }
+
+/* ---------- Eslatma ---------- */
+.reminders { position: fixed; right: 16px; bottom: 16px; z-index: 55; width: min(380px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; display: grid; gap: 10px; justify-items: start; }
+.remind { width: 100%; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--r-s); padding: 0 14px 14px; display: grid; gap: 8px; }
+.remind p { margin: 0; overflow-wrap: anywhere; }
+.remind-top { display: flex; justify-content: space-between; gap: 12px; margin: 0 -14px 4px; padding: 8px 14px; background: var(--saffron); color: #2B0D08; }
+.remind.new .remind-top { background: var(--band); color: #fff; }
+.remind .remind-title { font: 800 22px/1.1 var(--font-display); }
+.remind-note { white-space: pre-wrap; color: var(--muted); max-height: 6.5em; overflow-y: auto; }
+.reminders > .btn, .reminders > .btn-link { background: var(--paper); padding: 6px 12px; }
+
 /* ---------- Telefon ---------- */
 @media (max-width: 760px) {
   :root { --top: 54px; }
@@ -341,6 +368,9 @@ a.chip { text-decoration: none; }
   .form .two { grid-template-columns: 1fr; }
   .drawer { width: 100vw; border-left: 0; }
   .toast { bottom: 92px; }
+  .reminders { left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; max-height: 55vh; }
+  .sendbar b { width: 100%; }
+  .sendbar select { flex: 1; min-width: 0; }
 }
 @media (min-width: 761px) {
   .mobile-list { display: none; }

@@ -10,7 +10,7 @@
 // botning webhook'i bot Worker'iga (ovoza-bot) qaraydi.
 
 import { tgIdByUsername } from './botdb.js';
-import { adminIds, esc, json, now, randomToken, sha256Hex, verifyPassword } from './util.js';
+import { adminIds, esc, isLocalUser, json, now, randomToken, sha256Hex, verifyPassword } from './util.js';
 
 export const COOKIE = 'miqyos_crm';
 export const LOGIN_TTL = 600;
@@ -69,7 +69,7 @@ export async function requestLogin(request, env) {
   const body = await request.json().catch(() => ({}));
   await ensureAdmins(env);
   const user = await findUser(env, body?.who);
-  if (user) {
+  if (user && !isLocalUser(user.tg_id)) {
     const at = now();
     await env.DB.prepare('DELETE FROM auth_tokens WHERE expires_at < ?1').bind(at).run();
     const recent = await env.DB
