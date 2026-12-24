@@ -23,11 +23,14 @@ async function setup() {
 }
 const row = (n, extra = {}) => sheetRow({ Sana: '2026-12-10', Nomi: `Biznes ${n}`, Havola: `https://www.instagram.com/biznes_${n}/`, Aloqa: `+99890111220${n}`, Holat: 'Yangi', Soha: 'Kafe', Viloyat: 'Toshkent', ...extra });
 const lead = (env, where = '1 = 1') => env.DB.raw.prepare(`SELECT * FROM leads WHERE ${where} ORDER BY id LIMIT 1`).get();
+// Xodim faqat o'z mijozini ko'radi: testda mijozlar unga biriktiriladi
+const own = (env, where = '1 = 1') => env.DB.raw.prepare(`UPDATE leads SET owner_id = ${MANAGER} WHERE ${where}`).run();
 const next = (title = 'Qayta qo‘ng‘iroq', days = 1) => ({ title, due_at: now() + days * DAY });
 
 test('jadval sinxroni qo‘lda tuzatilgan maydon va qo‘shilgan telefonga tegmaydi', async () => {
   const { env, manager } = await setup();
   await syncSheet(env, [row(1)]);
+  own(env);
   const { id } = lead(env);
   const r = await api(env, manager, 'PATCH', `/leads/${id}`, { name: 'To‘g‘ri nom', category: 'Restoran', add_phone: '+998 93 555 66 77' });
   assert.equal(r.status, 200);
@@ -46,6 +49,7 @@ test('jadval sinxroni qo‘lda tuzatilgan maydon va qo‘shilgan telefonga tegma
 test('qidiruv: kirill/lotin, @, pastki chiziq, raqamli akkaunt', async () => {
   const { env, manager } = await setup();
   await syncSheet(env, [row(1, { Nomi: 'Гўзал салон', Havola: 'https://www.instagram.com/shop2024777/' }), row(2, { Nomi: 'Lola_100% kafe' }), row(3, { Nomi: 'Lolaxon kafe' })]);
+  own(env);
   const find = async (q) => (await api(env, manager, 'GET', `/leads?q=${encodeURIComponent(q)}`)).data.leads.map((l) => l.name);
   assert.deepEqual(await find('gozal'), ['Гўзал салон']);
   assert.deepEqual(await find('Гўзал'), ['Гўзал салон']);
@@ -84,6 +88,7 @@ test('0003 eski ma’lumotli bazaga qo‘llanadi, qidiruv matni qayta yoziladi',
 test('ko‘tarmadi: sovuq mijoz voronkaga chiqmaydi, vazifa va urinish yoziladi', async () => {
   const { env, manager } = await setup();
   await syncSheet(env, [row(1)]);
+  own(env);
   const { id } = lead(env);
   assert.equal((await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'no_answer' })).status, 400);
   assert.equal((await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'no_answer', next: next() })).data.ok, true);
@@ -105,6 +110,7 @@ test('ko‘tarmadi: sovuq mijoz voronkaga chiqmaydi, vazifa va urinish yoziladi'
 test('rad etdi: sabab majburiy, vazifalar yopiladi, voronkaga chiqmaydi; qayta tiklanadi', async () => {
   const { env, manager } = await setup();
   await syncSheet(env, [row(1)]);
+  own(env);
   const { id } = lead(env);
   await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'no_answer', next: next() });
   assert.equal((await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'refused' })).status, 400);
@@ -125,6 +131,7 @@ test('botdagi biznes bosqichi natijadan o‘zgarmaydi, faqat yo‘qotildi bo‘l
   const { env, manager } = await setup();
   await addBotBusiness(env, { company: 'Botdagi', access_until: now() + 6 * DAY });
   await syncSheet(env, []);
+  own(env);
   const { id } = lead(env);
   await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'interested', next: next() });
   assert.equal(lead(env).stage, 'new');
@@ -133,8 +140,9 @@ test('botdagi biznes bosqichi natijadan o‘zgarmaydi, faqat yo‘qotildi bo‘l
   assert.equal((await api(env, manager, 'GET', `/leads/${id}`)).data.lead.effective_stage, 'lost');
 });
 
-test('navbat: ikki kishiga bitta raqam tushmaydi, o‘tkazish, manbalar, tugash', async () => {
+test('navbat: ikki adminga bitta raqam tushmaydi, o‘tkazish, manbalar, tugash', async () => {
   const { env, admin, manager } = await setup();
+  env.DB.raw.prepare("UPDATE crm_users SET role = 'admin' WHERE tg_id = ?").run(MANAGER);
   await addBotBusiness(env, { company: 'Botdagi', phone: '+998935550001', access_until: now() + 6 * DAY });
   await addBotBusiness(env, { company: 'To‘lagan', phone: '+998935550002', access_plan: 'paid', access_until: now() + 30 * DAY });
   await syncSheet(env, [row(1), row(2), row(3, { Aloqa: '' }), row(4, { Holat: 'Rad etdi' })]);
@@ -164,7 +172,7 @@ test('navbat: ikki kishiga bitta raqam tushmaydi, o‘tkazish, manbalar, tugash'
   assert.equal((await take(manager)).card.lead.id, b.card.lead.id);
 });
 
-test('Bugun: menejer o‘z vazifasini va mas’ulsiz mijozlarni ko‘radi; bugungi vazifa kechikkan sanalmaydi', async () => {
+test('Bugun: menejer faqat o‘z vazifasini ko‘radi; bugungi vazifa kechikkan sanalmaydi', async () => {
   const { env, admin, manager } = await setup();
   const mk = async (name, phone) => (await api(env, admin, 'POST', '/leads', { name, phone })).data.id;
   const a = await mk('Birinchi', '901110001');
@@ -185,6 +193,8 @@ test('vazifa: ko‘chirish, o‘chirish huquqi, ikki marta bajarildi', async () 
   const { id } = (await api(env, admin, 'POST', '/leads', { name: 'A', phone: '901110003' })).data;
   await api(env, admin, 'POST', `/leads/${id}/tasks`, { title: 'Eski', due_at: now() });
   const t = env.DB.raw.prepare('SELECT id FROM tasks').get().id;
+  assert.equal((await api(env, manager, 'PATCH', `/tasks/${t}`, { title: 'X', due_at: now() })).status, 404);
+  own(env);
   assert.equal((await api(env, manager, 'DELETE', `/tasks/${t}`)).status, 403);
   assert.equal((await api(env, manager, 'PATCH', `/tasks/${t}`, { title: 'Yangi', due_at: now() + DAY })).status, 200);
   await api(env, manager, 'POST', `/tasks/${t}/done`, {});
@@ -218,6 +228,7 @@ test('jadvaldagi nomi o‘zgargan qator: lid yangi qatorga ko‘chadi, qisqa ro�
 test('yo‘qotilgan mijoz jadvalda javob bersa qaytadi', async () => {
   const { env, manager } = await setup();
   await syncSheet(env, [row(1)]);
+  own(env);
   const { id } = lead(env);
   await api(env, manager, 'POST', `/leads/${id}/stage`, { stage: 'lost', code: 'no_answer' });
   await syncSheet(env, [row(1, { Holat: 'Javob berdi' })]);
@@ -227,6 +238,7 @@ test('yo‘qotilgan mijoz jadvalda javob bersa qaytadi', async () => {
 test('hisobot: admin hammani, menejer faqat o‘zini ko‘radi', async () => {
   const { env, admin, manager } = await setup();
   await syncSheet(env, [row(1), row(2)]);
+  own(env, 'id = (SELECT MIN(id) FROM leads)');
   const ids = env.DB.raw.prepare('SELECT id FROM leads ORDER BY id').all().map((x) => x.id);
   await api(env, manager, 'POST', `/leads/${ids[0]}/outcome`, { outcome: 'interested', next: next() });
   await api(env, admin, 'POST', `/leads/${ids[1]}/outcome`, { outcome: 'refused', lost_code: 'expensive' });
@@ -279,6 +291,7 @@ test('kaliti o‘zgargan yoki CRM o‘zi yozgan "Javob berdi" yo‘qotilgan mijo
   const { env, manager } = await setup();
   const base = [1, 2, 3, 4, 5, 6].map((n) => row(n, n === 1 ? { Holat: 'Javob berdi' } : {}));
   await syncSheet(env, base);
+  own(env, "sheet_status = 'Javob berdi'");
   const { id } = lead(env, "sheet_status = 'Javob berdi'");
   await api(env, manager, 'POST', `/leads/${id}/stage`, { stage: 'lost', code: 'expensive' });
   await syncSheet(env, [row(1, { Holat: 'Javob berdi', Nomi: 'Boshqa nom' }), ...base.slice(1)]);

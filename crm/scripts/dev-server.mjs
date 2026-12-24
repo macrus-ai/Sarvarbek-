@@ -91,7 +91,10 @@ async function seed() {
   env.DB.raw.prepare("UPDATE leads SET lost_reason = 'Hozir byudjet yo‘q' WHERE id = ?").run(ids[11].id);
   task(ids[2].id, 'Qo‘ng‘iroq qilish', at - 3 * 3600);
   task(ids[3].id, 'Taklif yuborish', at + 2 * 3600);
-  task(ids[2].id, 'Javobini so‘rash', at + 2 * DAY, 6001);
+  // Menejerga yuborilgan mijozlar va 19 daqiqadan keyingi vazifa (eslatma darhol chiqadi)
+  env.DB.raw.prepare(`UPDATE leads SET owner_id = 6001, in_pipeline = 1, assigned_at = ?, assigned_by = ? WHERE id IN (${ids.slice(20, 26).map((x) => x.id).join(',')})`).run(at, OWNER);
+  task(ids[20].id, 'Qayta qo‘ng‘iroq', at + 19 * 60, 6001);
+  env.DB.raw.prepare('UPDATE tasks SET note = ? WHERE lead_id = ?').run('Egasi bilan gaplashdik, narxni so‘radi. Taklifni aytib, uchrashuv kunini kelishish kerak.', ids[20].id);
   note(ids[2].id, 'Egasi bilan gaplashdik: 2 ta reels uchun bepul xizmat berishga tayyor, narxni so‘radi.', 'call');
   const bot1 = env.DB.raw.prepare('SELECT id FROM leads WHERE bot_tg_id = ?').get(b1);
   task(bot1.id, 'Birinchi vazifani joylashga yordam berish', at + DAY);

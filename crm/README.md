@@ -10,11 +10,21 @@ Bizneslar bilan savdo ishini yuritish uchun Miqyos'ning o'z CRM'i. U amoCRM kabi
 
 Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 
+## Xodim bilan ishlash tartibi
+
+1. **Hisob ochish.** Admin Sozlamalar → "Yangi xodim" da ism, login va parol beradi (Telegram ID ixtiyoriy). CRM login va parolni nusxa olish uchun bir marta ko'rsatadi.
+2. **Bo'sh boshlanish.** Xodim faqat o'ziga biriktirilgan mijozni ko'radi. Yangi hisobda hech narsa yo'q. Mas'ulsiz mijozlar faqat adminga ko'rinadi.
+3. **Mijoz yuborish.** Admin Baza bo'limida mijozlarni belgilaydi yoki "Birinchi 10 ta" ni bosadi, xodimni tanlab "Yuborish" ni bosadi (bir martada 200 tagacha). Tez tanlash faqat bo'sh mijozlarni oladi: gaplashilgan, boshqa xodimdagi, rad etgan, yo'qotilgan, qo'shilgan va to'laganlar o'tkazib yuboriladi (qo'lda belgilasa bo'ladi). Yuborilgan mijoz voronkaga chiqadi, yo'qotilgani qayta "Yangi" bo'ladi, ochiq vazifalari yangi xodimga o'tadi. Boshqa xodimdagi mijoz faqat tasdiqdan keyin ko'chadi.
+4. **Suhbat.** Xodim "Nima bo'ldi?" da natijani tanlaydi va izoh yozadi (suhbat bo'lgan bo'lsa, izoh shart). Keyingi qadamga aniq kun va soat qo'yadi. Izoh vazifaga ham yoziladi.
+5. **Eslatma.** Vaqtidan 20 daqiqa oldin CRM sahifasida eslatma oynasi (mijoz, telefon, izoh) va ovoz chiqadi, "Tushundim" bosilmaguncha turadi. Muddat yoki bajaruvchi o'zgarsa, eslatma qaytadan chiqadi.
+   - Eslatma CRM brauzerda ochiq bo'lsa chiqadi (sahifa har 30 soniyada tekshiradi). Yopiq paytda vaqti kelgani CRM ochilganda darhol ko'rinadi.
+   - Xodim ruxsat bersa, boshqa oynada ishlaganda kompyuter bildirishnomasi ham chiqadi.
+
 ## Bo'limlar
 
-- **Bugun**: muddati o'tgan va bugungi vazifalar, sinovi yoki ta'rifi tugayotgan bizneslar (bot ma'lumoti), hali hech kim gaplashmagan yangilar, keyingi qadamsiz qolganlar. Bugungi vazifa soati o'tsa ham kun oxirigacha "Bugungi"da turadi. Menejerda standart "Meniki" (o'z vazifalari, o'zining va mas'ulsiz mijozlar), adminda "Hammasi".
-- **Qo'ng'iroqlar**: bittadan mijoz chiqadi, natija saqlangach keyingisi o'zi keladi. Ikki manba: "Botdan kelganlar" (pullik ta'rifdagilar kirmaydi) va "Sovuq baza".
-  - Ro'yxatga telefoni bor, hali aloqa qilinmagan, ochiq vazifasi yo'q, bo'sh yoki o'ziniki bo'lgan mijozlar tushadi.
+- **Bugun**: muddati o'tgan va bugungi vazifalar, sinovi yoki ta'rifi tugayotgan bizneslar (bot ma'lumoti), hali hech kim gaplashmagan yangilar, keyingi qadamsiz qolganlar. Bugungi vazifa soati o'tsa ham kun oxirigacha "Bugungi"da turadi. Xodimda faqat o'ziniki, adminda standart "Hammasi".
+- **Qo'ng'iroqlar**: bittadan mijoz chiqadi, natija saqlangach keyingisi o'zi keladi. Xodimga faqat o'ziga yuborilgan mijozlar chiqadi. Adminda ikki manba: "Botdan kelganlar" (pullik ta'rifdagilar kirmaydi) va "Sovuq baza".
+  - Ro'yxatga telefoni bor (xodimga yuborilganlarda telefonsizi ham, Instagramga yozish uchun), hali aloqa qilinmagan, ochiq vazifasi yo'q, bo'sh yoki o'ziniki bo'lgan mijozlar tushadi.
   - Chiqqan mijoz shu xodimga band qilinadi, boshqasiga ko'rinmaydi. 2 soat ishlanmasa, bo'shaydi. "O'tkazib yuborish" uni navbat oxiriga qo'yadi.
 - **Voronka**: bosqichlar quyida. Kompyuterda kartani sudrab, telefonda kartadagi tugma bilan suriladi.
   - Qo'lda suriladigan bosqichlar: Yangi, Aloqa o'rnatildi, Muzokara, Yo'qotildi. "Yo'qotildi" uchun sabab majburiy: tayyor ro'yxatdan tanlanadi, "Boshqa" bo'lsa yoziladi. Yo'qotilganda ochiq vazifalar yopiladi.
@@ -26,9 +36,9 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
   - botdagi holati;
   - **Nima bo'ldi?**: bitta bosishda natija va keyingi qadam (pastda);
   - tayyor matnlar: qo'ng'iroqda nima deyish va xabar matnlari (nusxa olinadi);
-  - vazifalar: qo'shish, ko'chirish, boshqa xodimga berish, o'chirish (menejer faqat o'zinikini o'chiradi);
+  - vazifalar: izoh bilan qo'shish, ko'chirish, boshqa xodimga berish (faqat admin, mijoz ham o'tadi), o'chirish (xodim faqat o'zi qo'yganini o'chiradi);
   - izoh. Yozilayotgan matn karta yopilsa ham saqlanib turadi (sahifa yangilanguncha);
-  - mas'ul menejer;
+  - mas'ul xodim (faqat admin o'zgartiradi);
   - tahrirlash: nom, soha, viloyat, manzil, yangi telefon, Instagram yoki Telegram (yangi aloqa boshqa lidda bo'lsa qo'shilmaydi, ogohlantiradi);
   - hamma o'zgarishlar tarixi.
 - **Hisobot**: Bugun, Kecha, 7 kun, 30 kun: qo'ng'iroq, suhbat, qiziqqanlar, xabarlar, qo'ng'iroqdan keyin botga qo'shilganlar, yo'qotilganlar va sabablari. Menejer faqat o'zini ko'radi.
@@ -64,7 +74,7 @@ Har lidning kalitlari bor: telefon (998XXXXXXXXX), Instagram nomi, Telegram user
 
 - Yangi yozuv bitta lidga mos kelsa, yangi lid ochilmaydi. Tarixga "jadvalda yana uchradi" deb yoziladi.
 - Ikki xil lidga mos kelsa, avtomatik birlashtirilmaydi. Lidga "ehtimoliy dublikat" belgisi qo'yiladi.
-- Qo'lda lid qo'shganda, telefon yozilayotgan paytdayoq "bu aloqa bazada bor" deb ogohlantiradi.
+- Qo'lda lid qo'shganda, telefon yozilayotgan paytdayoq "bu aloqa bazada bor" deb ogohlantiradi. Xodimga boshqalarning mijozi nomi aytilmaydi: "bazada bor, adminga ayting" deyiladi.
 
 ## Kirish
 
@@ -77,7 +87,7 @@ Asosiy yo'l: **login va parol**. Sessiya 30 kun turadi.
 - Parolni Sozlamalar → Hisob → "Login yoki parolni o'zgartirish" da almashtirasiz. Boshqa qurilmalardagi sessiyalar yopiladi.
 - `ADMIN_IDS` dagilar har doim admin, ularni chiqarib yoki menejer qilib bo'lmaydi.
 - Chiqarilgan xodimning mijozlari mas'ulsiz qoladi, ochiq vazifalari chiqargan adminga o'tadi. Boshqalarning logini faqat adminga ko'rinadi.
-- Yangi menejerni admin Sozlamalar bo'limida Telegram ID bilan qo'shadi. Keyin uni ro'yxatda bosib login va parol beradi yoki menejer o'zi Telegram orqali kirib o'rnatadi (buning uchun avval @miqyosbot da /start bosadi).
+- Yangi xodimni admin Sozlamalar bo'limida login va parol bilan qo'shadi. Telegram ID berilmasa, `tg_id` o'rnida 2^52 dan katta ichki raqam turadi (`isLocalUser`) va unga Telegram xabari yuborilmaydi: parolni unutsa, admin yangisini beradi.
 
 CRM bot tokenini faqat xabar yuborish uchun ishlatadi. Botning webhook'iga tegmaydi.
 
@@ -104,6 +114,7 @@ Sinxron bir soatdan ko'p bo'lmasa, CRM "Bugun" sahifasida ogohlantiradi.
 - Cloudflare Workers + D1, oddiy JS, testlar `node --test`.
 - Bazalar:
   - `miqyos-crm-db`: CRM'ning o'z bazasi.
+  - Ko'rish huquqi serverda: mijozga tegadigan har amal `api.js` dagi `getLead` yoki `getTask` orqali o'tadi, ro'yxatlar `ownScope` bilan cheklanadi. Yangi manzil qo'shilsa, shulardan foydalaning (`test/assign.test.js` tekshiradi).
   - `ovoza-db` (`BOT_DB`): bot bazasi, faqat o'qiladi. Hamma so'rov `src/botdb.js` da va faqat SELECT; buni `test/api.test.js` tekshiradi. CRM migratsiyalari bot bazasiga hech qachon qo'llanmaydi: `crm.yml` da baza nomi aniq yozilgan.
 - Cron yo'q. Jadval sinxroni (Apps Script, har 10 daqiqa) CRM uchun "soat" vazifasini ham bajaradi: botdagi yangi bizneslar shu paytda olinadi.
 - Fayllar:
@@ -111,7 +122,7 @@ Sinxron bir soatdan ko'p bo'lmasa, CRM "Bugun" sahifasida ogohlantiradi.
   - `src/auth.js`: kirish.
   - `src/api.js`: interfeys API.
   - `src/sync.js`: jadval sinxroni va qaytib yozish.
-  - `src/work.js`: aloqa natijasi, qo'ng'iroqlar navbati, hisobot, tayyor matnlar.
+  - `src/work.js`: aloqa natijasi, mijozni xodimga yuborish, eslatmalar, qo'ng'iroqlar navbati, hisobot, tayyor matnlar.
   - `src/digest.js`: monitoring guruhiga kunlik hisobot.
   - `src/leads.js`: lidlarni qabul qilish, dublikatlar, bosqichlar.
   - `src/keys.js`: telefon, Instagram va Telegram kalitlarini ajratish.

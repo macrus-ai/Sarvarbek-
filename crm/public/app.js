@@ -7,7 +7,7 @@
   const view = $('#view');
   const drawer = $('#drawer');
   const scrim = $('#scrim');
-  const state = { me: null, users: [], stages: [], sources: {}, outcomes: [], lostCodes: {}, templates: [], base: { q: '', page: 0 }, queue: { source: null, region: '' }, who: null, period: 'today', pipeFilter: null, mobileStage: null, openId: null };
+  const state = { me: null, users: [], stages: [], sources: {}, outcomes: [], lostCodes: {}, templates: [], base: { q: '', page: 0 }, sel: new Map(), queue: { source: null, region: '' }, who: null, period: 'today', pipeFilter: null, mobileStage: null, openId: null };
 
   /* ---------- DOM yordamchilari ---------- */
   // Ishlov tugamaguncha tugma yoki forma qayta bosilmaydi (ikki marta saqlanib qolmasin)
@@ -154,13 +154,17 @@
     view.classList.toggle('wide', name === 'voronka');
     // Kechikib kelgan eski javob yangi sahifa ustiga chizilmasin
     const my = ++routeSeq;
-    if (name !== 'bugun') api('GET', '/due').then((d) => setBadge(d.due)).catch(() => {});
+    poll();
     return fn(() => my === routeSeq && Boolean(state.me));
   }
   const refresh = () => route();
 
   /* ---------- Kirish ---------- */
   function renderLogin() {
+    stopReminders();
+    facets = null;
+    state.sel.clear();
+    state.queue = { source: null, region: '' };
     $('#tabs').hidden = true;
     $('#addLead').hidden = true;
     $('#meLink').hidden = true;
@@ -296,7 +300,9 @@
   }
   const lateDays = (ts) => Math.max(0, dayIndex(nowSec()) - dayIndex(ts));
   const dueTag = (ts) => (lateDays(ts) ? h('span', { class: 'due late' }, `${lateDays(ts)} kun kechikdi`) : h('span', { class: 'due' }, fmtWhen(ts)));
-  const manyUsers = () => state.users.filter((u) => u.active).length > 1;
+  const isAdmin = () => state.me?.role === 'admin';
+  // Xodim faqat o'z ishini ko'radi: kimniki ekani va filtrlar faqat adminga kerak
+  const manyUsers = () => isAdmin() && state.users.filter((u) => u.active).length > 1;
 
   async function copyText(text, msg = 'Nusxa olindi') {
     try {
@@ -334,21 +340,25 @@
   function whenPicker(days = 1, ts = null) {
     let day = ts ? dayIndex(ts) : dayIndex(nowSec()) + days;
     const today = dayIndex(nowSec());
-    const curHour = parts(nowSec()).hh;
     const dateIn = h('input', { type: 'date', class: 'field', 'aria-label': 'Sana' });
-    const hour = h('select', { class: 'field', 'aria-label': 'Soat' }, Array.from({ length: 14 }, (_, i) => i + 8).map((x) => h('option', { value: String(x) }, `${pad(x)}:00`)));
-    hour.value = String(Math.min(21, Math.max(8, ts ? parts(ts).hh : 10)));
+    const hhmm = (p) => `${pad(p.hh)}:${pad(p.mm)}`;
+    const time = h('input', { type: 'time', class: 'field', 'aria-label': 'Soat', value: ts ? hhmm(parts(ts)) : '10:00' });
+    let last = time.value;
+    const setTime = (v) => { time.value = v; last = v; };
+    // Bo'sh qoldirilsa, oldingi soat qaytadi
+    time.addEventListener('change', () => (time.value ? (last = time.value) : (time.value = last)));
     const seg = choice('seg', '', [[0, 'Bugun'], [1, 'Ertaga'], [3, '3 kun'], [7, 'Hafta']], null, (v) => { day = today + v; show(); });
     function show() {
       dateIn.value = new Date(day * 86400000).toISOString().slice(0, 10);
       seg.set(day - today);
       // Bugun uchun o'tib ketgan soat taklif qilinmasin
-      if (day === today && Number(hour.value) <= curHour) hour.value = String(Math.min(21, curHour + 1));
+      const p = parts(nowSec());
+      if (day === today && time.value <= hhmm(p)) setTime(p.hh >= 23 ? '23:59' : `${pad(p.hh + 1)}:00`);
     }
     dateIn.addEventListener('change', () => { if (dateIn.value) { day = Date.parse(`${dateIn.value}T00:00:00Z`) / 86400000; show(); } });
     if (ts) { dateIn.value = new Date(day * 86400000).toISOString().slice(0, 10); seg.set(day - today); } else show();
-    const el = h('div', { class: 'when-pick' }, seg, dateIn, hour);
-    return { el, value: () => day * 86400 - TZ + Number(hour.value) * 3600, setDays: (d) => { day = today + d; if (!ts) hour.value = '10'; show(); } };
+    const el = h('div', { class: 'when-pick' }, seg, dateIn, time);
+    return { el, value: () => { const [hh, mm] = (time.value || last).split(':').map(Number); return day * 86400 - TZ + hh * 3600 + mm * 60; }, setDays: (d) => { day = today + d; if (!ts) setTime('10:00'); show(); } };
   }
   function assigneeSelect(selected) {
     return h('select', { class: 'field', name: 'assignee', 'aria-label': 'Kim bajaradi' }, state.users.filter((u) => u.active).map((u) =>
@@ -388,13 +398,13 @@
     const open = tasks.filter((t) => !t.done_at);
     let cur = null;
     let code = null;
-    const note = h('textarea', { name: 'note', maxlength: '4000', placeholder: 'Izoh: nima dedi, nima kelishildi (ixtiyoriy)' });
+    const note = h('textarea', { name: 'note', maxlength: '4000', placeholder: 'Nima gaplashildi va xulosa', 'aria-label': 'Izoh' });
     const title = h('input', { name: 'title', class: 'field', maxlength: '300', 'aria-label': 'Keyingi qadam' });
     const when = whenPicker(1);
     const hint = h('p', { class: 'empty', hidden: true });
     const reasons = choice('quick', 'chip', Object.entries(state.lostCodes), null, (v) => { code = v; });
     const closing = open.map((t) => ({ t, box: h('input', { type: 'checkbox', checked: dayIndex(t.due_at) <= dayIndex(nowSec()) ? true : null }) }));
-    const nextBox = h('fieldset', null, h('legend', null, 'Keyingi qadam'), hint, title, when.el);
+    const nextBox = h('fieldset', null, h('legend', null, 'Keyingi qadam'), hint, title, when.el, h('p', { class: 'empty' }, 'CRM 20 daqiqa oldin eslatadi. Yuqoridagi izohingiz ham eslatmada chiqadi.'));
     const lostBox = h('fieldset', null, h('legend', null, 'Sababi'), reasons);
     const closeBox = closing.length ? h('fieldset', null, h('legend', null, 'Shu vazifalar bajarildi'), closing.map(({ t, box }) => h('label', { class: 'check' }, box, h('span', null, t.title, ' ', dueTag(t.due_at))))) : null;
     const details = h('div', { class: 'outcome-more', hidden: true }, note, lostBox, nextBox, closeBox,
@@ -418,6 +428,7 @@
       if (cur.lost && !code) return toast('Sababini tanlang', true);
       const text = note.value.trim();
       if (cur.lost && code === 'other' && !text) { toast('Sababini izohga yozing', true); return note.focus(); }
+      if (cur.talked && !cur.lost && !text) { toast('Nima gaplashganingizni yozing', true); return note.focus(); }
       const step = title.value.trim();
       const r = await run(() => api('POST', `/leads/${lead.id}/outcome`, {
         outcome: cur.id,
@@ -438,7 +449,7 @@
   }
 
   // Kimning ishi: menejerda standart "Meniki", adminda "Hammasi"
-  const whoOf = () => (manyUsers() ? state.who || (state.me.role === 'admin' ? 'all' : 'me') : 'all');
+  const whoOf = () => (!isAdmin() ? 'me' : manyUsers() ? state.who || (state.me.role === 'admin' ? 'all' : 'me') : 'all');
   function whoFilter() {
     if (!manyUsers()) return null;
     const others = state.me.role === 'admin' ? state.users.filter((u) => u.active && u.tg_id !== state.me.tg_id).map((u) => [String(u.tg_id), u.name]) : [];
@@ -463,7 +474,7 @@
   const taskRow = (t) =>
     rowItem({
       name: t.title,
-      meta: [t.lead_name, t.phones, t.assignee_id && manyUsers() ? userName(t.assignee_id) : null],
+      meta: [t.lead_name, t.phones, t.note ? h('span', { class: 'clip' }, t.note) : null, t.assignee_id && manyUsers() ? userName(t.assignee_id) : null],
       side: [dueTag(t.due_at)],
       onClick: () => openLead(t.lead_id)
     });
@@ -480,18 +491,21 @@
     if (!d || !fresh()) return;
     setBadge(d.due);
     const out = [h('h1', { class: 'page-title' }, 'Bugun'), whoFilter()];
-    if (d.sync.sheet_stale) {
+    if (d.sync.sheet_stale && isAdmin()) {
       out.push(h('div', { class: 'banner' }, d.sync.sheet_synced_at
         ? `Agentlar jadvali ${ago(d.sync.sheet_synced_at)} yangilangan. Sozlamalar bo‘limiga qarang.`
         : 'Agentlar jadvali hali ulanmagan. Sozlamalar bo‘limidagi yo‘riqnomaga qarang.'));
     }
     const add = (title, g, row, opts) => { if (g.items.length || opts?.always) out.push(section(title, g.total, g.items.map((x) => row(x)), opts)); };
     add('Muddati o‘tgan', d.overdue, taskRow, { warn: true });
-    add('Bugungi vazifalar', d.today, taskRow, { always: true, empty: d.overdue.total ? 'Bugunga boshqa vazifa yo‘q' : 'Bugunga vazifa yo‘q. “Qo‘ng‘iroqlar” bo‘limidan yangi bizneslarga qo‘ng‘iroq qilishingiz mumkin.' });
+    add('Bugungi vazifalar', d.today, taskRow, { always: true, empty: !isAdmin() ? 'Bugunga boshqa vazifa yo‘q' : d.overdue.total ? 'Bugunga boshqa vazifa yo‘q' : 'Bugunga vazifa yo‘q. “Qo‘ng‘iroqlar” bo‘limidan yangi bizneslarga qo‘ng‘iroq qilishingiz mumkin.' });
     add('Sinov yoki ta’rif tugayapti', d.ending, leadRow, { warn: true, aside: 'Bot ma’lumoti' });
     add('Yangi', d.fresh, (l) => leadRow(l, [h('span', { class: 'tag' }, state.sources[l.source] || l.source)]), { aside: 'Hali hech kim gaplashmagan' });
     add('Keyingi qadamsiz', d.no_task, leadRow, { warn: true, aside: 'Unutilib qolmasin: vazifa qo‘ying' });
     add('Keyingi 7 kun', d.upcoming, taskRow);
+    if (!isAdmin() && !['overdue', 'today', 'ending', 'fresh', 'no_task', 'upcoming'].some((k) => d[k].total)) {
+      out.splice(1, out.length, h('div', { class: 'done-box' }, h('h2', null, 'Hozircha ish yo‘q'), h('p', null, 'Admin sizga mijoz yuborganda, ular shu yerda chiqadi va CRM xabar beradi.')));
+    }
     view.replaceChildren(...out.filter(Boolean));
   }
 
@@ -503,7 +517,7 @@
     if (!q.source) {
       const s = await run(() => api('GET', '/queue'));
       if (!s || !fresh()) return;
-      q.source = s.bot ? 'bot' : 'cold';
+      q.source = !isAdmin() ? 'mine' : s.bot ? 'bot' : 'cold';
     }
     const d = await run(() => api('POST', '/queue/next', { source: q.source, region: q.region, skip }));
     if (!d || !fresh()) return;
@@ -514,12 +528,12 @@
     const top = [
       h('h1', { class: 'page-title' }, 'Qo‘ng‘iroqlar'),
       h('p', { class: 'day-line' }, 'Bugun siz: ', h('b', null, String(s.calls)), ' qo‘ng‘iroq, ', h('b', null, String(s.talked)), ' suhbat'),
-      h('div', { class: 'toolbar' }, choice('quick', 'chip', [['bot', `Botdan kelganlar (${s.bot})`], ['cold', `Sovuq baza (${s.cold})`]], q.source, (v) => { q.source = v; go(); }), region)
+      h('div', { class: 'toolbar' }, !isAdmin() ? h('b', null, `Sizga yuborilgan, hali gaplashilmagan: ${s.mine}`) : choice('quick', 'chip', [['bot', `Botdan kelganlar (${s.bot})`], ['cold', `Sovuq baza (${s.cold})`], ...(s.mine ? [['mine', `Meniki (${s.mine})`]] : [])], q.source, (v) => { q.source = v; go(); }), region)
     ];
     if (!d.card) {
       view.replaceChildren(...top, h('div', { class: 'done-box' },
         h('h2', null, 'Bu ro‘yxat tugadi'),
-        h('p', null, q.region ? 'Boshqa viloyatni tanlab ko‘ring.' : q.source === 'bot' ? 'Endi sovuq bazaga o‘tishingiz mumkin.' : 'Qo‘ng‘iroq qilinmagan raqam qolmadi.')));
+        h('p', null, q.region ? 'Boshqa viloyatni tanlab ko‘ring.' : q.source === 'mine' ? 'Gaplashilmagan mijoz qolmadi. Admin yangisini yuborsa, CRM xabar beradi. Vazifalaringiz “Bugun” bo‘limida.' : q.source === 'bot' ? 'Endi sovuq bazaga o‘tishingiz mumkin.' : 'Qo‘ng‘iroq qilinmagan raqam qolmadi.')));
       return;
     }
     const l = { ...d.card.lead, id: d.card.lead.id };
@@ -627,6 +641,50 @@
     const b = state.base;
     const box = h('div', null);
     let seq = 0;
+    let shown = [];
+    /* Admin mijozlarni tanlab, xodimga yuboradi. Tanlov sahifadan sahifaga saqlanadi, filtr o'zgarsa tozalanadi */
+    const staff = isAdmin() ? state.users.filter((u) => u.active && u.tg_id !== state.me.tg_id) : [];
+    const sel = state.sel;
+    const bar = h('div', { class: 'sendbar', hidden: true });
+    function pickable(l, li) {
+      if (!staff.length) return li;
+      const cb = h('input', { type: 'checkbox', checked: sel.has(l.id) ? true : null, dataset: { id: l.id }, 'aria-label': `Tanlash: ${l.name}`, onchange: () => { if (cb.checked) sel.set(l.id, l.name); else sel.delete(l.id); drawBar(); } });
+      li.classList.add('pick');
+      li.prepend(h('label', { class: 'pick-box' }, cb));
+      return li;
+    }
+    const syncChecks = () => { for (const c of box.querySelectorAll('.pick-box input')) c.checked = sel.has(Number(c.dataset.id)); drawBar(); };
+    const clearSel = () => { sel.clear(); syncChecks(); };
+    // Shu ro'yxatdagi birinchi n ta bo'sh mijoz: hech kim gaplashmagan, xodimga berilmagan, rad etmagan, qo'shilmagan, to'lamagan
+    function pickFirst(n) {
+      const free = shown.filter((l) => !['lost', 'paid'].includes(l.stage) && !l.last_contact_at && !['Rad etdi', "Qo'shildi", 'Qo‘shildi'].includes(l.sheet_status) && !staff.some((u) => u.tg_id === Number(l.owner_id))).slice(0, n);
+      if (!free.length) return toast('Bu sahifada bo‘sh mijoz yo‘q, keyingi sahifaga o‘ting', true);
+      sel.clear();
+      for (const l of free) sel.set(l.id, l.name);
+      syncChecks();
+      if (free.length < n) toast(`Bu sahifada ${free.length} ta bo‘sh mijoz bor ekan`);
+    }
+    const whoSel = h('select', { class: 'field', 'aria-label': 'Kimga yuboriladi' }, staff.length > 1 ? h('option', { value: '' }, 'Kimga?') : null, staff.map((u) => h('option', { value: String(u.tg_id) }, u.name)));
+    async function send() {
+      if (!whoSel.value) { toast('Xodimni tanlang', true); return whoSel.focus(); }
+      const body = { ids: [...sel.keys()], owner_id: Number(whoSel.value) };
+      let r = await run(() => api('POST', '/assign', body));
+      if (r && !r.ok) {
+        if (!confirm(`Tanlanganlardan ${r.taken} tasi boshqa xodimda. Baribir ${userName(whoSel.value)}ga o‘tkazilsinmi?`)) return;
+        r = await run(() => api('POST', '/assign', { ...body, force: true }));
+      }
+      if (!r) return;
+      toast(r.count ? `${r.count} ta mijoz yuborildi: ${r.name}` : `Bu mijozlar allaqachon ${r.name}da`);
+      sel.clear();
+      drawBar();
+      return load();
+    }
+    const countEl = h('b', { 'aria-live': 'polite' });
+    bar.append(countEl, whoSel, h('button', { class: 'btn btn-primary', type: 'button', onclick: send }, 'Yuborish'), h('button', { class: 'btn btn-small', type: 'button', onclick: clearSel }, 'Bekor'));
+    function drawBar() {
+      bar.hidden = !sel.size;
+      countEl.textContent = `${sel.size} ta tanlandi`;
+    }
     // Faqat ro'yxat yangilanadi: qidiruv maydoni joyida qoladi, kechikkan eski javob tashlab yuboriladi
     async function load() {
       const my = ++seq;
@@ -641,7 +699,7 @@
         h('button', { class: 'btn btn-small', type: 'button', disabled: d.page <= 0 ? true : null, onclick: () => turn(-1) }, 'Oldingi'),
         h('span', null, `${d.page + 1} / ${pages}`),
         h('button', { class: 'btn btn-small', type: 'button', disabled: d.page + 1 >= pages ? true : null, onclick: () => turn(1) }, 'Keyingi'));
-      const rows = d.leads.map((l) => rowItem({
+      const rows = d.leads.map((l) => pickable(l, rowItem({
         name: l.name,
         meta: [l.category, l.region, l.phones, l.instagram ? `@${l.instagram}` : null, l.owner_id && manyUsers() ? userName(l.owner_id) : null],
         side: [
@@ -650,10 +708,11 @@
           l.dup_of ? h('span', { class: 'tag red' }, 'dublikat?') : null
         ],
         onClick: () => openLead(l.id)
-      }));
+      })));
+      shown = d.leads;
       box.replaceChildren(...[
         h('section', { class: 'sec' },
-          h('div', { class: 'sec-head' }, h('h2', null, 'Bizneslar'), h('span', { class: 'count' }, String(d.total)), h('span', { class: 'aside' }, 'Agentlar jadvali, bot va qo‘lda qo‘shilganlar')),
+          h('div', { class: 'sec-head' }, h('h2', null, 'Bizneslar'), h('span', { class: 'count' }, String(d.total)), h('span', { class: 'aside' }, isAdmin() ? 'Agentlar jadvali, bot va qo‘lda qo‘shilganlar' : 'Sizga biriktirilgan mijozlar')),
           rows.length ? h('ul', { class: 'rows' }, rows) : h('p', { class: 'empty' }, 'Topilmadi. Qidiruv yoki filtrlarni o‘zgartirib ko‘ring.')),
         pages > 1 ? pager : null
       ].filter(Boolean));
@@ -662,10 +721,10 @@
     let timer;
     search.addEventListener('input', () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { b.q = search.value.trim(); b.page = 0; load(); }, 300);
+      timer = setTimeout(() => { b.q = search.value.trim(); b.page = 0; clearSel(); load(); }, 300);
     });
     const select = (key, label, options) => {
-      const el = h('select', { 'aria-label': label, onchange: () => { b[key] = el.value; b.page = 0; load(); } },
+      const el = h('select', { 'aria-label': label, onchange: () => { b[key] = el.value; b.page = 0; clearSel(); load(); } },
         h('option', { value: '' }, label),
         options.map(([v, t]) => h('option', { value: v, selected: b[key] === v ? true : null }, t)));
       return el;
@@ -675,12 +734,14 @@
       select('contacted', 'Aloqa: hammasi', [['0', 'Aloqa qilinmagan'], ['1', 'Aloqa qilingan']]),
       manyUsers() ? select('owner', 'Mas’ul: hammasi', [['me', 'Meniki'], ['-', 'Mas’ulsiz'], ...state.users.filter((u) => u.active && u.tg_id !== state.me.tg_id).map((u) => [String(u.tg_id), u.name])]) : null,
       select('region', 'Viloyat', facets.regions.map((x) => [x.v, `${x.v} (${x.n})`])),
-      select('status', 'Jadvaldagi holat', facets.statuses.map((x) => [x.v, `${x.v} (${x.n})`])),
-      select('source', 'Manba', facets.sources.map((x) => [x.v, `${facets.source_labels[x.v] || x.v} (${x.n})`])),
-      select('pipeline', 'Voronka va baza', [['1', 'Faqat voronkadagilar'], ['0', 'Faqat sovuq baza']]));
+      !isAdmin() ? null : select('status', 'Jadvaldagi holat', facets.statuses.map((x) => [x.v, `${x.v} (${x.n})`])),
+      !isAdmin() ? null : select('source', 'Manba', facets.sources.map((x) => [x.v, `${facets.source_labels[x.v] || x.v} (${x.n})`])),
+      !isAdmin() ? null : select('pipeline', 'Voronka va baza', [['1', 'Faqat voronkadagilar'], ['0', 'Faqat sovuq baza']]));
+    const picker = staff.length ? h('div', { class: 'quick picker' }, h('span', { class: 'muted' }, 'Xodimga yuborish uchun tanlash:'), [10, 20, 50].map((n) => h('button', { class: 'chip', type: 'button', onclick: () => pickFirst(n) }, `Birinchi ${n} ta`))) : isAdmin() ? h('p', { class: 'empty' }, 'Mijozlarni xodimga yuborish uchun avval Sozlamalarda xodim qo‘shing.') : null;
+    drawBar();
     await load();
     if (!fresh()) return;
-    view.replaceChildren(h('h1', { class: 'page-title' }, 'Baza'), toolbar, box);
+    view.replaceChildren(h('h1', { class: 'page-title' }, 'Baza'), ...[toolbar, picker, bar, box].filter(Boolean));
   }
 
   /* ---------- Hisobot ---------- */
@@ -802,6 +863,7 @@
       state.users.filter((u) => u.active).map((u) => h('option', { value: String(u.tg_id), selected: Number(l.owner_id) === u.tg_id ? true : null }, u.name)));
 
     // Vazifalar
+    const noteArea = (text = '') => h('textarea', { name: 'note', maxlength: '2000', placeholder: 'Izoh: nima haqida gaplashish kerak', 'aria-label': 'Vazifa izohi' }, text || '');
     const taskItem = (t) => {
       const more = h('div', { class: 'task-more', hidden: true });
       const li = h('li', { class: t.done_at ? 'done' : '' });
@@ -818,9 +880,9 @@
         const who = manyUsers() ? assigneeSelect(t.assignee_id) : null;
         const f = h('form', { class: 'form', onsubmit: (e) => {
           e.preventDefault();
-          return post(`/tasks/${t.id}`, { title: f.title.value, due_at: when.value(), assignee_id: who ? Number(who.value) : undefined }, 'Vazifa o‘zgardi', 'PATCH');
+          return post(`/tasks/${t.id}`, { title: f.title.value, note: f.note.value, due_at: when.value(), assignee_id: who ? Number(who.value) : undefined }, 'Vazifa o‘zgardi', 'PATCH');
         } },
-        h('input', { name: 'title', class: 'field', required: true, maxlength: '300', value: t.title, 'aria-label': 'Vazifa' }), when.el, who,
+        h('input', { name: 'title', class: 'field', required: true, maxlength: '300', value: t.title, 'aria-label': 'Vazifa' }), noteArea(t.note), when.el, who,
         h('div', { class: 'actions' },
           h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, 'Saqlash'),
           h('button', { class: 'btn btn-small', type: 'button', onclick: () => { more.hidden = true; } }, 'Bekor'),
@@ -828,26 +890,28 @@
         show(f);
       };
       const box = h('input', { type: 'checkbox', checked: t.done_at ? true : null, 'aria-label': `Bajarildi: ${t.title}`, onchange: () => (t.done_at ? post(`/tasks/${t.id}/done`, { undo: true }, 'Qayta ochildi') : box.checked ? askDone() : (more.hidden = true)) });
-      li.append(box, h('div', { class: 't' }, t.title, h('br'), t.done_at ? h('span', { class: 'due' }, fmtWhen(t.due_at)) : dueTag(t.due_at), t.assignee_id && manyUsers() ? ` · ${userName(t.assignee_id)}` : '', more),
+      li.append(box, h('div', { class: 't' }, t.title, t.note ? h('div', { class: 'task-note' }, t.note) : h('br'), t.done_at ? h('span', { class: 'due' }, fmtWhen(t.due_at)) : dueTag(t.due_at), t.assignee_id && manyUsers() ? ` · ${userName(t.assignee_id)}` : '', more),
         ...(t.done_at ? [] : [h('button', { class: 'btn-link', type: 'button', onclick: edit }, 'O‘zgartirish')]));
       return li;
     };
     const openTasks = d.tasks.filter((t) => !t.done_at);
     const doneTasks = d.tasks.filter((t) => t.done_at);
     const taskWhen = whenPicker(1);
-    const taskWho = manyUsers() ? assigneeSelect(state.me.tg_id) : null;
+    const taskWho = manyUsers() ? assigneeSelect(l.owner_id || state.me.tg_id) : null;
     const taskForm = h('form', { class: 'form', onsubmit: async (e) => {
       e.preventDefault();
       const title = taskForm.title.value.trim();
       if (!title) return;
-      if (!(await run(() => api('POST', `/leads/${id}/tasks`, { title, due_at: taskWhen.value(), assignee_id: taskWho ? Number(taskWho.value) : undefined })))) return;
+      if (!(await run(() => api('POST', `/leads/${id}/tasks`, { title, note: taskForm.note.value, due_at: taskWhen.value(), assignee_id: taskWho ? Number(taskWho.value) : undefined })))) return;
       taskDraft.clear();
       return reload('Vazifa qo‘shildi');
     } },
     h('div', { class: 'quick' }, ['Qo‘ng‘iroq qilish', 'Taklif yuborish', 'Javobini so‘rash', 'Uchrashuv'].map((t) =>
       h('button', { class: 'chip', type: 'button', onclick: () => { taskForm.title.value = t; } }, t))),
     h('input', { name: 'title', class: 'field', placeholder: 'Nima qilish kerak?', required: true, maxlength: '300', 'aria-label': 'Yangi vazifa' }),
+    noteArea(),
     taskWhen.el, taskWho,
+    h('p', { class: 'empty' }, 'Belgilangan vaqtdan 20 daqiqa oldin CRM eslatadi.'),
     h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, 'Vazifa qo‘shish')));
     const taskDraft = keepDraft(taskForm, `task:${id}`);
 
@@ -908,7 +972,7 @@
           l.owner_id && manyUsers() ? h('span', { class: 'tag blue' }, userName(l.owner_id)) : null,
           l.sheet_status ? h('span', { class: 'tag ink' }, `Jadval: ${l.sheet_status}`) : null)),
       h('div', { class: 'drawer-body' },
-        l.dup ? h('div', { class: 'warnbox' }, 'Ehtimoliy dublikat: ', h('button', { class: 'btn-link', type: 'button', onclick: () => openLead(l.dup.id) }, l.dup.name),
+        l.dup ? h('div', { class: 'warnbox' }, 'Ehtimoliy dublikat: ', l.dup.id ? h('button', { class: 'btn-link', type: 'button', onclick: () => openLead(l.dup.id) }, l.dup.name) : l.dup.name,
           ' bilan bir xil telefon yoki akkaunt. ', h('button', { class: 'btn-link', type: 'button', onclick: () => post(`/leads/${id}`, { clear_dup: true }, 'Belgi olib tashlandi', 'PATCH') }, 'Bu boshqa biznes')) : null,
         sec('Aloqa', contactBtns.length ? h('div', { class: 'contacts' }, contactBtns) : h('p', { class: 'empty' }, 'Telefon yoki akkaunt yo‘q. Pastdagi “Tahrirlash” orqali qo‘shing.'), l.contact ? h('p', { class: 'empty' }, l.contact) : null, lastLine,
           textsBox(l, 'call', 'Nima deyman?'), textsBox(l, 'message', 'Xabar matnlari')),
@@ -922,7 +986,7 @@
         sec('Ma’lumot',
           dl([['Soha', l.category], ['Viloyat', l.region], ['Manzil', l.address], ['Havola', l.link ? extLink(l.link, l.link) : null], ['Blogerlarga beradi', l.offer],
             ['Jadvaldagi sana', l.sheet_date], ['Jadval manbasi', l.source_note], ['Jadvaldagi aloqa', l.sheet_last_contact], ['Jadval izohi', l.sheet_note], ['Qo‘shilgan', fmtDate(l.created_at)]]),
-          h('div', { class: 'form' }, h('label', null, 'Mas’ul', ownerSel)),
+          isAdmin() ? h('div', { class: 'form' }, h('label', null, 'Mas’ul', ownerSel)) : null,
           h('p', null, editBtn), editForm),
         sec('Tarix', timeline))
     );
@@ -958,6 +1022,7 @@
     });
     function showDups(list, withForce) {
       warn.hidden = !list.length;
+      if (list.some((x) => !x.id)) return warn.replaceChildren('Bu telefon yoki akkaunt bazada bor va sizga biriktirilmagan. Adminga ayting, u mijozni sizga yuboradi.');
       warn.replaceChildren(
         'Bu aloqa bazada bor: ',
         ...list.flatMap((x, i) => [i ? ', ' : '', h('button', { class: 'btn-link', type: 'button', onclick: () => openLead(x.id) }, x.name), ` (${x.value})`]),
@@ -998,7 +1063,7 @@
     const s = d.sync;
     const userRows = d.users.filter((u) => u.active).map((u) => rowItem({
       name: u.name,
-      meta: [`Telegram ID: ${u.tg_id}`, u.role === 'admin' ? 'Admin' : 'Menejer', u.login ? `Login: ${u.login}` : u.has_password ? null : 'Paroli yo‘q'],
+      meta: [u.tg_id < 2 ** 52 ? `Telegram ID: ${u.tg_id}` : null, u.role === 'admin' ? 'Admin' : 'Xodim', u.login ? `Login: ${u.login}` : u.has_password ? null : 'Paroli yo‘q'],
       side: [admin && u.tg_id !== state.me.tg_id ? h('span', { class: 'tag' }, 'Boshqarish') : null],
       onClick: () => {
         if (!admin || u.tg_id === state.me.tg_id) return;
@@ -1026,15 +1091,27 @@
     };
     const userForm = admin ? h('form', { class: 'form', onsubmit: async (e) => {
       e.preventDefault();
-      const f = e.currentTarget;
-      if (await run(() => api('POST', '/users', { tg_id: f.tg_id.value, name: f.name.value, role: f.role.value }))) { toast('Qo‘shildi'); renderSettings(); }
+      const f = e.currentTarget.elements;
+      const v = (k) => f.namedItem(k).value.trim();
+      const login = v('login').toLowerCase();
+      const password = f.namedItem('password').value;
+      if (!(await run(() => api('POST', '/users', { name: v('name'), login, password, tg_id: v('tg_id'), role: v('role') })))) return;
+      await renderSettings();
+      const text = `Miqyos CRM\n${location.origin}\nLogin: ${login}\nParol: ${password}`;
+      openDrawer(h('div', { class: 'modal' }, closeBtn(), h('h2', null, 'Hisob tayyor'),
+        h('p', null, 'Shu ma’lumotni xodimga yuboring. Parol keyin qayta ko‘rsatilmaydi, unutilsa yangisini berasiz.'),
+        h('p', { class: 'script creds' }, text),
+        h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => copyText(text) }, 'Nusxa olish')),
+        h('p', { class: 'empty' }, 'Xodim kirganda bazasi bo‘sh bo‘ladi. Mijozlarni “Baza” bo‘limidan tanlab yuborasiz.')));
     } },
     h('div', { class: 'two' },
-      h('label', null, 'Telegram ID', h('input', { name: 'tg_id', inputmode: 'numeric', required: true, placeholder: '123456789' })),
-      h('label', null, 'Ismi', h('input', { name: 'name', required: true }))),
-    h('label', null, 'Roli', h('select', { name: 'role' }, h('option', { value: 'manager' }, 'Menejer'), h('option', { value: 'admin' }, 'Admin'))),
-    h('p', { class: 'empty' }, 'Qo‘shgandan keyin ro‘yxatda uni bosib login va parol berishingiz mumkin. Yoki u o‘zi Telegram orqali kirib o‘rnatadi: buning uchun avval @miqyosbot da /start bosishi kerak. Telegram ID’ni @userinfobot dan bilish mumkin.'),
-    h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, 'Qo‘shish'))) : null;
+      h('label', null, 'Ismi', h('input', { name: 'name', required: true, autocomplete: 'off' })),
+      h('label', null, 'Roli', h('select', { name: 'role' }, h('option', { value: 'manager' }, 'Xodim (faqat o‘z mijozlari)'), h('option', { value: 'admin' }, 'Admin (hammasi)')))),
+    h('div', { class: 'two' },
+      h('label', null, 'Login', h('input', { name: 'login', required: true, minlength: '3', maxlength: '32', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'masalan: dilnoza' })),
+      h('label', null, 'Parol (kamida 8 belgi)', h('input', { name: 'password', required: true, minlength: '8', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', value: newPassword() }))),
+    h('label', null, 'Telegram ID (ixtiyoriy)', h('input', { name: 'tg_id', inputmode: 'numeric', autocomplete: 'off', placeholder: '123456789' }), h('span', { class: 'hint' }, 'Berilsa, xodim parolni unutganda Telegram orqali ham kira oladi.')),
+    h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, 'Hisob ochish'))) : null;
 
     const wb = admin ? h('label', { class: 'form' }, h('span', null,
       h('input', { type: 'checkbox', checked: s.writeback ? true : null, onchange: async (e) => {
@@ -1070,23 +1147,130 @@
 
     view.replaceChildren(...[
       h('h1', { class: 'page-title' }, 'Sozlamalar'),
-      sec('Foydalanuvchilar', h('ul', { class: 'rows' }, userRows), userForm),
+      admin ? sec('Foydalanuvchilar', h('ul', { class: 'rows' }, userRows), h('h3', { class: 'sub' }, 'Yangi xodim'), userForm) : null,
+      sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. CRM brauzerda ochiq tursin.'), notifyBtn() || (canNotify() && Notification.permission === 'granted' ? h('p', { class: 'empty' }, 'Boshqa oynada ishlayotganingizda ham kompyuter bildirishnomasi chiqadi.') : null)),
       tplSec,
-      sec('Agentlar jadvali',
+      admin ? sec('Agentlar jadvali',
         h('dl', { class: 'kv' },
           h('dt', null, 'Oxirgi sinxron'), h('dd', null, s.sheet_synced_at ? `${fmtWhen(s.sheet_synced_at)} (${ago(s.sheet_synced_at)})` : 'Hali bo‘lmagan'),
           h('dt', null, 'Jadvaldagi qatorlar'), h('dd', null, String(s.sheet_rows_total)),
           h('dt', null, 'Botdan olingan'), h('dd', null, s.bot_pulled_at ? ago(s.bot_pulled_at) : 'Hali yo‘q')),
         s.sheet_stale ? h('p', { class: 'warnbox' }, 'Sinxron bir soatdan beri bo‘lmagan. Jadvalda Kengaytmalar → Apps Script → Triggerlar bo‘limida syncCrm triggeri borligini tekshiring.') : null,
-        wb),
+        wb) : null,
       admin ? sec('Eksport', h('p', null, h('a', { class: 'btn btn-small', href: '/api/export.csv' }, 'Hamma mijozlar (CSV)'))) : null,
-      sec('Hisob', h('p', null, `${state.me.name} · ${state.me.role === 'admin' ? 'Admin' : 'Menejer'}${state.me.login ? ` · login: ${state.me.login}` : ''}`),
+      sec('Hisob', h('p', null, `${state.me.name} · ${state.me.role === 'admin' ? 'Admin' : 'Xodim'}${state.me.login ? ` · login: ${state.me.login}` : ''}`),
         h('details', { class: 'tg-login' },
           h('summary', null, 'Login yoki parolni o‘zgartirish'),
           credentialsForm({ login: state.me.login, onDone: (r) => { state.me.login = r.login; toast('Saqlandi. Boshqa qurilmalardagi sessiyalar yopildi.'); renderSettings(); } })),
         h('button', { class: 'btn btn-small', type: 'button', onclick: async () => { await fetch('/api/logout', { method: 'POST' }); state.me = null; drafts.clear(); renderLogin(); } }, 'Chiqish'))
     ].filter(Boolean));
   }
+
+  const newPassword = () => [...crypto.getRandomValues(new Uint8Array(10))].map((n) => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
+
+  /* ---------- Eslatmalar: CRM sahifasining o'zida ---------- */
+  // Har 30 soniyada (va sahifaga qaytganda) vazifalar so'raladi. Eslatma alohida oynada chiqadi: ochiq karta va
+  // yozilayotgan matnga tegmaydi. "Tushundim" bosilmaguncha turadi, sahifa yangilansa ham qaytadi.
+  const reminders = $('#reminders');
+  const TITLE = document.title;
+  const alerted = new Set();
+  let pollSeq = 0;
+  const canNotify = () => typeof Notification === 'function';
+  let audio = null;
+  // Brauzer ovozga faqat foydalanuvchi sahifani bir marta bosgandan keyin ruxsat beradi
+  document.addEventListener('pointerdown', () => {
+    try { audio = audio || new AudioContext(); if (audio.state === 'suspended') audio.resume(); } catch { /* ovozsiz */ }
+  });
+  function beep() {
+    if (!audio || audio.state !== 'running') return;
+    [0, 0.25, 0.5].forEach((d, i) => {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.frequency.value = [660, 880, 990][i];
+      g.gain.setValueAtTime(0.18, audio.currentTime + d);
+      g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + d + 0.22);
+      o.connect(g).connect(audio.destination);
+      o.start(audio.currentTime + d);
+      o.stop(audio.currentTime + d + 0.23);
+    });
+  }
+  function systemNote(title, body, onclick) {
+    if (!canNotify() || Notification.permission !== 'granted' || document.hasFocus()) return;
+    try {
+      const n = new Notification(title, { body });
+      n.onclick = () => { window.focus(); n.close(); onclick(); };
+    } catch { /* Android Chrome bunga ruxsat bermaydi, sahifadagi eslatma yetarli */ }
+  }
+  function notifyBtn() {
+    if (!canNotify() || Notification.permission !== 'default') return null;
+    const b = h('button', { class: 'btn-link', type: 'button', onclick: async () => { const p = await Notification.requestPermission(); b.remove(); if (p === 'granted') toast('Yoqildi'); } }, 'Boshqa oynada ishlaganimda ham ko‘rsatilsin');
+    return b;
+  }
+  function stopReminders() {
+    pollSeq += 1;
+    alerted.clear();
+    reminders.hidden = true;
+    reminders.replaceChildren();
+    reminders.dataset.key = '';
+    document.title = TITLE;
+  }
+  const leftText = (ts, at) => {
+    const m = Math.ceil((ts - at) / 60);
+    if (m > 0) return `${m} daqiqa qoldi`;
+    return m > -60 ? 'Vaqti keldi' : 'Vaqti o‘tdi';
+  };
+  async function poll() {
+    if (!state.me?.has_password) return;
+    const my = ++pollSeq;
+    const d = await api('GET', '/due').catch(() => null); // aloqa uzilsa, keyingi safar
+    if (d && my === pollSeq && state.me) drawReminders(d);
+  }
+  function drawReminders(d) {
+    setBadge(d.due);
+    const ack = async (body) => { if (await run(() => api('POST', '/due/ack', body))) await poll(); };
+    const openFrom = (r) => { ack({ ids: [r.id] }); return openLead(r.lead_id); };
+    const showNew = () => { ack({ leads_at: d.at }); facets = null; hideDrawer(); history.replaceState(null, '', '#/bugun'); window.scrollTo(0, 0); return route(); };
+    const n = d.reminders.length + (d.new_leads ? 1 : 0);
+    document.title = n ? `(${n}) Eslatma · ${TITLE}` : TITLE;
+    // O'zgarish bo'lmasa qayta chizilmaydi: bosilayotgan tugma ostidan chiqib ketmasin
+    const key = JSON.stringify([d.new_leads, d.reminders.map((r) => [r.id, r.due_at, r.title, r.note, leftText(r.due_at, d.at)])]);
+    if (key !== reminders.dataset.key) {
+      reminders.dataset.key = key;
+      reminders.hidden = !n;
+      reminders.replaceChildren(...[
+        d.new_leads ? h('article', { class: 'remind new' },
+          h('b', { class: 'remind-top' }, 'Yangi mijozlar'),
+          h('p', { class: 'remind-title' }, `Sizga ${d.new_leads} ta mijoz yuborildi`),
+          h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: showNew }, 'Ko‘rish'))) : null,
+        ...d.reminders.map((r) => h('article', { class: 'remind' },
+          h('b', { class: 'remind-top' }, h('span', null, leftText(r.due_at, d.at)), h('span', null, fmtWhen(r.due_at))),
+          h('p', { class: 'remind-title' }, r.title),
+          h('p', null, [r.lead_name, r.phones].filter(Boolean).join(' · ')),
+          r.note ? h('p', { class: 'remind-note' }, r.note) : null,
+          h('div', { class: 'actions' },
+            h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => openFrom(r) }, 'Mijozni ochish'),
+            h('button', { class: 'btn btn-small', type: 'button', onclick: () => ack({ ids: [r.id] }) }, 'Tushundim')))),
+        d.reminders.length > 2 ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => ack({ ids: d.reminders.map((r) => r.id) }) }, 'Hammasini tushundim') : null,
+        n ? notifyBtn() : null
+      ].filter(Boolean));
+    }
+    const fresh = d.reminders.filter((r) => !alerted.has(`${r.id}:${r.due_at}`));
+    const newKey = d.new_leads ? `new:${d.new_leads}` : null;
+    for (const r of fresh) {
+      alerted.add(`${r.id}:${r.due_at}`);
+      systemNote(`${leftText(r.due_at, d.at)}: ${r.title}`, [r.lead_name, r.note].filter(Boolean).join('\n'), () => openFrom(r));
+    }
+    if (newKey && !alerted.has(newKey)) {
+      alerted.add(newKey);
+      fresh.push(newKey);
+      systemNote('Yangi mijozlar', `Sizga ${d.new_leads} ta mijoz yuborildi`, showNew);
+    }
+    if (!d.new_leads) for (const k of alerted) if (k.startsWith('new:')) alerted.delete(k);
+    if (fresh.length) beep();
+  }
+  setInterval(poll, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  window.addEventListener('online', poll);
 
   /* ---------- Ishga tushirish ---------- */
   async function boot() {
