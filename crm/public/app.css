@@ -427,21 +427,37 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
 }
 .toast.err { background: #B92F1C; color: #fff; }
 
-/* ---------- Eslatma: "Tushundim"gacha turadi, "Yig'ish" bilan qo'ng'iroqcha tugmasiga yig'iladi ---------- */
-.reminders {
-  position: fixed; right: 16px; bottom: 16px; z-index: 55; width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow-y: auto;
-  background: var(--surface); border: 1px solid var(--line-2); border-top: 3px solid var(--coral); border-radius: 8px; box-shadow: var(--shadow);
-}
-.rem-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 14px; font-weight: 700; position: sticky; top: 0; background: var(--surface); }
-.rem-head .btn-link { padding: 4px 8px; font-size: 14px; }
-.remind { padding: 8px 14px 14px; display: grid; gap: 4px; border-top: 1px solid var(--line); }
-.remind p { overflow-wrap: anywhere; }
-.remind-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--danger); font-weight: 600; }
-.remind.new .remind-top { color: var(--link); }
-.remind-title { font-weight: 700; font-size: 16px; }
-.remind-note { white-space: pre-wrap; color: var(--muted); font-size: 14px; max-height: 6em; overflow-y: auto; }
-.remind .actions { margin-top: 6px; }
-.rem-foot { padding: 8px 14px; border-top: 1px solid var(--line); display: grid; gap: 4px; justify-items: start; }
+/* ---------- Eslatma: ro'yxat qo'ng'iroqcha ostida, yangisi kichik oynada ---------- */
+.reminders, .popup { position: fixed; right: 24px; top: calc(var(--top) + 6px); z-index: 55; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); }
+.reminders { width: min(420px, calc(100vw - 32px)); max-height: min(620px, calc(100dvh - var(--top) - 32px)); display: flex; flex-direction: column; }
+.reminders > .empty { padding: 16px; }
+.reminders > .push-ask { padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; }
+.notes-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.notes-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.notes-head .btn-link { font-size: 14px; }
+.notes { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.note { display: flex; align-items: center; }
+.note + .note { border-top: 1px solid var(--line); }
+.note:hover { background: var(--surface-2); }
+.note-open { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 10px 4px 10px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.note-time { flex: 0 0 66px; display: grid; align-content: start; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.note-time b { font-size: 15px; color: var(--ink); }
+.note.late .note-time span { color: var(--danger); }
+.note.new .note-time b { color: var(--link); }
+.note-main { flex: 1; min-width: 0; display: grid; gap: 1px; align-content: start; line-height: 1.35; }
+.note-main b { font-weight: 600; overflow-wrap: anywhere; }
+.note-lead { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-text { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.note-ok { flex: none; margin: 0 10px 0 4px; }
+.popup { width: min(360px, calc(100vw - 32px)); padding: 8px 14px 14px; display: grid; gap: 4px; border-top: 3px solid var(--coral); }
+.popup p { overflow-wrap: anywhere; margin: 0; }
+.popup-head { display: flex; align-items: center; justify-content: space-between; margin-right: -8px; font-size: 14px; color: var(--danger); }
+.popup .popup-title { font-weight: 700; font-size: 16px; }
+.popup .popup-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.popup .actions { margin-top: 8px; }
+.robot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.form label.robot-days { display: flex; align-items: center; gap: 8px; font-weight: 400; flex: none; }
+.form .robot-days input { width: 64px; }
 
 /* ---------- O'lchamlar ---------- */
 @media (min-width: 761px) {
@@ -449,9 +465,9 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
   .view.wide { height: calc(100vh - var(--top)); display: flex; flex-direction: column; padding-bottom: 12px; }
   .view.wide .board { flex: 1; min-height: 0; }
 }
-/* Karta ochiq bo'lsa, eslatma uning chap tomonida turadi, ustini yopmaydi */
+/* Karta ochiq bo'lsa, eslatma oynasi uning chap tomonida turadi, ustini yopmaydi */
 @media (min-width: 1040px) {
-  .has-drawer .reminders { right: 696px; }
+  .has-drawer .popup { right: 696px; }
 }
 @media (max-width: 1140px) {
   .search-btn span, .search-btn kbd, .add-lead span { display: none; }
@@ -583,8 +599,9 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
   .set-nav button[aria-pressed="true"] { border-color: var(--link); }
 
   .search { margin-top: 8px; max-height: calc(100dvh - 16px); width: calc(100vw - 16px); }
-  .reminders { left: 8px; right: 8px; bottom: calc(var(--tabbar) + 8px); width: auto; max-height: 50vh; }
-  .has-drawer .reminders { bottom: 8px; }
+  .reminders, .popup { left: 8px; right: 8px; width: auto; }
+  .reminders { max-height: calc(100dvh - var(--top) - var(--tabbar) - 20px); }
+  .note-ok { width: 44px; height: 44px; margin-right: 6px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

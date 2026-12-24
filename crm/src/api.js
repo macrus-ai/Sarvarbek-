@@ -8,6 +8,7 @@ import { clearFails, LOGIN_RE, normLogin } from './auth.js';
 import { adminIds, bad, clean, CRM_USER_BASE, DAY, endOfToday, hashPassword, HttpError, isManagedId, json, normSearch, now, sheetText, startOfDay } from './util.js';
 import { armClock } from './clock.js';
 import { publicKey, pushUser, subscribe, testPush, unsubscribe } from './push.js';
+import { robotStatus, saveRobot } from './robots.js';
 import { ackReminders, addTaskStmt, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, lostStmts, OUTCOMES, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
 
 const PAGE = 50;
@@ -545,6 +546,7 @@ async function setCredentials(env, user, targetId, body, at) {
 async function settings(env, user, body) {
   requireAdmin(user);
   if (body.writeback !== undefined) await setSetting(env.DB, 'writeback', body.writeback ? 'on' : 'off');
+  if (body.robot !== undefined) await saveRobot(env.DB, body.robot);
   return { ok: true };
 }
 
@@ -629,7 +631,7 @@ export async function handleApi(request, env, user, url) {
       return json({ duplicates: await duplicatesFor(env, user, keys) });
     }
     if (m === 'GET' && path === '/export.csv') return await exportCsv(env, user, at);
-    if (m === 'GET' && path === '/settings') return json({ sync: await syncStatus(env, at), users: await usersMap(env, user), templates: await listTemplates(env.DB) });
+    if (m === 'GET' && path === '/settings') return json({ sync: await syncStatus(env, at), users: await usersMap(env, user), templates: await listTemplates(env.DB), robots: isAdmin(user) ? await robotStatus(env.DB) : null });
     if (m === 'POST' && path === '/leads') return json(await createLead(env, user, body, at));
     if ((match = path.match(/^\/leads\/(\d+)$/))) {
       if (m === 'GET') return json(await card(env, user, Number(match[1]), at));

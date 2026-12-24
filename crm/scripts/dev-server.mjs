@@ -3,6 +3,7 @@
 //   node scripts/dev-server.mjs [port]      (standart: 8790)
 //   http://localhost:8790/dev-login          — admin sifatida kirish (faqat shu serverda)
 //   http://localhost:8790/dev-login?as=6001  — menejer sifatida kirish
+//   http://localhost:8790/dev-robots         — robotlarni ertangi (yakshanba bo'lsa, indingi) 09:05 da ishlagandek bir marta yurgizish
 //
 // Telegram'ga hech narsa yuborilmaydi (fetch soxta).
 
@@ -12,6 +13,8 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
 import { sendDue } from '../src/push.js';
+import { runRobots } from '../src/robots.js';
+import { startOfDay } from '../src/util.js';
 import { addBotBusiness, addBotCampaign, createEnv, fakeTelegram, OWNER, sheetRow, syncSheet } from '../test/helpers.js';
 
 const PORT = Number(process.argv[2]) || 8790;
@@ -119,6 +122,12 @@ setInterval(() => sendDue(env).catch(console.error), 15000); // Clock (Durable O
 const server = createServer(async (req, res) => {
   try {
     const url = `http://localhost:${PORT}${req.url}`;
+    if (req.url === '/dev-robots') {
+      const at = startOfDay() + DAY + 9 * 3600 + 300;
+      const n = (await runRobots(env, at)) || (await runRobots(env, at + DAY));
+      res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+      return res.end(`${n} ta vazifa`);
+    }
     if (req.url.startsWith('/dev-login')) {
       const who = new URL(url).searchParams.get('as') || String(OWNER);
       // Faqat lokal: havolani soxta Telegram'dan olib, darhol kiradi
