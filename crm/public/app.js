@@ -122,6 +122,10 @@
     return `${Math.round(s / 86400)} kun oldin`;
   }
 
+  const fmtNum = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+  const fmtSum = (n) => `${fmtNum(n)}\u00a0so‘m`;
+  const fmtDay = (ymd) => String(ymd).split('-').reverse().join('.');
+
   const stageLabel = (id) => state.stages.find((s) => s.id === id)?.label || id;
   const isManual = (id) => Boolean(state.stages.find((s) => s.id === id)?.manual);
   const outcomeLabel = (id) => state.outcomes.find((o) => o.id === id)?.label || '';
@@ -510,6 +514,14 @@
   }
 
   /* ---------- Qo'ng'iroqlar navbati: bittadan mijoz ---------- */
+  // Kunlik reja: matnning o'zi yetarli, chiziq faqat ko'z uchun
+  function planBar(done, plan) {
+    const el = h('div', { class: `plan-bar${done >= plan ? ' full' : ''}`, 'aria-hidden': 'true' }, h('span'));
+    el.firstChild.style.width = `${Math.min(100, Math.round((done / plan) * 100))}%`;
+    return el;
+  }
+  const personText = (p) => h('span', { class: 'who' }, h('b', null, p.name), [p.role, p.phone_label].filter(Boolean).map((x) => `, ${x}`), p.decides ? h('span', { class: 'tag blue' }, 'qarorni u beradi') : null);
+
   async function renderQueue(fresh, skip = null) {
     const q = state.queue;
     if (!facets) facets = await run(() => api('GET', '/facets'));
@@ -527,11 +539,12 @@
       h('option', { value: '' }, 'Hamma viloyat'), facets.regions.map((x) => h('option', { value: x.v, selected: q.region === x.v ? true : null }, x.v)));
     const top = [
       h('h1', { class: 'page-title' }, 'Qo‘ng‘iroqlar'),
-      h('p', { class: 'day-line' }, 'Bugun siz: ', h('b', null, String(s.calls)), ' qo‘ng‘iroq, ', h('b', null, String(s.talked)), ' suhbat'),
+      h('p', { class: 'day-line' }, 'Bugun siz: ', h('b', null, s.plan ? `${s.calls} / ${s.plan}` : String(s.calls)), ' qo‘ng‘iroq, ', h('b', null, String(s.talked)), ' suhbat'),
+      s.plan ? planBar(s.calls, s.plan) : null,
       h('div', { class: 'toolbar' }, !isAdmin() ? h('b', null, `Sizga yuborilgan, hali gaplashilmagan: ${s.mine}`) : choice('quick', 'chip', [['bot', `Botdan kelganlar (${s.bot})`], ['cold', `Sovuq baza (${s.cold})`], ...(s.mine ? [['mine', `Meniki (${s.mine})`]] : [])], q.source, (v) => { q.source = v; go(); }), region)
     ];
     if (!d.card) {
-      view.replaceChildren(...top, h('div', { class: 'done-box' },
+      view.replaceChildren(...top.filter(Boolean), h('div', { class: 'done-box' },
         h('h2', null, 'Bu ro‘yxat tugadi'),
         h('p', null, q.region ? 'Boshqa viloyatni tanlab ko‘ring.' : q.source === 'mine' ? 'Gaplashilmagan mijoz qolmadi. Admin yangisini yuborsa, CRM xabar beradi. Vazifalaringiz “Bugun” bo‘limida.' : q.source === 'bot' ? 'Endi sovuq bazaga o‘tishingiz mumkin.' : 'Qo‘ng‘iroq qilinmagan raqam qolmadi.')));
       return;
@@ -539,9 +552,10 @@
     const l = { ...d.card.lead, id: d.card.lead.id };
     const facts = [['Soha', l.category], ['Viloyat', l.region], ['Manzil', l.address], ['Bot', botLine(l.bot)], ['Blogerlarga beradi', l.offer], ['Jadval izohi', l.sheet_note]].filter(([, v]) => v);
     const notes = d.card.activities.filter((a) => a.kind === 'note' || a.kind === 'call').slice(0, 3);
-    view.replaceChildren(...top, h('article', { class: 'call-card' },
+    view.replaceChildren(...top.filter(Boolean), h('article', { class: 'call-card' },
       h('h2', null, l.name),
       h('div', { class: 'contacts' }, contactButtons(d.card.keys, true)),
+      d.card.people?.length ? h('ul', { class: 'people' }, d.card.people.map((p) => h('li', null, personText(p)))) : null,
       h('dl', { class: 'kv' }, facts.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
       notes.length ? h('ul', { class: 'timeline' }, notes.map((a) => h('li', { dataset: { kind: a.kind } }, h('div', { class: 'when' }, fmtWhen(a.created_at)), h('div', { class: 'text' }, a.text)))) : null,
       textsBox(l, 'call', 'Nima deyman?'),
@@ -587,14 +601,17 @@
       h('span', { class: 'meta' },
         l.phones ? h('span', null, l.phones.split(',')[0]) : null,
         l.bot ? h('span', null, botLine(l.bot)) : null,
+        l.amount ? h('span', { class: 'sum' }, `${fmtSum(l.amount)}${l.pay_date ? `, ${fmtDay(l.pay_date)}` : ''}`) : null,
         stepTag(l),
         l.owner_id && manyUsers() ? h('span', null, userName(l.owner_id)) : null));
 
     const cols = d.stages.map((s) => {
       const body = h('div', { class: 'col-body' }, by[s.id].map(card));
+      const total = s.id === 'lost' ? 0 : by[s.id].reduce((n, l) => n + (l.amount || 0), 0);
       const col = h('section', { class: 'col', dataset: { stage: s.id, auto: String(!s.manual) } },
         h('div', { class: 'col-head' }, h('h3', null, s.label), h('span', { class: 'n' }, String(by[s.id].length))),
         notes[s.id] ? h('div', { class: 'col-note' }, notes[s.id]) : null,
+        total ? h('div', { class: 'col-note sum' }, `Kutilmoqda: ${fmtSum(total)}`) : null,
         body);
       if (s.manual) {
         col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('over'); });
@@ -749,14 +766,39 @@
     const d = await run(() => api('GET', `/report?period=${state.period}`));
     if (!d || !fresh()) return;
     const cols = [['calls', 'Qo‘ng‘iroq'], ['talked', 'Suhbat'], ['positive', 'Qiziqdi yoki o‘ylaydi'], ['messages', 'Xabar'], ['registered', 'Botga qo‘shildi'], ['lost', 'Yo‘qotildi'], ['open', 'Ochiq vazifa'], ['overdue', 'Muddati o‘tgan']];
+    const cell = (r, k) => (k === 'calls' && r.plan ? `${r.calls} / ${r.plan}` : String(r[k]));
+    const m = d.money;
+    const line = (label, x, bad) => (x.n ? [h('dt', null, label), h('dd', { class: bad ? 'bad' : null }, `${fmtSum(x.sum)} (${x.n} ta)`)] : null);
+    const moneySec = sec('Kutilayotgan tushum',
+      m.items.length ? [
+        h('p', { class: 'money' }, h('b', null, fmtSum(m.month.sum)), h('span', null, `shu oy oxirigacha, ${m.month.n} ta mijozdan`)),
+        h('dl', { class: 'kv' }, line('Sanasi o‘tgan', m.late, true), line('Keyingi oylarda', m.later), line('Sanasi yo‘q', m.no_date)),
+        h('details', { class: 'texts' }, h('summary', null, 'Mijozlar ro‘yxati'), h('ul', { class: 'rows' }, m.items.map((x) => rowItem({
+          name: x.name,
+          meta: [x.pay_date ? fmtDay(x.pay_date) : 'Sanasi yo‘q', x.kind === 'late' ? h('span', { class: 'due late' }, 'sanasi o‘tgan') : null, x.owner_id && manyUsers() ? userName(x.owner_id) : null],
+          side: [h('b', null, fmtSum(x.amount))],
+          onClick: () => openLead(x.id)
+        }))))
+      ] : h('p', { class: 'empty' }, 'Hali summa yozilmagan. Mijoz kartasidagi “Kutilayotgan to‘lov”ga summa va sanani yozing.'));
+    const funnel = (title, steps) => h('div', { class: 'funnel' }, h('h3', null, title),
+      steps[0].n ? h('ol', null, steps.map((s) => {
+        const bar = h('span', { class: 'bar', 'aria-hidden': 'true' });
+        bar.style.width = `${Math.round((s.n / steps[0].n) * 100)}%`;
+        return h('li', null, h('span', { class: 'f-label' }, s.label), h('b', null, String(s.n)), h('span', { class: 'f-pct' }, s.pct == null ? '' : `${s.pct}%`), bar);
+      })) : h('p', { class: 'empty' }, 'Bu davrda hali hech kim yo‘q'));
+    const funnelSec = sec('Konversiya',
+      h('div', { class: 'funnels' }, funnel('Biz aloqa qilganlar', d.funnels.sales), funnel('Botda ro‘yxatdan o‘tganlar', d.funnels.bot)),
+      h('p', { class: 'empty' }, 'Tanlangan davrda boshlangan mijozlar bugungacha qayergacha yetgani. Foiz: oldingi qadamdan nechtasi o‘tgani.'));
     view.replaceChildren(...[
       h('h1', { class: 'page-title' }, 'Hisobot'),
       h('div', { class: 'toolbar' }, choice('quick', 'chip', [['today', 'Bugun'], ['yesterday', 'Kecha'], ['week', '7 kun'], ['month', '30 kun']], d.period, (v) => { state.period = v; return route(); })),
       sec('Xodimlar', h('table', { class: 'report' },
         h('thead', null, h('tr', null, h('th', null, 'Xodim'), cols.map(([, t]) => h('th', null, t)))),
         h('tbody', null, d.rows.map((r) => h('tr', null, h('th', { scope: 'row' }, r.name),
-          cols.map(([k, t]) => h('td', { 'data-label': t, class: k === 'overdue' && r[k] ? 'bad' : null }, String(r[k]))))))),
+          cols.map(([k, t]) => h('td', { 'data-label': t, class: k === 'overdue' && r[k] ? 'bad' : k === 'calls' && r.plan && r.calls >= r.plan ? 'good' : null }, cell(r, k))))))),
       h('p', { class: 'empty' }, 'Qo‘ng‘iroqlar “Nima bo‘ldi?” tugmalaridan sanaladi. Ochiq va muddati o‘tgan vazifalar hozirgi holat.')),
+      moneySec,
+      funnelSec,
       d.reasons.length ? sec('Nega rad etishdi', h('ul', { class: 'rows reasons' }, d.reasons.map((r) => h('li', null, h('span', null, r.label), h('b', null, String(r.n)))))) : null
     ].filter(Boolean));
   }
@@ -862,6 +904,76 @@
       h('option', { value: '' }, '— mas’ul yo‘q —'),
       state.users.filter((u) => u.active).map((u) => h('option', { value: String(u.tg_id), selected: Number(l.owner_id) === u.tg_id ? true : null }, u.name)));
 
+    // Kutilayotgan to'lov
+    const dealForm = h('form', { class: 'form', onsubmit: async (e) => {
+      e.preventDefault();
+      if (!(await run(() => api('POST', `/leads/${id}/deal`, { amount: dealForm.amount.value, pay_date: dealForm.pay_date.value })))) return;
+      dealDraft.clear();
+      return reload('Saqlandi');
+    } },
+    h('div', { class: 'two' },
+      h('label', null, 'Summa, so‘m', h('input', { name: 'amount', inputmode: 'numeric', autocomplete: 'off', maxlength: '20', placeholder: '199 000', value: l.amount ? fmtNum(l.amount) : '' })),
+      h('label', null, 'Qachon to‘laydi', h('input', { name: 'pay_date', type: 'date', value: l.pay_date || '' }))),
+    l.amount_settled ? h('p', { class: 'empty' }, 'To‘langan: botda pullik ta’rif ochilgan. Keyingi to‘lov kutilsa, yangi summa yoki sanani yozing.') : null,
+    h('div', { class: 'actions' }, h('button', { class: 'btn btn-small', type: 'submit' }, 'Saqlash')));
+    const dealDraft = keepDraft(dealForm, `deal:${id}`);
+
+    // Aloqa shaxslari
+    const personForm = (p = null) => {
+      const f = h('form', { class: 'form', onsubmit: async (e) => {
+        e.preventDefault();
+        const v = (k) => f.elements.namedItem(k);
+        const r = await run(() => api(p ? 'PATCH' : 'POST', p ? `/people/${p.id}` : `/leads/${id}/people`, { name: v('name').value, role: v('role').value, phone: v('phone').value, decides: v('decides').checked }));
+        if (!r) return;
+        draft.clear();
+        return reload(r.conflicts.length ? 'Saqlandi. Bu telefon boshqa mijozda ham bor' : 'Saqlandi');
+      } },
+      h('div', { class: 'two' },
+        h('label', null, 'Ismi', h('input', { name: 'name', required: true, maxlength: '100', autocomplete: 'off', placeholder: 'Dilnoza', value: p?.name || '' })),
+        h('label', null, 'Lavozimi', h('input', { name: 'role', maxlength: '100', autocomplete: 'off', placeholder: 'marketolog', value: p?.role || '' }))),
+      h('label', null, 'Telefoni (ixtiyoriy)', h('input', { name: 'phone', inputmode: 'tel', autocomplete: 'off', placeholder: '+998 90 123 45 67', value: p?.phone_label || '' })),
+      h('label', { class: 'check' }, h('input', { name: 'decides', type: 'checkbox', checked: p?.decides ? true : null }), 'Qarorni u beradi'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn btn-small btn-primary', type: 'submit' }, 'Saqlash'),
+        p ? h('button', { class: 'btn btn-warn btn-small', type: 'button', onclick: () => { if (confirm(`${p.name} olib tashlansinmi? Telefoni mijoz aloqalarida qoladi.`)) { draft.clear(); return post(`/people/${p.id}`, null, 'Olib tashlandi', 'DELETE'); } } }, 'Olib tashlash') : null));
+      const draft = keepDraft(f, `person:${id}:${p ? p.id : 'new'}`);
+      return { f, restored: draft.restored };
+    };
+    const personRow = (p) => {
+      const { f, restored } = personForm(p);
+      f.hidden = !restored;
+      return h('li', null, h('div', { class: 'who-line' }, personText(p),
+        p.phone ? h('a', { class: 'chip chip-call', href: `tel:+${p.phone}`, 'aria-label': `Qo‘ng‘iroq: ${p.name}` }, 'Qo‘ng‘iroq') : null,
+        h('button', { class: 'btn-link', type: 'button', onclick: () => { f.hidden = !f.hidden; } }, 'O‘zgartirish')), f);
+    };
+    const newPerson = personForm();
+
+    // Dublikatni birlashtirish: avval qaysi karta qolishi ko'rsatiladi
+    const openMerge = async () => {
+      const m = await run(() => api('POST', `/leads/${id}/merge`, { other: l.dup.id }));
+      if (!m) return;
+      const box = (title, x) => h('div', { class: 'merge-card' }, h('span', { class: 'muted' }, title), h('b', null, x.name),
+        dl([['Telefon', x.phones], ['Instagram', x.instagram ? `@${x.instagram}` : null], ['Telegram', x.telegram ? `@${x.telegram}` : null], ['Manba', state.sources[x.source] || x.source],
+          ['Botda', x.in_bot ? 'Ro‘yxatdan o‘tgan' : null], ['Mas’ul', userName(x.owner_id)], ['Holati', x.stage === 'lost' ? 'Yo‘qotilgan' : null],
+          ['Kutilayotgan summa', x.amount ? fmtSum(x.amount) : null], ['Ochiq vazifa', `${x.open_tasks} ta`], ['Tarix', `${x.history} ta yozuv`]]));
+      openDrawer(h('div', { class: 'modal' }, closeBtn(), h('h2', null, 'Dublikatni birlashtirish'),
+        box('Shu karta qoladi', m.keep), box('Bu karta unga qo‘shiladi', m.drop),
+        m.blocked
+          ? h('p', { class: 'warnbox' }, 'Ikkala karta ham botda alohida ro‘yxatdan o‘tgan, birlashtirib bo‘lmaydi. Boshqa biznes bo‘lsa, kartada “Bu boshqa biznes”ni bosing.')
+          : [h('p', null, `Tarix, telefonlar, vazifalar va aloqa shaxslari bitta kartada qoladi.${m.owner_id ? ` Mas’ul: ${userName(m.owner_id)}.` : ''}`),
+            h('p', { class: 'warnbox' }, 'Buni ortga qaytarib bo‘lmaydi. Ikkalasi bitta biznes ekaniga ishonchingiz komilmi?')],
+        h('div', { class: 'actions' },
+          m.blocked ? null : h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {
+            const r = await run(() => api('POST', `/leads/${id}/merge`, { other: l.dup.id, confirm: true }));
+            if (!r) return;
+            for (const k of [...drafts.keys()]) if (k.split(':')[1] === String(m.drop.id)) drafts.delete(k);
+            toast('Birlashtirildi');
+            await openLead(r.id);
+            refresh();
+          } }, 'Birlashtirish'),
+          h('button', { class: 'btn', type: 'button', onclick: () => openLead(id) }, 'Kartaga qaytish'))));
+      drawer.scrollTop = 0;
+    };
+
     // Vazifalar
     const noteArea = (text = '') => h('textarea', { name: 'note', maxlength: '2000', placeholder: 'Izoh: nima haqida gaplashish kerak', 'aria-label': 'Vazifa izohi' }, text || '');
     const taskItem = (t) => {
@@ -940,7 +1052,7 @@
       const res = await run(() => api('PATCH', `/leads/${id}`, body));
       if (!res) return;
       editDraft.clear();
-      return reload(res.conflicts && res.conflicts.length ? 'Saqlandi. Ba’zi aloqalar boshqa mijozda bor, ular qo‘shilmadi' : 'Saqlandi');
+      return reload(res.conflicts && res.conflicts.length ? 'Saqlandi. Bu aloqa boshqa mijozda bor: qo‘shilmadi, dublikat belgisi qo‘yildi' : 'Saqlandi');
     } },
     h('label', null, 'Biznes nomi', h('input', { name: 'name', required: true, maxlength: '300', value: l.name })),
     h('div', { class: 'two' },
@@ -973,14 +1085,18 @@
           l.sheet_status ? h('span', { class: 'tag ink' }, `Jadval: ${l.sheet_status}`) : null)),
       h('div', { class: 'drawer-body' },
         l.dup ? h('div', { class: 'warnbox' }, 'Ehtimoliy dublikat: ', l.dup.id ? h('button', { class: 'btn-link', type: 'button', onclick: () => openLead(l.dup.id) }, l.dup.name) : l.dup.name,
-          ' bilan bir xil telefon yoki akkaunt. ', h('button', { class: 'btn-link', type: 'button', onclick: () => post(`/leads/${id}`, { clear_dup: true }, 'Belgi olib tashlandi', 'PATCH') }, 'Bu boshqa biznes')) : null,
+          ' bilan bir xil telefon yoki akkaunt. ', h('button', { class: 'btn-link', type: 'button', onclick: () => post(`/leads/${id}`, { clear_dup: true }, 'Belgi olib tashlandi', 'PATCH') }, 'Bu boshqa biznes'),
+          isAdmin() && l.dup.id ? h('div', null, h('button', { class: 'btn btn-small', type: 'button', onclick: openMerge }, 'Birlashtirish')) : null) : null,
         sec('Aloqa', contactBtns.length ? h('div', { class: 'contacts' }, contactBtns) : h('p', { class: 'empty' }, 'Telefon yoki akkaunt yo‘q. Pastdagi “Tahrirlash” orqali qo‘shing.'), l.contact ? h('p', { class: 'empty' }, l.contact) : null, lastLine,
           textsBox(l, 'call', 'Nima deyman?'), textsBox(l, 'message', 'Xabar matnlari')),
+        sec('Kim bilan gaplashamiz', d.people.length ? h('ul', { class: 'people' }, d.people.map(personRow)) : null,
+          h('details', { class: 'texts', open: newPerson.restored ? true : null }, h('summary', null, d.people.length ? 'Yana odam qo‘shish' : 'Odam qo‘shish: ismi, lavozimi, telefoni'), newPerson.f)),
         sec('Nima bo‘ldi?', outcomePanel(l, d.tasks, (o) => reload(`Saqlandi: ${o.label}`))),
         sec('Vazifalar', openTasks.length ? h('ul', { class: 'tasklist' }, openTasks.map(taskItem)) : null,
           h('details', { class: 'texts', open: openTasks.length || drafts.has(`task:${id}:title`) ? drafts.has(`task:${id}:title`) || null : true }, h('summary', null, 'Yangi vazifa'), taskForm),
           doneTasks.length ? h('details', { class: 'texts' }, h('summary', null, `Bajarilganlar (${doneTasks.length})`), h('ul', { class: 'tasklist' }, doneTasks.map(taskItem))) : null),
         sec('Bosqich', stageBtns, autoNote, lostForm, l.stage === 'lost' && l.lost_reason ? h('p', null, `Sabab: ${l.lost_reason}`) : null, pipeBtn ? h('p', null, pipeBtn) : null),
+        l.stage === 'lost' ? null : sec('Kutilayotgan to‘lov', dealForm),
         botBox ? sec('Botdagi holati', botBox) : null,
         sec('Izoh', noteForm),
         sec('Ma’lumot',
@@ -1063,7 +1179,7 @@
     const s = d.sync;
     const userRows = d.users.filter((u) => u.active).map((u) => rowItem({
       name: u.name,
-      meta: [u.tg_id < 2 ** 52 ? `Telegram ID: ${u.tg_id}` : null, u.role === 'admin' ? 'Admin' : 'Xodim', u.login ? `Login: ${u.login}` : u.has_password ? null : 'Paroli yo‘q'],
+      meta: [u.tg_id < 2 ** 52 ? `Telegram ID: ${u.tg_id}` : null, u.role === 'admin' ? 'Admin' : 'Xodim', u.daily_plan ? `Reja: kuniga ${u.daily_plan} ta qo‘ng‘iroq` : null, u.login ? `Login: ${u.login}` : u.has_password ? null : 'Paroli yo‘q'],
       side: [admin && u.tg_id !== state.me.tg_id ? h('span', { class: 'tag' }, 'Boshqarish') : null],
       onClick: () => {
         if (!admin || u.tg_id === state.me.tg_id) return;
@@ -1150,6 +1266,13 @@
       if (await run(() => api('POST', '/settings', { robot: { id: r.id, ...change } }))) toast('Saqlandi');
       else renderSettings();
     };
+    const planSec = admin ? sec('Kunlik reja',
+      h('p', null, 'Har kishi kuniga nechta qo‘ng‘iroq qilishi kerak. “Qo‘ng‘iroqlar” va “Hisobot”da nechtasi bajarilgani ko‘rinadi. 0: reja yo‘q. Yakshanba hisobga olinmaydi.'),
+      d.users.filter((u) => u.active).map((u) => h('div', { class: 'form' }, h('label', { class: 'robot-days' }, h('b', { class: 'plan-name' }, u.name),
+        h('input', { type: 'number', min: '0', max: '500', value: String(u.daily_plan || 0), 'aria-label': `${u.name}: kunlik reja`, onchange: async (e) => {
+          if (await run(() => api('POST', '/settings', { plan: { tg_id: u.tg_id, calls: Number(e.target.value) } }))) toast('Saqlandi');
+          else renderSettings();
+        } }), ' ta')))) : null;
     const robotSec = admin && d.robots ? sec('Avtomatik vazifalar (robotlar)',
       h('p', null, `Har ish kuni ertalab CRM mijozlarni tekshiradi va kerak bo‘lsa vazifani o‘zi qo‘yadi. Vazifa mas’ul xodimga, mas’ul bo‘lmasa sizga tushadi. Bir odamga kuniga ko‘pi bilan ${d.robots.cap} ta.`),
       d.robots.rules.map((r) => h('div', { class: 'form robot' },
@@ -1162,6 +1285,7 @@
       h('h1', { class: 'page-title' }, 'Sozlamalar'),
       admin ? sec('Foydalanuvchilar', h('ul', { class: 'rows' }, userRows), h('h3', { class: 'sub' }, 'Yangi xodim'), userForm) : null,
       sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. Bildirishnoma yoqilsa, CRM yopiq bo‘lsa ham telefon yoki kompyuterda chiqadi.'), pushBox()),
+      planSec,
       robotSec,
       tplSec,
       admin ? sec('Agentlar jadvali',

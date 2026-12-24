@@ -101,7 +101,8 @@ function upsertLeadStmt(db, l) {
     'dup_of = CASE WHEN leads.dup_dismissed = 1 THEN leads.dup_of ELSE COALESCE(leads.dup_of, excluded.dup_of) END'
   ].join(', ');
   return db
-    .prepare(`INSERT INTO leads (${LEAD_COLS.join(', ')}) VALUES (${placeholders}) ON CONFLICT(id) DO UPDATE SET ${sets}`)
+    // Sinxron paytida birlashtirilib o'chgan karta qayta paydo bo'lmasin: tarix yozuvi bog'lanolmay batch bekor bo'ladi, keyingi sinxron to'g'ri kartani topadi
+    .prepare(`INSERT INTO leads (${LEAD_COLS.join(', ')}) SELECT ${placeholders} WHERE NOT EXISTS (SELECT 1 FROM lead_merges WHERE dropped_id = ?1) ON CONFLICT(id) DO UPDATE SET ${sets}`)
     .bind(...LEAD_COLS.map((c) => (l[c] === undefined ? null : l[c])));
 }
 
@@ -143,7 +144,8 @@ export class Ingest {
         }
       }
     }
-    this.maxId = Number((await this.db.prepare('SELECT MAX(id) AS m FROM leads').first('m')) || 0);
+    // Birlashtirilgan karta raqami boshqa mijozga berilmaydi: ochiq qolgan eski karta begona mijozga yozib qo'ymasin
+    this.maxId = Number((await this.db.prepare('SELECT MAX(COALESCE((SELECT MAX(id) FROM leads), 0), COALESCE((SELECT MAX(dropped_id) FROM lead_merges), 0)) AS m').first('m')) || 0);
     return this;
   }
 

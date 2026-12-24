@@ -113,6 +113,19 @@ async function seed() {
   env.DB.raw.prepare('UPDATE tasks SET note = ? WHERE lead_id = ?').run('Egasi bilan gaplashdik, narxni so‘radi. Taklifni aytib, uchrashuv kunini kelishish kerak.', ids[20].id);
   note(ids[2].id, 'Egasi bilan gaplashdik: 2 ta reels uchun bepul xizmat berishga tayyor, narxni so‘radi.', 'call');
   const bot1 = env.DB.raw.prepare('SELECT id FROM leads WHERE bot_tg_id = ?').get(b1);
+  // Reja, summa, aloqa shaxslari va birlashtiriladigan dublikat juftlik
+  env.DB.raw.prepare('UPDATE crm_users SET daily_plan = 40 WHERE tg_id = 6001').run();
+  const ymd = (ts) => new Date((ts + 5 * 3600) * 1000).toISOString().slice(0, 10);
+  const deal = (id, sum, day) => env.DB.raw.prepare('UPDATE leads SET amount = ?, pay_date = ?, amount_at = ? WHERE id = ?').run(sum, day, at, id);
+  deal(ids[2].id, 199000, ymd(at));
+  deal(ids[3].id, 499000, ymd(at - 3 * DAY));
+  deal(ids[20].id, 199000, null);
+  const person = (id, name, role, phone, decides) => env.DB.raw.prepare('INSERT INTO lead_people (lead_id, name, role, phone, decides, search, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, name, role, phone, decides, name.toLowerCase(), at);
+  person(ids[20].id, 'Aziz', 'egasi', '998901112233', 1);
+  person(ids[20].id, 'Dilnoza', 'marketolog', null, 0);
+  env.DB.raw.prepare('UPDATE leads SET dup_of = ? WHERE id = ?').run(ids[20].id, ids[30].id);
+  const did = (id, outcome, by) => env.DB.raw.prepare("INSERT INTO activities (lead_id, user_id, kind, text, outcome, created_at) VALUES (?, ?, 'call', ?, ?, ?)").run(id, by, outcome, outcome, at - 60);
+  ids.slice(20, 26).forEach((x, i) => did(x.id, ['no_answer', 'interested', 'thinking', 'callback', 'refused', 'no_answer'][i], 6001));
   task(bot1.id, 'Birinchi vazifani joylashga yordam berish', at + DAY);
 }
 

@@ -9,6 +9,9 @@ import { adminIds, bad, clean, CRM_USER_BASE, DAY, endOfToday, hashPassword, Htt
 import { armClock } from './clock.js';
 import { publicKey, pushUser, subscribe, testPush, unsubscribe } from './push.js';
 import { robotStatus, saveRobot } from './robots.js';
+import { mergeLeads, pickKept } from './merge.js';
+import { deletePerson, listPeople, parsePerson, savePerson } from './people.js';
+import { salesReport, saveDeal, savePlan, isSettled } from './sales.js';
 import { ackReminders, addTaskStmt, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, lostStmts, OUTCOMES, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
 
 const PAGE = 50;
@@ -34,6 +37,8 @@ function brief(l, b, at) {
     last_contact_at: l.last_contact_at ? Number(l.last_contact_at) : null,
     last_outcome: l.last_outcome || null,
     attempts: Number(l.attempts) || 0,
+    amount: l.amount && !isSettled(l, b) ? Number(l.amount) : null,
+    pay_date: l.pay_date || null,
     updated_at: Number(l.updated_at)
   };
 }
@@ -66,8 +71,8 @@ async function getTask(env, user, id) {
 
 // Boshqalarning logini faqat adminga ko'rinadi
 async function usersMap(env, me) {
-  const { results } = await env.DB.prepare('SELECT tg_id, name, role, active, login, pass_hash IS NOT NULL AS has_password FROM crm_users ORDER BY created_at').all();
-  return results.map((u) => ({ tg_id: Number(u.tg_id), name: u.name, role: u.role, active: Boolean(u.active), login: me.role === 'admin' || Number(u.tg_id) === me.tg_id ? u.login || null : null, has_password: Boolean(u.has_password) }));
+  const { results } = await env.DB.prepare('SELECT tg_id, name, role, active, login, daily_plan, pass_hash IS NOT NULL AS has_password FROM crm_users ORDER BY created_at').all();
+  return results.map((u) => ({ tg_id: Number(u.tg_id), name: u.name, role: u.role, active: Boolean(u.active), login: me.role === 'admin' || Number(u.tg_id) === me.tg_id ? u.login || null : null, has_password: Boolean(u.has_password), daily_plan: me.role === 'admin' || Number(u.tg_id) === me.tg_id ? Number(u.daily_plan) || null : null }));
 }
 
 /* ---------- Bugun ---------- */
@@ -141,7 +146,7 @@ async function list(env, user, url, at) {
     const numeric = /^[\d\s()+.-]+$/.test(q); // telefon bo'laklari alohida so'z sifatida qidirilmaydi
     const words = (numeric ? [q] : q.split(' ')).map((w) => w.replace(/^@/, '')).filter(Boolean).slice(0, 6).map((w) => {
       args.push(`%${w.replace(/[\\%_]/g, '\\$&')}%`);
-      return `l.search LIKE ?${args.length} ESCAPE '\\'`;
+      return `(l.search LIKE ?${args.length} ESCAPE '\\' OR EXISTS (SELECT 1 FROM lead_people h WHERE h.lead_id = l.id AND h.search LIKE ?${args.length} ESCAPE '\\'))`;
     });
     const either = words.length ? [`(${words.join(' AND ')})`] : [];
     const digits = q.replace(/\D/g, '');
@@ -212,10 +217,12 @@ async function card(env, user, id, at) {
       dup_of: undefined,
       in_pipeline: Boolean(l.in_pipeline),
       effective_stage: effectiveStage(l, b, at),
+      amount_settled: Boolean(l.amount) && isSettled(l, b),
       bot: b ? { ...accessInfo(b, at), managed: isManagedId(b.tg_id) } : null,
       dup: !dup ? null : canSee(user, dup.owner_id) ? { id: Number(dup.id), name: dup.name } : HIDDEN_DUP
     },
     keys: keys.map((k) => ({ ...k, label: k.kind === 'phone' ? fmtPhone(k.value) : k.value })),
+    people: await listPeople(env.DB, id),
     activities,
     tasks,
     stages: STAGES
@@ -354,6 +361,11 @@ async function updateLead(env, user, id, body, at) {
     if (tgName && !l.telegram) { args.push(tgName); sets.push(`telegram = ?${args.length}`); manual.push('telegram'); }
     if (ok.length) await logActivity(env.DB, id, 'system', `Aloqa qo‘shildi: ${ok.map((k) => (k.kind === 'phone' ? fmtPhone(k.value) : '@' + k.value)).join(', ')}`, user.tg_id, at);
   }
+  // Boshqa mijozning raqami yozildi: "ehtimoliy dublikat" belgisi, admin kartadan birlashtira oladi
+  if (conflicts.length && !l.dup_of && !l.dup_dismissed) {
+    args.push(conflicts[0]);
+    sets.push(`dup_of = ?${args.length}`);
+  }
   if (newOwner) {
     if (owner) await env.DB.batch(assignStmts(env.DB, [id], owner, ownerName, user, at));
     else {
@@ -407,6 +419,42 @@ async function setPipeline(env, user, id, body, at) {
   await env.DB.prepare("UPDATE leads SET in_pipeline = ?1, updated_at = ?2, stage = CASE WHEN ?1 = 1 AND stage = 'lost' THEN 'new' ELSE stage END WHERE id = ?3").bind(on ? 1 : 0, at, id).run();
   await logActivity(env.DB, id, 'stage', on ? 'Voronkaga qo‘shildi' : 'Voronkadan bazaga qaytarildi', user.tg_id, at);
   return { ok: true };
+}
+
+/* ---------- Aloqa shaxslari ---------- */
+async function getPerson(env, user, id) {
+  const p = await env.DB.prepare('SELECT * FROM lead_people WHERE id = ?1').bind(id).first();
+  if (!p) throw new HttpError(404, 'Bu odam topilmadi');
+  await getLead(env, user, p.lead_id);
+  return p;
+}
+
+// Telefoni mijozning aloqalariga ham qo'shiladi (qidiruv, dublikat tekshiruvi, qo'ng'iroq tugmasi)
+async function putPerson(env, user, leadId, old, body, at) {
+  await getLead(env, user, leadId);
+  const p = parsePerson(body);
+  await savePerson(env.DB, leadId, old, p, user, at);
+  const r = p.phone && p.phone !== old?.phone ? await updateLead(env, user, leadId, { add_phone: fmtPhone(p.phone) }, at) : null;
+  return { ok: true, conflicts: r?.conflicts || [] };
+}
+
+/* ---------- Dublikatni birlashtirish ---------- */
+// Avval preview: qaysi karta qoladi va kimda bo'ladi. confirm bilan: birlashtiradi.
+async function mergeLead(env, user, id, body, at) {
+  requireAdmin(user);
+  const a = await getLead(env, user, id);
+  const b = await getLead(env, user, Number(body.other) || 0);
+  if (body.confirm) return mergeLeads(env.DB, a, b, user, at);
+  const info = async (l) => {
+    const n = (sql) => env.DB.prepare(sql).bind(l.id).first('n').then(Number);
+    return {
+      id: Number(l.id), name: l.name, phones: l.phones, instagram: l.instagram, telegram: l.telegram, source: l.source, in_bot: Boolean(l.bot_tg_id), stage: l.stage, in_pipeline: Boolean(l.in_pipeline),
+      owner_id: Number(l.owner_id) || null, amount: l.amount == null ? null : Number(l.amount), last_contact_at: Number(l.last_contact_at) || null,
+      open_tasks: await n('SELECT COUNT(*) AS n FROM tasks WHERE lead_id = ?1 AND done_at IS NULL'), history: await n('SELECT COUNT(*) AS n FROM activities WHERE lead_id = ?1')
+    };
+  };
+  const [k, g] = pickKept(a, b);
+  return { keep: await info(k), drop: await info(g), owner_id: Number(k.owner_id || g.owner_id) || null, blocked: Boolean(k.bot_tg_id && g.bot_tg_id) };
 }
 
 async function addNote(env, user, id, body, at) {
@@ -547,6 +595,7 @@ async function settings(env, user, body) {
   requireAdmin(user);
   if (body.writeback !== undefined) await setSetting(env.DB, 'writeback', body.writeback ? 'on' : 'off');
   if (body.robot !== undefined) await saveRobot(env.DB, body.robot);
+  if (body.plan !== undefined) await savePlan(env.DB, body.plan);
   return { ok: true };
 }
 
@@ -557,6 +606,11 @@ async function exportCsv(env, user, at) {
   const states = await botStates(env, results);
   const names = new Map((await usersMap(env, user)).map((u) => [u.tg_id, u.name]));
   const outcome = new Map(OUTCOMES.map((o) => [o.id, o.label]));
+  const people = new Map();
+  for (const p of (await env.DB.prepare('SELECT lead_id, name, role, phone FROM lead_people ORDER BY decides DESC, id').all()).results) {
+    const id = Number(p.lead_id);
+    people.set(id, [people.get(id), [p.name, p.role, p.phone ? fmtPhone(p.phone) : null].filter(Boolean).join(', ')].filter(Boolean).join('; '));
+  }
   const cols = [
     ['ID', (l) => l.id], ['Nomi', (l) => l.name], ['Soha', (l) => l.category], ['Viloyat', (l) => l.region],
     ['Telefon', (l) => l.phones], ['Instagram', (l) => l.instagram], ['Telegram', (l) => l.telegram],
@@ -567,6 +621,8 @@ async function exportCsv(env, user, at) {
     ['Oxirgi aloqa', (l) => (l.last_contact_at ? new Date((Number(l.last_contact_at) + 5 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ') : '')],
     ['Oxirgi natija', (l) => outcome.get(l.last_outcome)],
     ['Yo‘qotish sababi', (l) => (l.stage === 'lost' ? l.lost_reason : '')],
+    ['Kutilayotgan summa', (l) => l.amount], ['To‘lov sanasi', (l) => l.pay_date],
+    ['Aloqa shaxslari', (l) => people.get(Number(l.id))],
     ['Havola', (l) => l.link]
   ];
   // Telefonlar ("+998 90 ...") formula emas: oldiga ' qo'yilmaydi
@@ -616,7 +672,7 @@ export async function handleApi(request, env, user, url) {
       const q = await queueNext(env, user, body, at);
       return json({ stats: q.stats, card: q.id ? await card(env, user, q.id, at) : null });
     }
-    if (m === 'GET' && path === '/report') return json(await report(env, user, url, at));
+    if (m === 'GET' && path === '/report') return json({ ...(await report(env, user, url, at)), ...(await salesReport(env, user, url, at)) });
     if ((match = path.match(/^\/templates(?:\/(\d+))?$/)) && (m === 'POST' || (m === 'DELETE' && match[1]))) {
       requireAdmin(user);
       if (m === 'POST') return json(await saveTemplate(env, body, Number(match[1]) || null, at));
@@ -637,15 +693,21 @@ export async function handleApi(request, env, user, url) {
       if (m === 'GET') return json(await card(env, user, Number(match[1]), at));
       if (m === 'PATCH') return json(await updateLead(env, user, Number(match[1]), body, at));
     }
-    if (m === 'POST' && (match = path.match(/^\/leads\/(\d+)\/(stage|pipeline|notes|tasks|outcome)$/))) {
+    if (m === 'POST' && (match = path.match(/^\/leads\/(\d+)\/(stage|pipeline|notes|tasks|outcome|deal|people|merge)$/))) {
       const id = Number(match[1]);
-      const fn = { stage: setStage, pipeline: setPipeline, notes: addNote, tasks: addTask, outcome: async (e, u, i, b, a) => saveOutcome(e, u, await getLead(e, u, i), b, a) }[match[2]];
+      const fn = { stage: setStage, pipeline: setPipeline, notes: addNote, tasks: addTask, merge: mergeLead, people: (e, u, i, b, a) => putPerson(e, u, i, null, b, a), deal: async (e, u, i, b, a) => saveDeal(e.DB, await getLead(e, u, i), b, u, a), outcome: async (e, u, i, b, a) => saveOutcome(e, u, await getLead(e, u, i), b, a) }[match[2]];
       return json(await fn(env, user, id, body, at));
     }
     if (m === 'POST' && (match = path.match(/^\/tasks\/(\d+)\/done$/))) return json(await doneTask(env, user, Number(match[1]), body, at));
     if ((match = path.match(/^\/tasks\/(\d+)$/))) {
       if (m === 'PATCH') return json(await editTask(env, user, Number(match[1]), body, at));
       if (m === 'DELETE') return json(await deleteTask(env, user, Number(match[1]), at));
+    }
+    if ((match = path.match(/^\/people\/(\d+)$/)) && (m === 'PATCH' || m === 'DELETE')) {
+      const p = await getPerson(env, user, Number(match[1]));
+      if (m === 'PATCH') return json(await putPerson(env, user, Number(p.lead_id), p, body, at));
+      await deletePerson(env.DB, p, user, at);
+      return json({ ok: true });
     }
     if (m === 'POST' && path === '/users') return json(await addUser(env, user, body, at));
     if (m === 'DELETE' && (match = path.match(/^\/users\/(\d+)$/))) return json(await removeUser(env, user, Number(match[1])));
