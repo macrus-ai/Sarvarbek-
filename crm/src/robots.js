@@ -65,6 +65,22 @@ export const RULES = [
       if (at - last < days * DAY) return null;
       return { key: last, sort: last, title: 'Qayta bog‘lanish', note: `Oxirgi aloqa ${date(Number(l.last_contact_at))} kuni bo‘lgan, keyingi qadam belgilanmagan.` };
     }
+  },
+  {
+    id: 'expired', // oxirida: eski sinovlar shoshilinch vazifalarning kunlik o'rnini egallamasin
+    label: 'Sinovi tugagan, hali gaplashilmagan',
+    hint: 'Sinov tugaganidan shuncha kun o‘tib ham hech kim gaplashmagan bo‘lsa: bog‘lanish. Yaqinda tugaganlari oldin',
+    days: 1,
+    max: 60,
+    match(l, b, days, at) {
+      // Gaplashilgan mijoz bu yerga kirmaydi: unga "Aloqa uzilib qoldi" qaraydi
+      if (l.open_due || l.last_contact_at || b?.access_plan !== 'trial' || b.moderation !== 'approved') return null;
+      const until = Number(b.access_until) || 0;
+      if (!until || at - until < days * DAY) return null;
+      const ads = Number(b.ads) || 0;
+      const how = b.phone ? 'Qo‘ng‘iroq qilib' : 'Botda telefoni yo‘q, Telegram’dan yozib';
+      return { key: until, sort: -until, title: 'Sinovi tugagan: bog‘lanish', note: `Bepul sinov ${date(until)} kuni tugagan. ${ads ? `Joylagan vazifalari: ${ads} ta.` : 'Bitta ham vazifa joylamagan.'} ${how}, nima to‘xtatganini so‘rang va hozirgi taklifni ayting.` };
+    }
   }
 ];
 
