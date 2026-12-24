@@ -63,6 +63,23 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 - Sovuq mijoz "Ko'tarmadi"da voronkaga chiqmaydi, vazifasi "Bugun"da ko'rinadi.
 - Yo'qotilgan mijoz jadvalda javob bersa, botda ro'yxatdan o'tsa yoki unga yangi vazifa qo'yilsa, o'zi qaytadi.
 
+## Robotlar (avtomatik vazifalar)
+
+CRM dushanba–shanba kuni bir marta, 09:00 dan keyin mijozlarni tekshiradi va vazifani o'zi qo'yadi (`src/robots.js`, `src/clock.js` chaqiradi). Vazifalar 10:00 dan 15 daqiqa oraliq bilan qo'yiladi, sababi izohda turadi, eslatma odatdagidek keladi.
+
+| Qoida | Qachon | Vazifa |
+|---|---|---|
+| Sinov tugayapti | Bepul sinov tugashiga 3 kun yoki kamroq qoldi | Ta'rifni taklif qilish |
+| Ro'yxatdan o'tdi, vazifa joylamadi | Botda tasdiqlangan, sinovda, 2 kunda bitta ham vazifa yo'q | Birinchi vazifani birga joylash |
+| Aloqa uzilib qoldi | Gaplashilgan mijoz bilan 7 kun aloqa yo'q (vazifa natijasiz yopilgan bo'lsa, o'shandan sanaladi) | Qayta bog'lanish |
+
+- Admin har qoidani Sozlamalar bo'limida o'chiradi yoki kun sonini o'zgartiradi.
+- Ochiq vazifasi bor mijozga tegilmaydi. Istisno: sinov tugayapti, vazifa esa sinovdan keyinga qo'yilgan.
+- Hali hech kim gaplashmagan mijozga "Aloqa uzilib qoldi" ishlamaydi, u "Qo'ng'iroqlar" navbatida qoladi. Botdan kelgan gaplashilmagan biznesga vazifa qo'yilsa, u navbatdan "Bugun"dagi vazifalarga o'tadi.
+- Bitta sababga bitta vazifa (`robot_runs`): o'chirilgan vazifa qayta chiqmaydi.
+- Bir odamga kuniga ko'pi bilan 10 ta, shoshilinchi oldin. Mas'ulsiz mijozniki adminga tushadi.
+- Budilnik (`src/clock.js`) `CRM_VAPID_JWK` bo'lgandagina ishlaydi, robotlar ham shunga bog'liq.
+
 ## Jadval va qo'lda tahrir
 
 - CRM'da qo'lda o'zgartirilgan nom, soha, viloyat, manzil, Instagram va Telegram himoyalangan (`leads.manual_fields`), jadval sinxroni ularga tegmaydi. Telefonlar faqat qo'shiladi.
@@ -135,6 +152,7 @@ Sinxron bir soatdan ko'p bo'lmasa, CRM "Bugun" sahifasida ogohlantiradi.
   - `src/sync.js`: jadval sinxroni va qaytib yozish.
   - `src/work.js`: aloqa natijasi, mijozni xodimga yuborish, eslatmalar, qo'ng'iroqlar navbati, hisobot, tayyor matnlar.
   - `src/digest.js`: monitoring guruhiga soatbay va kunlik hisobot.
+  - `src/robots.js`: avtomatik vazifalar.
   - `src/push.js`, `src/clock.js`: push-bildirishnoma va har daqiqalik budilnik. `public/sw.js`: qurilmadagi fon skripti.
   - `src/leads.js`: lidlarni qabul qilish, dublikatlar, bosqichlar.
   - `src/keys.js`: telefon, Instagram va Telegram kalitlarini ajratish.

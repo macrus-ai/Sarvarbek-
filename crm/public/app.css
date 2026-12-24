@@ -265,6 +265,10 @@ a.chip { text-decoration: none; }
 .script { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 10px; }
 .offscreen { position: fixed; left: -999px; top: 0; }
 .form textarea.tall { min-height: 260px; }
+.robot { gap: 6px; margin: 14px 0; }
+.robot > .hint { font-size: 13px; color: var(--muted); }
+.form label.robot-days { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.form .robot-days input { width: 84px; }
 
 /* ---------- Qo'ng'iroqlar navbati ---------- */
 .day-line { margin: -12px 0 16px; color: var(--muted); }
