@@ -26,9 +26,19 @@ database_id = "102a75de-23cd-47e9-9345-c4d10eb9e65e"
 [observability]
 enabled = true
 
-# Cron yo'q: jadval sinxroni (Apps Script, har 10 daqiqa) CRM uchun "soat" vazifasini ham bajaradi.
+# Eslatma budilnigi (src/clock.js): har daqiqada push yuboradi. Cron emas, chunki bepul tarifda akkauntga 5 ta cron beriladi.
+[[durable_objects.bindings]]
+name = "CLOCK"
+class_name = "Clock"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Clock"]
+
+# Cron yo'q: qolgan davriy ishlar uchun jadval sinxroni (Apps Script, har 10 daqiqa) "soat" vazifasini bajaradi.
 
 # Maxfiy qiymatlar (crm.yml GitHub secretlaridan qo'yadi, wrangler.toml ga yozilmaydi):
 #   BOT_TOKEN  — @miqyosbot tokeni (MIQYOS_BOT_TOKEN): faqat kirish havolasini yuborish (sendMessage) va sinxron kaliti uchun
 #   ADMIN_IDS  — CRM'da doim admin bo'ladiganlar (vergul bilan)
+#   VAPID_JWK  — push-bildirishnoma kaliti (P-256, JWK). Bo'lmasa push o'chiq. Almashtirilsa, hamma qurilmada qayta yoqish kerak
 #   MONITOR_BOT_TOKEN, MONITOR_CHAT_ID — ixtiyoriy: kunlik hisobotni guruhga yuboradigan monitoring boti va guruh raqami

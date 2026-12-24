@@ -6,6 +6,8 @@ import { EDITABLE_FIELDS, effectiveStage, Ingest, logActivity, MANUAL_STAGES, SO
 import { backfillSearch, getSetting, setSetting } from './sync.js';
 import { clearFails, LOGIN_RE, normLogin } from './auth.js';
 import { adminIds, bad, clean, CRM_USER_BASE, DAY, endOfToday, hashPassword, HttpError, isManagedId, json, normSearch, now, sheetText, startOfDay } from './util.js';
+import { armClock } from './clock.js';
+import { publicKey, pushUser, subscribe, testPush, unsubscribe } from './push.js';
 import { ackReminders, addTaskStmt, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, lostStmts, OUTCOMES, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
 
 const PAGE = 50;
@@ -588,15 +590,25 @@ export async function handleApi(request, env, user, url) {
   let match;
   try {
     if (m === 'GET' && path === '/me') {
-      return json({ user: { tg_id: user.tg_id, name: user.name, role: user.role, login: user.login, has_password: user.has_password }, users: await usersMap(env, user), stages: STAGES, sources: SOURCES, outcomes: OUTCOMES, lost_codes: LOST_CODES, templates: await listTemplates(env.DB), trial_ending_days: TRIAL_ENDING_DAYS });
+      return json({ user: { tg_id: user.tg_id, name: user.name, role: user.role, login: user.login, has_password: user.has_password }, users: await usersMap(env, user), stages: STAGES, sources: SOURCES, outcomes: OUTCOMES, lost_codes: LOST_CODES, templates: await listTemplates(env.DB), trial_ending_days: TRIAL_ENDING_DAYS, push_key: publicKey(env) });
     }
     if (m === 'GET' && path === '/today') return json(await today(env, user, url, at));
     if (m === 'GET' && path === '/due') return json(await dueInfo(env, user, at));
     if (m === 'POST' && path === '/due/ack') return json(await ackReminders(env, user, body, at));
     if (m === 'POST' && path === '/assign') {
       requireAdmin(user);
-      return json(await assignLeads(env, user, body, at));
+      const r = await assignLeads(env, user, body, at);
+      // Mijoz yuborilgan bo'ldi: bildirishnoma ketmasa ham xato emas, sahifada baribir ko'rinadi
+      if (r.ok && r.count && Number(body.owner_id) !== user.tg_id) await pushUser(env, Number(body.owner_id), at).catch((e) => console.warn('push failed:', e?.name));
+      return json(r);
     }
+    if (m === 'POST' && path === '/push') {
+      const r = await subscribe(env, user, body, at);
+      await armClock(env);
+      return json(r);
+    }
+    if (m === 'POST' && path === '/push/test') return json(await testPush(env, user, body, at));
+    if (m === 'POST' && path === '/push/off') return json(await unsubscribe(env, user, body));
     if (m === 'GET' && path === '/queue') return json(await queueStats(env, user, clean(url.searchParams.get('region'), 100), at));
     if (m === 'POST' && path === '/queue/next') {
       const q = await queueNext(env, user, body, at);

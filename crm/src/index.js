@@ -8,8 +8,11 @@
 
 import { handleApi } from './api.js';
 import { authPage, completeLogin, currentUser, logout, passwordLogin, requestLogin } from './auth.js';
+import { armClock, Clock } from './clock.js';
 import { handleSheetSync } from './sync.js';
 import { json } from './util.js';
+
+export { Clock };
 
 export default {
   async fetch(request, env) {
@@ -17,7 +20,11 @@ export default {
     const { pathname } = url;
     const m = request.method;
     try {
-      if (pathname === '/sync/sheet' && m === 'POST') return await handleSheetSync(request, env);
+      if (pathname === '/sync/sheet' && m === 'POST') {
+        const res = await handleSheetSync(request, env);
+        if (res.ok) await armClock(env); // eslatma budilnigi to'xtab qolgan bo'lsa, qayta yonadi
+        return res;
+      }
       if (pathname === '/auth/request' && m === 'POST') {
         if (request.headers.get('origin') !== url.origin) return json({ ok: false }, 403);
         return await requestLogin(request, env);

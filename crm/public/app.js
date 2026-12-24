@@ -1148,7 +1148,7 @@
     view.replaceChildren(...[
       h('h1', { class: 'page-title' }, 'Sozlamalar'),
       admin ? sec('Foydalanuvchilar', h('ul', { class: 'rows' }, userRows), h('h3', { class: 'sub' }, 'Yangi xodim'), userForm) : null,
-      sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. CRM brauzerda ochiq tursin.'), notifyBtn() || (canNotify() && Notification.permission === 'granted' ? h('p', { class: 'empty' }, 'Boshqa oynada ishlayotganingizda ham kompyuter bildirishnomasi chiqadi.') : null)),
+      sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. Bildirishnoma yoqilsa, CRM yopiq bo‘lsa ham telefon yoki kompyuterda chiqadi.'), pushBox()),
       tplSec,
       admin ? sec('Agentlar jadvali',
         h('dl', { class: 'kv' },
@@ -1176,6 +1176,94 @@
   const alerted = new Set();
   let pollSeq = 0;
   const canNotify = () => typeof Notification === 'function';
+
+  /* Push: CRM yopiq bo'lsa ham eslatma (public/sw.js). iPhone'da faqat bosh ekranga qo'shilgan CRM'da ishlaydi. */
+  const canPush = () => Boolean(state.pushKey) && canNotify() && 'serviceWorker' in navigator && 'PushManager' in window;
+  const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const swReady = 'serviceWorker' in navigator ? navigator.serviceWorker.register('/sw.js').catch(() => null) : Promise.resolve(null);
+  let pushOn = null; // shu qurilmaning obuna manzili
+  async function subscribePush() {
+    if (!(await swReady)) throw new Error('Brauzer bildirishnomaga ruxsat bermadi');
+    const reg = await navigator.serviceWorker.ready;
+    const opts = { userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(state.pushKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)) };
+    let sub;
+    try {
+      sub = await reg.pushManager.subscribe(opts);
+    } catch (e) {
+      // Kalit almashgan bo'lsa, eski obuna bekor qilinib, qaytadan olinadi
+      const old = await reg.pushManager.getSubscription();
+      if (!old) throw new Error('Bildirishnoma yoqilmadi. Internetni tekshirib, qayta urinib ko‘ring.', { cause: e });
+      await old.unsubscribe();
+      sub = await reg.pushManager.subscribe(opts);
+    }
+    await api('POST', '/push', { endpoint: sub.endpoint });
+    pushOn = sub.endpoint;
+  }
+  const pushOff = () => { try { return localStorage.getItem('crm-push') === 'off'; } catch { return false; } };
+  const setPushOff = (off) => { try { if (off) localStorage.setItem('crm-push', 'off'); else localStorage.removeItem('crm-push'); } catch { /* xotira yopiq */ } };
+  // Har ochilganda obuna joriy sessiyaga bog'lanadi (chiqib, qayta kirilgan bo'lishi mumkin)
+  async function syncPush() {
+    pushOn = null;
+    if (!canPush() || Notification.permission !== 'granted' || pushOff()) return;
+    try { await subscribePush(); } catch { return; }
+    reminders.querySelector('.push-ask')?.remove();
+    if (/^#\/sozlamalar/.test(location.hash) && drawer.hidden) drawPushBox();
+  }
+  async function enablePush() {
+    // Ruxsat bosilgan zahoti so'raladi: iPhone kechiksa rad etadi
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') return toast('Ruxsat berilmadi. Brauzer sozlamalarida CRM uchun bildirishnomani yoqing.');
+    setPushOff(false);
+    if (!(await run(async () => { await subscribePush(); return true; }))) return;
+    toast('Yoqildi. CRM yopiq bo‘lsa ham eslatma chiqadi.');
+    reminders.querySelector('.push-ask')?.remove();
+    drawPushBox();
+  }
+  async function disablePush() {
+    const endpoint = pushOn;
+    if (!(await run(() => api('POST', '/push/off', { endpoint })))) return;
+    setPushOff(true);
+    pushOn = null;
+    const reg = await swReady;
+    await (await reg?.pushManager.getSubscription())?.unsubscribe();
+    toast('Shu qurilmada o‘chirildi');
+    drawPushBox();
+  }
+  function pushBox() {
+    const btn = (cls, label, fn) => h('button', { class: cls, type: 'button', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await fn(); } finally { b.disabled = false; } } }, label);
+    const box = (...kids) => h('div', { id: 'pushBox' }, ...kids);
+    if (!state.pushKey) return box(h('p', { class: 'empty' }, 'CRM yopiq paytdagi bildirishnoma hali sozlanmagan. CRM brauzerda ochiq tursin.'));
+    if (!canPush()) {
+      return box(h('p', { class: 'warnbox' }, isIos
+        ? 'iPhone’da: Safari’da CRM’ni oching, “Ulashish” → “Bosh ekranga qo‘shish” ni bosing. Keyin CRM’ni yangi belgidan ochib kiring va shu yerda bildirishnomani yoqing (iOS 16.4 yoki yangiroq).'
+        : 'Bu brauzer CRM yopiq paytdagi bildirishnomani qo‘llamaydi. Chrome’da oching.'));
+    }
+    if (Notification.permission === 'denied') return box(h('p', { class: 'warnbox' }, 'Bildirishnoma brauzerda taqiqlangan. Manzil qatoridagi belgini bosib, CRM uchun “Bildirishnomalar”ga ruxsat bering va sahifani yangilang.'));
+    if (!pushOn) return box(h('p', null, 'Har qurilmada bir marta yoqiladi.'), h('div', { class: 'actions' }, btn('btn btn-primary btn-small', 'Bildirishnomani yoqish', enablePush)));
+    return box(h('p', null, 'Shu qurilmada yoqilgan: CRM yopiq bo‘lsa ham eslatma chiqadi.'),
+      h('div', { class: 'actions' },
+        btn('btn btn-small', 'Sinov xabari', async () => { if (await run(() => api('POST', '/push/test', { endpoint: pushOn }))) toast('Yuborildi. Bildirishnoma bir necha soniyada chiqadi.'); }),
+        btn('btn-link', 'O‘chirish', disablePush)));
+  }
+  const drawPushBox = () => $('#pushBox')?.replaceWith(pushBox());
+  // Bildirishnomadan ochilgan mijoz: eslatma ko'rildi deb belgilanadi
+  function openPushed(lead, task) {
+    if (task) api('POST', '/due/ack', { ids: [task] }).then(poll).catch(() => null);
+    return openLead(lead);
+  }
+  navigator.serviceWorker?.addEventListener('message', (e) => {
+    if (!e.data?.open || !state.me?.has_password) return;
+    if (e.data.lead) openPushed(Number(e.data.lead), Number(e.data.task));
+    else poll();
+  });
+  // Boshqa joyda ko'rilgan eslatmaning bildirishnomasi ekranda qolib ketmasin
+  async function closeOldNotes(d) {
+    const reg = canPush() && Notification.permission === 'granted' && (await swReady);
+    if (!reg) return;
+    const live = new Set(d.reminders.map((r) => `t:${r.id}:${r.due_at}`));
+    if (d.new_leads) live.add('new');
+    for (const n of await reg.getNotifications()) if ((n.tag === 'new' || n.tag.startsWith('t:')) && !live.has(n.tag)) n.close();
+  }
   let audio = null;
   // Brauzer ovozga faqat foydalanuvchi sahifani bir marta bosgandan keyin ruxsat beradi
   document.addEventListener('pointerdown', () => {
@@ -1195,16 +1283,16 @@
     });
   }
   function systemNote(title, body, onclick) {
-    if (!canNotify() || Notification.permission !== 'granted' || document.hasFocus()) return;
+    // Push yoqilgan bo'lsa, bildirishnomani fon skripti ko'rsatadi (ikki marta chiqmasin)
+    if (pushOn || !canNotify() || Notification.permission !== 'granted' || document.hasFocus()) return;
     try {
       const n = new Notification(title, { body });
       n.onclick = () => { window.focus(); n.close(); onclick(); };
     } catch { /* Android Chrome bunga ruxsat bermaydi, sahifadagi eslatma yetarli */ }
   }
   function notifyBtn() {
-    if (!canNotify() || Notification.permission !== 'default') return null;
-    const b = h('button', { class: 'btn-link', type: 'button', onclick: async () => { const p = await Notification.requestPermission(); b.remove(); if (p === 'granted') toast('Yoqildi'); } }, 'Boshqa oynada ishlaganimda ham ko‘rsatilsin');
-    return b;
+    if (!canPush() || pushOn || Notification.permission !== 'default') return null;
+    return h('button', { class: 'btn-link push-ask', type: 'button', onclick: enablePush }, 'CRM yopiq bo‘lsa ham eslatilsin');
   }
   function stopReminders() {
     pollSeq += 1;
@@ -1223,7 +1311,7 @@
     if (!state.me?.has_password) return;
     const my = ++pollSeq;
     const d = await api('GET', '/due').catch(() => null); // aloqa uzilsa, keyingi safar
-    if (d && my === pollSeq && state.me) drawReminders(d);
+    if (d && my === pollSeq && state.me) { drawReminders(d); closeOldNotes(d).catch(() => null); }
   }
   function drawReminders(d) {
     setBadge(d.due);
@@ -1289,6 +1377,7 @@
     state.outcomes = me.outcomes;
     state.lostCodes = me.lost_codes;
     state.templates = me.templates;
+    state.pushKey = me.push_key;
     try { state.who = localStorage.getItem('crm-who'); } catch { /* xotira yopiq */ }
     if (state.who && !['me', 'all'].includes(state.who) && !(state.me.role === 'admin' && userName(state.who))) state.who = null;
     if (!state.me.has_password) return renderSetPassword();
@@ -1296,8 +1385,13 @@
     $('#addLead').hidden = false;
     $('#meLink').hidden = false;
     $('#meLink').textContent = state.me.name;
+    // Bildirishnoma bosilib ochilgan: mijoz kartasi (kirish so'ralgan bo'lsa ham, kirgandan keyin)
+    const want = location.hash.match(/[?&]lead=(\d+)(?:&task=(\d+))?/);
+    if (want) history.replaceState(null, '', '#/bugun');
     if (!location.hash) location.hash = '#/bugun';
     route();
+    if (want) openPushed(Number(want[1]), Number(want[2]));
+    syncPush();
   }
   $('#addLead').addEventListener('click', openNewLead);
   window.addEventListener('hashchange', () => { hideDrawer(); route(); });
