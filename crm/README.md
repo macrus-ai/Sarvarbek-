@@ -72,6 +72,7 @@ CRM dushanba–shanba kuni bir marta, 09:00 dan keyin mijozlarni tekshiradi va v
 | Sinov tugayapti | Bepul sinov tugashiga 3 kun yoki kamroq qoldi | Ta'rifni taklif qilish |
 | Ro'yxatdan o'tdi, vazifa joylamadi | Botda tasdiqlangan, sinovda, 2 kunda bitta ham vazifa yo'q | Birinchi vazifani birga joylash |
 | Aloqa uzilib qoldi | Gaplashilgan mijoz bilan 7 kun aloqa yo'q (vazifa natijasiz yopilgan bo'lsa, o'shandan sanaladi) | Qayta bog'lanish |
+| Sinovi tugagan, hali gaplashilmagan | Tasdiqlangan biznesning bepul sinovi tugaganiga 1 kun yoki ko'proq bo'ldi, hech kim gaplashmagan | Bog'lanish (yaqinda tugaganlari oldin) |
 
 - Admin har qoidani Sozlamalar bo'limida o'chiradi yoki kun sonini o'zgartiradi.
 - Ochiq vazifasi bor mijozga tegilmaydi. Istisno: sinov tugayapti, vazifa esa sinovdan keyinga qo'yilgan.
