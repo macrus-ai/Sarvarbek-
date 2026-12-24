@@ -286,6 +286,7 @@ async function updateLead(env, user, id, body, at) {
   const manual = [];
   const addForm = { phone: clean(body.add_phone, 200), instagram: clean(body.add_instagram, 200), telegram: clean(body.add_telegram, 200) };
   const added = keysOfManual(addForm);
+  if (added.length > 8) throw bad('Bir martada ko‘pi bilan 8 ta aloqa qo‘shing');
   requireKeys(addForm, added);
   const changes = [];
   for (const [k, max] of Object.entries(EDITABLE)) {
@@ -335,7 +336,6 @@ async function updateLead(env, user, id, body, at) {
     args.push(withManual(l.manual_fields, manual.filter((k) => EDITABLE_FIELDS.has(k))));
     sets.push(`manual_fields = ?${args.length}`);
   }
-  if (body.owner_id !== undefined) sets.push('queue_at = NULL');
   args.push(at);
   sets.push(`updated_at = ?${args.length}`);
   args.push(id);
@@ -386,7 +386,7 @@ async function addNote(env, user, id, body, at) {
   if (!text) throw bad('Izoh bo‘sh');
   const kind = body.kind === 'call' ? 'call' : 'note';
   await logActivity(env.DB, id, kind, text, user.tg_id, at);
-  if (kind === 'call') await env.DB.prepare('UPDATE leads SET updated_at = ?1, last_contact_at = ?1, last_contact_by = ?2, queue_at = NULL WHERE id = ?3').bind(at, user.tg_id, id).run();
+  if (kind === 'call') await env.DB.prepare('UPDATE leads SET updated_at = ?1, last_contact_at = ?1, last_contact_by = ?2 WHERE id = ?3').bind(at, user.tg_id, id).run();
   else await env.DB.prepare('UPDATE leads SET updated_at = ?1 WHERE id = ?2').bind(at, id).run();
   return { ok: true };
 }
@@ -470,7 +470,7 @@ async function removeUser(env, user, id) {
   // Ishi egasiz qolmasin: mijozlari bo'shaydi, ochiq vazifalari chiqargan adminga o'tadi
   await env.DB.batch([
     env.DB.prepare('DELETE FROM auth_tokens WHERE tg_id = ?1').bind(id),
-    env.DB.prepare('UPDATE leads SET owner_id = NULL, queue_at = NULL WHERE owner_id = ?1').bind(id),
+    env.DB.prepare('UPDATE leads SET owner_id = NULL WHERE owner_id = ?1').bind(id),
     env.DB.prepare('UPDATE tasks SET assignee_id = ?1 WHERE assignee_id = ?2 AND done_at IS NULL').bind(user.tg_id, id)
   ]);
   return { ok: true };

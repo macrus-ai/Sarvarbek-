@@ -9,7 +9,8 @@ ALTER TABLE leads ADD COLUMN last_outcome TEXT;
 -- Ketma-ket ko'tarilmagan qo'ng'iroqlar (gaplashilsa 0 bo'ladi)
 ALTER TABLE leads ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE leads ADD COLUMN lost_code TEXT;
--- Navbat: kim qachon oldi (2 soat ishlanmasa bo'shaydi) va qachon o'tkazib yuborildi
+-- Navbat: kim qachon oldi (2 soat ishlanmasa bo'shaydi, mas'ulga tegmaydi) va qachon o'tkazib yuborildi
+ALTER TABLE leads ADD COLUMN queue_by INTEGER;
 ALTER TABLE leads ADD COLUMN queue_at INTEGER;
 ALTER TABLE leads ADD COLUMN queue_skip_at INTEGER;
 CREATE INDEX leads_queue ON leads (in_pipeline, last_contact_at);

@@ -30,7 +30,7 @@ export const LOST_CODES = {
 // Yo'qotish sababi: tayyor kod + ixtiyoriy izoh. Kod berilmasa, izohning o'zi (kod "other").
 export function lostReason(code, note) {
   const text = clean(note, 500);
-  if (!LOST_CODES[code]) {
+  if (!Object.hasOwn(LOST_CODES, String(code))) {
     if (!text) throw bad('Yo‘qotish sababini tanlang');
     return { code: 'other', text };
   }
@@ -41,7 +41,7 @@ export function lostReason(code, note) {
 // Lidni "Yo'qotildi" qiladi va ochiq vazifalarini yopadi. Sovuq bazadagi lid voronkaga chiqarilmaydi.
 export function lostStmts(db, l, reason, userId, at) {
   return [
-    db.prepare("UPDATE leads SET stage = 'lost', lost_reason = ?1, lost_code = ?2, queue_at = NULL, updated_at = ?3 WHERE id = ?4").bind(reason.text, reason.code, at, l.id),
+    db.prepare("UPDATE leads SET stage = 'lost', lost_reason = ?1, lost_code = ?2, updated_at = ?3 WHERE id = ?4").bind(reason.text, reason.code, at, l.id),
     db.prepare('UPDATE tasks SET done_at = ?1 WHERE lead_id = ?2 AND done_at IS NULL').bind(at, l.id),
     activityStmt(db, l.id, 'stage', `Bosqich: ${l.in_pipeline ? stageLabel(l.stage) : 'Baza'} → ${stageLabel('lost')}. Sabab: ${reason.text}`, at, userId, `lost:${reason.code}`)
   ];
@@ -72,6 +72,14 @@ export async function saveOutcome(env, user, l, body, at) {
   const lost = o.lost ? lostReason(body.lost_code, body.lost_note) : null;
   const next = !lost && body.next ? await parseTask(db, body.next, user, at) : null;
 
+  // Aloqa uzilib, so'rov qayta yuborilgan bo'lsa, ikkinchi marta yozilmaydi
+  const text = [o.label, note].filter(Boolean).join('. ');
+  const same = await db
+    .prepare('SELECT 1 AS x FROM activities WHERE lead_id = ?1 AND user_id = ?2 AND outcome = ?3 AND text = ?4 AND created_at > ?5')
+    .bind(id, user.tg_id, o.id, text, at - 60)
+    .first();
+  if (same) return { ok: true };
+
   const { results: open } = await db.prepare('SELECT id FROM tasks WHERE lead_id = ?1 AND done_at IS NULL').bind(id).all();
   const wanted = new Set((Array.isArray(body.close_tasks) ? body.close_tasks : []).map(Number));
   const close = open.map((t) => Number(t.id)).filter((t) => wanted.has(t));
@@ -79,19 +87,19 @@ export async function saveOutcome(env, user, l, body, at) {
   // Voronkadagi mijoz keyingi qadamsiz qolmasin
   // Navbatdan chiqqan sovuq mijoz ham ("ko'tarmadi", "keyinroq") izsiz yo'qolmasin
   const mustPlan = l.in_pipeline || promoted || o.id === 'callback' || (o.id === 'no_answer' && Number(l.attempts) < 2);
-  if (!lost && !next && open.length === close.length && mustPlan && l.stage !== 'lost') throw bad('Keyingi qadamni belgilang');
+  if (!lost && !next && open.length === close.length && mustPlan && (l.stage !== 'lost' || o.id === 'callback')) throw bad('Keyingi qadamni belgilang');
 
   const stmts = [
-    // Mas'ulsiz mijoz birinchi ishlagan odamniki bo'ladi (navbatdagi vaqtinchalik band ham shu yerda doimiyga aylanadi)
+    // Mas'ulsiz mijoz birinchi ishlagan odamniki bo'ladi
     db
       .prepare(
-        `UPDATE leads SET last_contact_at = ?1, last_contact_by = ?2, last_outcome = ?3, updated_at = ?1, queue_at = NULL,
+        `UPDATE leads SET last_contact_at = ?1, last_contact_by = ?2, last_outcome = ?3, updated_at = ?1,
            attempts = CASE WHEN ?4 = 1 THEN 0 WHEN ?3 = 'no_answer' THEN attempts + 1 ELSE attempts END,
-           owner_id = CASE WHEN owner_id IS NULL OR (queue_at IS NOT NULL AND last_contact_at IS NULL) THEN ?2 ELSE owner_id END
+           owner_id = COALESCE(owner_id, ?2)
          WHERE id = ?5`
       )
       .bind(at, user.tg_id, o.id, o.talked ? 1 : 0, id),
-    activityStmt(db, id, o.message ? 'message' : 'call', [o.label, note].filter(Boolean).join('. '), at, user.tg_id, o.id)
+    activityStmt(db, id, o.message ? 'message' : 'call', text, at, user.tg_id, o.id)
   ];
   for (const t of close) stmts.push(db.prepare('UPDATE tasks SET done_at = ?1 WHERE id = ?2 AND done_at IS NULL').bind(at, t));
   if (lost) {
@@ -123,7 +131,8 @@ const CLAIM_TTL = 2 * 3600; // navbatdan olib, ishlamay qo'yilgan mijoz 2 soatda
 
 // Bo'sh yoki o'zimniki, telefoni bor, hali hech kim gaplashmagan va ochiq vazifasi yo'q mijozlar. ?1 = men, ?2 = band muddati, ?4 = pullik ta'rifdagilar
 const QUEUE_WHERE = `COALESCE(l.bot_tg_id, 0) NOT IN (SELECT value FROM json_each(?4)) AND l.stage != 'lost' AND l.last_contact_at IS NULL
-  AND (l.owner_id IS NULL OR l.owner_id = ?1 OR (l.queue_at IS NOT NULL AND l.queue_at < ?2))
+  AND (l.owner_id IS NULL OR l.owner_id = ?1)
+  AND (l.queue_by IS NULL OR l.queue_by = ?1 OR COALESCE(l.queue_at, 0) < ?2)
   AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')
   AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL)`;
 const QUEUE_SOURCE = {
@@ -154,28 +163,24 @@ export async function queueNext(env, user, body, at) {
   const source = QUEUE_SOURCE[body.source] ? body.source : 'cold';
   const region = clean(body.region, 100);
   const paid = await paidIds(env, at);
-  if (body.skip) {
+  if (Number(body.skip) > 0) {
     await db
-      .prepare('UPDATE leads SET queue_skip_at = ?1, owner_id = CASE WHEN queue_at IS NOT NULL THEN NULL ELSE owner_id END, queue_at = NULL WHERE id = ?2 AND owner_id = ?3 AND last_contact_at IS NULL')
+      .prepare('UPDATE leads SET queue_skip_at = ?1, queue_by = NULL, queue_at = NULL WHERE id = ?2 AND queue_by = ?3')
       .bind(at, Number(body.skip), user.tg_id)
       .run();
   }
   const { results } = await db
     .prepare(
-      `SELECT l.id, l.owner_id FROM leads l WHERE ${QUEUE_SOURCE[source]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.region = ?3)
-       ORDER BY l.queue_skip_at IS NOT NULL, l.queue_skip_at, (l.owner_id IS NOT NULL AND l.owner_id = ?1) DESC, l.queue_at IS NULL,
+      `SELECT l.id FROM leads l WHERE ${QUEUE_SOURCE[source]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.region = ?3)
+       ORDER BY COALESCE(l.queue_by = ?1, 0) DESC, l.queue_skip_at IS NOT NULL, l.queue_skip_at, l.owner_id IS NULL,
          COALESCE(l.sheet_date, strftime('%Y-%m-%d', l.created_at, 'unixepoch')) DESC, l.id DESC LIMIT 6`
     )
     .bind(user.tg_id, at - CLAIM_TTL, region, paid)
     .all();
   let id = null;
   for (const r of results) {
-    if (Number(r.owner_id) === user.tg_id) {
-      id = Number(r.id);
-      break;
-    }
     const got = await db
-      .prepare('UPDATE leads SET owner_id = ?1, queue_at = ?2 WHERE id = ?3 AND last_contact_at IS NULL AND (owner_id IS NULL OR (queue_at IS NOT NULL AND queue_at < ?4))')
+      .prepare('UPDATE leads SET queue_by = ?1, queue_at = ?2 WHERE id = ?3 AND last_contact_at IS NULL AND (owner_id IS NULL OR owner_id = ?1) AND (queue_by IS NULL OR queue_by = ?1 OR COALESCE(queue_at, 0) < ?4)')
       .bind(user.tg_id, at, r.id, at - CLAIM_TTL)
       .run();
     if (got.meta.changes) {
@@ -183,6 +188,8 @@ export async function queueNext(env, user, body, at) {
       break;
     }
   }
+  // Bir odamda bitta band: manba yoki viloyat almashtirilsa, oldingisi bo'shaydi
+  await db.prepare('UPDATE leads SET queue_by = NULL, queue_at = NULL WHERE queue_by = ?1 AND id != ?2').bind(user.tg_id, id || 0).run();
   return { id, stats: await queueStats(env, user, region, at, paid) };
 }
 

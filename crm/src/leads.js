@@ -297,6 +297,7 @@ export async function ingestSheetRows(db, rows, at = now()) {
     const f = sheetFields(row.data, keys);
     const prev = known.get(row.key);
     let l = prev ? ing.leads.get(prev.lead_id) : null;
+    let before = prev?.status || null; // oldingi holat: qator kaliti o'zgargan bo'lsa, liddagisi
 
     if (l) {
       // Jadvaldagi bo'sh katak CRM yoki bot to'ldirgan maydonni o'chirmasin (jadval maydonlari esa to'liq yangilanadi)
@@ -314,6 +315,7 @@ export async function ingestSheetRows(db, rows, at = now()) {
       const ids = ing.matches(keys);
       l = ids.length ? ing.leads.get(ids[0]) : null;
       if (l) {
+        before = l.sheet_status || null;
         if (!l.sheet_key) {
           for (const [k, v] of Object.entries(f)) if (SHEET_ONLY.includes(k)) l[k] = v; else fill(l, k, v);
           l.sheet_key = row.key;
@@ -328,15 +330,15 @@ export async function ingestSheetRows(db, rows, at = now()) {
       }
     }
     // Voronkaga faqat holat shu safar o'zgarganda: qo'lda bazaga qaytarilgan lid keyingi sinxronda qaytib kelmaydi
-    if (PROMOTE_STATUSES.has(f.sheet_status) && (prev?.status || null) !== f.sheet_status && !l.in_pipeline) {
+    // CRM'ning o'zi jadvalga yozgan holat ham "javob berdi" hisoblanmaydi
+    const answered = PROMOTE_STATUSES.has(f.sheet_status) && before !== f.sheet_status && l.wb_status !== f.sheet_status;
+    if (answered && !l.in_pipeline && l.stage !== 'lost') {
       l.in_pipeline = 1;
       if (l.stage === 'new') l.stage = 'contact';
       ing.activity(l.id, 'stage', `Voronkaga qo‘shildi: jadvalda "${f.sheet_status}"`);
     }
-    // "Yo'qotildi" lid keyin javob bergan bo'lsa, qayta tiklanadi. CRM'ning o'zi jadvalga yozgan holat hisoblanmaydi.
-    if (PROMOTE_STATUSES.has(f.sheet_status) && (prev?.status || null) !== f.sheet_status && l.stage === 'lost' && l.wb_status !== f.sheet_status) {
-      reviveLost(ing, l, `jadvalda "${f.sheet_status}"`);
-    }
+    // "Yo'qotildi" lid keyin javob bergan bo'lsa, qayta tiklanadi
+    if (answered && l.stage === 'lost') reviveLost(ing, l, `jadvalda "${f.sheet_status}"`);
     ing.touch(l);
     ing.attachKeys(l, keys);
     ing.stmts.push(

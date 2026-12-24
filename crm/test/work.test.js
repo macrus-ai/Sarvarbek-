@@ -147,11 +147,18 @@ test('navbat: ikki kishiga bitta raqam tushmaydi, o‘tkazish, manbalar, tugash'
   assert.equal(a.stats.bot, 1);
   // O'tkazib yuborilgani bo'shaydi, boshqasi qolmagani uchun qaytib keladi
   assert.equal((await take(manager, { skip: a.card.lead.id })).card.lead.id, a.card.lead.id);
-  await api(env, manager, 'POST', `/leads/${a.card.lead.id}/outcome`, { outcome: 'callback', next: next() });
+  assert.equal(lead(env, `id = ${a.card.lead.id}`).owner_id, null); // ko'rishning o'zi mas'ul qilmaydi
+  for (let i = 0; i < 2; i += 1) await api(env, manager, 'POST', `/leads/${a.card.lead.id}/outcome`, { outcome: 'callback', next: next() });
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM tasks').get().n, 1); // qayta yuborilgan so'rov ikki marta yozilmaydi
   assert.equal((await take(manager)).card, null);
   const s = (await api(env, manager, 'GET', '/queue')).data;
   assert.deepEqual([s.calls, s.talked], [1, 1]);
   assert.equal((await take(manager, { source: 'bot' })).card.lead.name, 'Botdagi');
+  // Eski bandi qayta ko'rsatilsa, muddati yangilanadi: boshqasiga chiqmaydi
+  env.DB.raw.prepare('UPDATE leads SET queue_at = 1 WHERE queue_by = ?').run(MANAGER);
+  await take(manager, { source: 'bot', skip: 'abc' });
+  assert.equal((await take(admin, { source: 'bot' })).card, null);
+  await take(admin);
   // 2 soat ishlanmagan band mijoz boshqasiga beriladi
   env.DB.raw.prepare('UPDATE leads SET queue_at = ? WHERE id = ?').run(now() - 3 * 3600, b.card.lead.id);
   assert.equal((await take(manager)).card.lead.id, b.card.lead.id);
@@ -266,4 +273,18 @@ test('login qulfi: begona manzildagi xatolar xodimni qulflamaydi', async () => {
   for (let i = 0; i < 5; i += 1) assert.equal((await attempt('1.1.1.1', 'xato')).status, 401);
   assert.equal((await attempt('1.1.1.1', 'parol-12345')).status, 429);
   assert.equal((await attempt('2.2.2.2', 'parol-12345')).status, 200);
+});
+
+test('kaliti o‘zgargan yoki CRM o‘zi yozgan "Javob berdi" yo‘qotilgan mijozni qaytarmaydi', async () => {
+  const { env, manager } = await setup();
+  const base = [1, 2, 3, 4, 5, 6].map((n) => row(n, n === 1 ? { Holat: 'Javob berdi' } : {}));
+  await syncSheet(env, base);
+  const { id } = lead(env, "sheet_status = 'Javob berdi'");
+  await api(env, manager, 'POST', `/leads/${id}/stage`, { stage: 'lost', code: 'expensive' });
+  await syncSheet(env, [row(1, { Holat: 'Javob berdi', Nomi: 'Boshqa nom' }), ...base.slice(1)]);
+  assert.equal(lead(env, `id = ${id}`).stage, 'lost');
+  const two = lead(env, "phones LIKE '%22 02%'").id;
+  env.DB.raw.prepare("UPDATE leads SET wb_status = 'Javob berdi' WHERE id = ?").run(two);
+  await syncSheet(env, [base[0], row(2, { Holat: 'Javob berdi' }), ...base.slice(2)]);
+  assert.equal(lead(env, `id = ${two}`).in_pipeline, 0);
 });

@@ -432,6 +432,8 @@
     } }, buttons, details);
     const draft = keepDraft(form, `out:${lead.id}`);
     drafts.delete(`out:${lead.id}:title`);
+    // Tugallanmagan izoh ko'rinib tursin: natijani tanlash qoladi
+    if (draft.restored && note.value) form.append(h('p', { class: 'empty' }, `Saqlanmagan izohingiz bor: “${note.value.slice(0, 80)}”. Davom etish uchun natijani tanlang.`));
     return form;
   }
 
@@ -720,7 +722,8 @@
   }
   function closeDrawer() {
     if (drawer.hidden) return;
-    const kept = drafts.size;
+    const id = state.openId;
+    const kept = id && [...drafts.keys()].some((k) => k.split(':')[1] === String(id));
     hideDrawer();
     if (kept) toast('Yozganingiz saqlanib turibdi: kartani qayta ochsangiz, davom etasiz');
     if (history.state?.drawer) history.back();

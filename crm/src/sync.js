@@ -114,7 +114,8 @@ export async function backfillSearch(db, limit = 300) {
 
 // Jadvalda yo'qolgan qatorlarni belgilaydi. Ro'yxat bo'sh yoki shubhali darajada qisqa bo'lsa (testCrm, chala o'qilgan jadval) tegmaydi.
 async function markMissing(db, known, listed, at) {
-  if (!known.length || listed.size < known.length * 0.8) return;
+  const live = known.filter((r) => !r.missing_at).length; // avval yo'qolganlar chegaraga kirmaydi
+  if (!live || listed.size < live * 0.8) return;
   const gone = known.filter((r) => !listed.has(r.row_key) && !r.missing_at).map((r) => r.row_key);
   const back = known.filter((r) => listed.has(r.row_key) && r.missing_at).map((r) => r.row_key);
   const sql = 'UPDATE sheet_rows SET missing_at = ?1 WHERE row_key IN (SELECT value FROM json_each(?2))';
