@@ -655,9 +655,9 @@
     }
     const syncChecks = () => { for (const c of box.querySelectorAll('.pick-box input')) c.checked = sel.has(Number(c.dataset.id)); drawBar(); };
     const clearSel = () => { sel.clear(); syncChecks(); };
-    // Shu ro'yxatdagi birinchi n ta bo'sh (xodimga berilmagan, yo'qotilmagan) mijoz
+    // Shu ro'yxatdagi birinchi n ta bo'sh mijoz: hech kim gaplashmagan, xodimga berilmagan, rad etmagan, qo'shilmagan, to'lamagan
     function pickFirst(n) {
-      const free = shown.filter((l) => l.stage !== 'lost' && !staff.some((u) => u.tg_id === Number(l.owner_id))).slice(0, n);
+      const free = shown.filter((l) => !['lost', 'paid'].includes(l.stage) && !l.last_contact_at && !['Rad etdi', "Qo'shildi", 'Qo‘shildi'].includes(l.sheet_status) && !staff.some((u) => u.tg_id === Number(l.owner_id))).slice(0, n);
       if (!free.length) return toast('Bu sahifada bo‘sh mijoz yo‘q, keyingi sahifaga o‘ting', true);
       sel.clear();
       for (const l of free) sel.set(l.id, l.name);
@@ -1229,7 +1229,7 @@
     setBadge(d.due);
     const ack = async (body) => { if (await run(() => api('POST', '/due/ack', body))) await poll(); };
     const openFrom = (r) => { ack({ ids: [r.id] }); return openLead(r.lead_id); };
-    const showNew = () => { ack({ leads_at: d.at }); facets = null; closeDrawer(); if (location.hash === '#/bugun') return route(); location.hash = '#/bugun'; };
+    const showNew = () => { ack({ leads_at: d.at }); facets = null; hideDrawer(); history.replaceState(null, '', '#/bugun'); window.scrollTo(0, 0); return route(); };
     const n = d.reminders.length + (d.new_leads ? 1 : 0);
     document.title = n ? `(${n}) Eslatma · ${TITLE}` : TITLE;
     // O'zgarish bo'lmasa qayta chizilmaydi: bosilayotgan tugma ostidan chiqib ketmasin

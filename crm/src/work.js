@@ -226,12 +226,13 @@ const CLAIM_TTL = 2 * 3600; // navbatdan olib, ishlamay qo'yilgan mijoz 2 soatda
 const QUEUE_WHERE = `COALESCE(l.bot_tg_id, 0) NOT IN (SELECT value FROM json_each(?4)) AND l.stage != 'lost' AND l.last_contact_at IS NULL
   AND (l.owner_id IS NULL OR l.owner_id = ?1)
   AND (l.queue_by IS NULL OR l.queue_by = ?1 OR COALESCE(l.queue_at, 0) < ?2)
-  AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')
   AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL)`;
+const HAS_PHONE = " AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')";
+// Xodimga yuborilgan mijozning telefoni bo'lmasa ham chiqadi: Instagram yoki Telegramga yoziladi
 const QUEUE_SOURCE = {
   mine: 'l.owner_id = ?1',
-  bot: 'l.in_pipeline = 1 AND l.bot_tg_id IS NOT NULL',
-  cold: "l.in_pipeline = 0 AND COALESCE(l.sheet_status, '') NOT IN ('Rad etdi', 'Qo''shildi', 'Qo‘shildi')"
+  bot: `l.in_pipeline = 1 AND l.bot_tg_id IS NOT NULL${HAS_PHONE}`,
+  cold: `l.in_pipeline = 0 AND COALESCE(l.sheet_status, '') NOT IN ('Rad etdi', 'Qo''shildi', 'Qo‘shildi')${HAS_PHONE}`
 };
 
 // Pullik ta'rifdagi mijozga "birinchi qo'ng'iroq" kerak emas

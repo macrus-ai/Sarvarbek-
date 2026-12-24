@@ -14,7 +14,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 
 1. **Hisob ochish.** Admin Sozlamalar → "Yangi xodim" da ism, login va parol beradi (Telegram ID ixtiyoriy). CRM login va parolni nusxa olish uchun bir marta ko'rsatadi.
 2. **Bo'sh boshlanish.** Xodim faqat o'ziga biriktirilgan mijozni ko'radi. Yangi hisobda hech narsa yo'q. Mas'ulsiz mijozlar faqat adminga ko'rinadi.
-3. **Mijoz yuborish.** Admin Baza bo'limida mijozlarni belgilaydi yoki "Birinchi 10 ta" ni bosadi, xodimni tanlab "Yuborish" ni bosadi (bir martada 200 tagacha). Tez tanlash boshqa xodimdagi va yo'qotilgan mijozlarni o'tkazib yuboradi. Yuborilgan mijoz voronkaga chiqadi, yo'qotilgani qayta "Yangi" bo'ladi, ochiq vazifalari yangi xodimga o'tadi. Boshqa xodimdagi mijoz faqat tasdiqdan keyin ko'chadi.
+3. **Mijoz yuborish.** Admin Baza bo'limida mijozlarni belgilaydi yoki "Birinchi 10 ta" ni bosadi, xodimni tanlab "Yuborish" ni bosadi (bir martada 200 tagacha). Tez tanlash faqat bo'sh mijozlarni oladi: gaplashilgan, boshqa xodimdagi, rad etgan, yo'qotilgan, qo'shilgan va to'laganlar o'tkazib yuboriladi (qo'lda belgilasa bo'ladi). Yuborilgan mijoz voronkaga chiqadi, yo'qotilgani qayta "Yangi" bo'ladi, ochiq vazifalari yangi xodimga o'tadi. Boshqa xodimdagi mijoz faqat tasdiqdan keyin ko'chadi.
 4. **Suhbat.** Xodim "Nima bo'ldi?" da natijani tanlaydi va izoh yozadi (suhbat bo'lgan bo'lsa, izoh shart). Keyingi qadamga aniq kun va soat qo'yadi. Izoh vazifaga ham yoziladi.
 5. **Eslatma.** Vaqtidan 20 daqiqa oldin CRM sahifasida eslatma oynasi (mijoz, telefon, izoh) va ovoz chiqadi, "Tushundim" bosilmaguncha turadi. Muddat yoki bajaruvchi o'zgarsa, eslatma qaytadan chiqadi.
    - Eslatma CRM brauzerda ochiq bo'lsa chiqadi (sahifa har 30 soniyada tekshiradi). Yopiq paytda vaqti kelgani CRM ochilganda darhol ko'rinadi.
@@ -24,7 +24,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 
 - **Bugun**: muddati o'tgan va bugungi vazifalar, sinovi yoki ta'rifi tugayotgan bizneslar (bot ma'lumoti), hali hech kim gaplashmagan yangilar, keyingi qadamsiz qolganlar. Bugungi vazifa soati o'tsa ham kun oxirigacha "Bugungi"da turadi. Xodimda faqat o'ziniki, adminda standart "Hammasi".
 - **Qo'ng'iroqlar**: bittadan mijoz chiqadi, natija saqlangach keyingisi o'zi keladi. Xodimga faqat o'ziga yuborilgan mijozlar chiqadi. Adminda ikki manba: "Botdan kelganlar" (pullik ta'rifdagilar kirmaydi) va "Sovuq baza".
-  - Ro'yxatga telefoni bor, hali aloqa qilinmagan, ochiq vazifasi yo'q, bo'sh yoki o'ziniki bo'lgan mijozlar tushadi.
+  - Ro'yxatga telefoni bor (xodimga yuborilganlarda telefonsizi ham, Instagramga yozish uchun), hali aloqa qilinmagan, ochiq vazifasi yo'q, bo'sh yoki o'ziniki bo'lgan mijozlar tushadi.
   - Chiqqan mijoz shu xodimga band qilinadi, boshqasiga ko'rinmaydi. 2 soat ishlanmasa, bo'shaydi. "O'tkazib yuborish" uni navbat oxiriga qo'yadi.
 - **Voronka**: bosqichlar quyida. Kompyuterda kartani sudrab, telefonda kartadagi tugma bilan suriladi.
   - Qo'lda suriladigan bosqichlar: Yangi, Aloqa o'rnatildi, Muzokara, Yo'qotildi. "Yo'qotildi" uchun sabab majburiy: tayyor ro'yxatdan tanlanadi, "Boshqa" bo'lsa yoziladi. Yo'qotilganda ochiq vazifalar yopiladi.

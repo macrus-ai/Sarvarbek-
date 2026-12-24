@@ -504,7 +504,7 @@ async function removeUser(env, user, id) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM auth_tokens WHERE tg_id = ?1').bind(id),
     env.DB.prepare('UPDATE leads SET owner_id = NULL WHERE owner_id = ?1').bind(id),
-    env.DB.prepare('UPDATE tasks SET assignee_id = ?1 WHERE assignee_id = ?2 AND done_at IS NULL').bind(user.tg_id, id)
+    env.DB.prepare('UPDATE tasks SET assignee_id = ?1, remind_ack_at = NULL WHERE assignee_id = ?2 AND done_at IS NULL').bind(user.tg_id, id)
   ]);
   return { ok: true };
 }

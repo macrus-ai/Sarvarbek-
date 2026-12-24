@@ -150,15 +150,31 @@ test('eslatma: 20 daqiqa oldin chiqadi, izohi bilan; tushundim bosilsa ketadi, v
   assert.equal((await due()).length, 0);
 });
 
-test('0004 eski bazaga qo‘llanadi: vazifasi bor egasiz mijoz xodimga o‘tadi, eski vazifa eslatilmaydi', () => {
+test('navbat: xodimga yuborilgan telefonsiz mijoz ham chiqadi, adminning sovuq ro‘yxatida yo‘q; chiqarilgan xodimning eslatmasi adminga keladi', async () => {
+  const { env, admin, a, assign } = await setup(0);
+  await syncSheet(env, [sheetRow({ Sana: '2026-12-10', Nomi: 'Insta', Havola: 'https://www.instagram.com/faqat_insta/', Holat: 'Yangi' })]);
+  const id = env.DB.raw.prepare('SELECT id FROM leads').get().id;
+  assert.equal((await api(env, admin, 'POST', '/queue/next', { source: 'cold' })).data.card, null);
+  await assign([id], a);
+  const q = (await api(env, a.cookie, 'POST', '/queue/next', {})).data;
+  assert.deepEqual([q.card.lead.id, q.stats.mine], [id, 1]);
+  await api(env, a.cookie, 'POST', `/leads/${id}/tasks`, { title: 'T', due_at: now() + 60 });
+  await api(env, a.cookie, 'POST', '/due/ack', { ids: [1] });
+  await api(env, admin, 'DELETE', `/users/${a.id}`);
+  assert.equal((await api(env, admin, 'GET', '/due')).data.reminders.length, 1);
+});
+
+test('0004 eski bazaga qo‘llanadi: vazifa va mas’ul mos keladi, eski vazifa eslatilmaydi', () => {
   const dir = new URL('../migrations/', import.meta.url);
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql') && x < '0004').sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
-  db.exec(`INSERT INTO crm_users (tg_id, name, role, active, created_at) VALUES (1, 'A', 'admin', 1, 1), (2, 'M', 'manager', 1, 1);
-    INSERT INTO leads (id, name, source, search, created_at, updated_at, owner_id) VALUES (1, 'a', 'manual', '', 1, 1, NULL), (2, 'b', 'manual', '', 1, 1, NULL), (3, 'c', 'manual', '', 1, 1, 1);
-    INSERT INTO tasks (lead_id, title, due_at, assignee_id, created_at) VALUES (1, 't', 100, 2, 1), (2, 't', 100, 1, 1), (3, 't', 99999999999, 2, 1);`);
+  db.exec(`INSERT INTO crm_users (tg_id, name, role, active, created_at) VALUES (1, 'A', 'admin', 1, 1), (2, 'M', 'manager', 1, 1), (3, 'N', 'manager', 1, 1);
+    INSERT INTO leads (id, name, source, search, created_at, updated_at, owner_id) VALUES (1, 'a', 'manual', '', 1, 1, NULL), (2, 'b', 'manual', '', 1, 1, NULL), (3, 'c', 'manual', '', 1, 1, 1),
+      (4, 'd', 'manual', '', 1, 1, 1), (5, 'e', 'manual', '', 1, 1, 3);
+    INSERT INTO tasks (lead_id, title, due_at, assignee_id, created_at) VALUES (1, 't', 100, 2, 1), (2, 't', 100, 1, 1), (3, 't', 99999999999, 2, 1), (4, 't', 100, 1, 1), (5, 't', 100, 2, 1);`);
   db.exec(readFileSync(new URL('0004_assign.sql', dir), 'utf8'));
-  assert.deepEqual(db.prepare('SELECT owner_id FROM leads ORDER BY id').all().map((x) => x.owner_id), [2, null, 1]);
-  assert.deepEqual(db.prepare('SELECT remind_ack_at FROM tasks ORDER BY id').all().map((x) => x.remind_ack_at), [100, 100, null]);
+  assert.deepEqual(db.prepare('SELECT owner_id FROM leads ORDER BY id').all().map((x) => x.owner_id), [2, null, 2, 1, 3]);
+  assert.deepEqual(db.prepare('SELECT assignee_id FROM tasks ORDER BY id').all().map((x) => x.assignee_id), [2, 1, 2, 1, 3]);
+  assert.deepEqual(db.prepare('SELECT remind_ack_at FROM tasks ORDER BY id').all().map((x) => x.remind_ack_at), [100, 100, null, 100, 100]);
 });
