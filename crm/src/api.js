@@ -7,7 +7,7 @@ import { backfillSearch, getSetting, setSetting } from './sync.js';
 import { clearFails, LOGIN_RE, normLogin } from './auth.js';
 import { adminIds, bad, clean, CRM_USER_BASE, DAY, endOfToday, hashPassword, HttpError, isManagedId, json, normSearch, now, sheetText, startOfDay } from './util.js';
 import { armClock } from './clock.js';
-import { publicKey, pushUser, subscribe, testPush, unsubscribe } from './push.js';
+import { listDevices, publicKey, pushUser, subscribe, testPush, unsubscribe } from './push.js';
 import { robotStatus, saveRobot } from './robots.js';
 import { ackReminders, addTaskStmt, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, lostStmts, OUTCOMES, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
 
@@ -605,10 +605,11 @@ export async function handleApi(request, env, user, url) {
       return json(r);
     }
     if (m === 'POST' && path === '/push') {
-      const r = await subscribe(env, user, body, at);
+      const r = await subscribe(env, user, body, at, request.headers.get('user-agent'));
       await armClock(env);
       return json(r);
     }
+    if (m === 'GET' && path === '/push/devices') return json(await listDevices(env, user, at));
     if (m === 'POST' && path === '/push/test') return json(await testPush(env, user, body, at));
     if (m === 'POST' && path === '/push/off') return json(await unsubscribe(env, user, body));
     if (m === 'GET' && path === '/queue') return json(await queueStats(env, user, clean(url.searchParams.get('region'), 100), at));

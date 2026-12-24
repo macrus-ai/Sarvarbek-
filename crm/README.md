@@ -88,7 +88,7 @@ CRM dushanba–shanba kuni bir marta, 09:00 dan keyin mijozlarni tekshiradi va v
 
 ## Bildirishnoma (CRM yopiq bo'lsa ham)
 
-Har kim har qurilmada bir marta yoqadi: Sozlamalar → Eslatmalar → "Bildirishnomani yoqish", keyin "Sinov xabari" bilan tekshiradi. Yangi mijoz yuborilganda ham keladi. 3 tadan ko‘p ko‘rilmagan eslatma bitta bildirishnomaga jamlanadi, bosilsa CRM ro‘yxat bilan ochiladi.
+Har kim har qurilmada bir marta yoqadi: Sozlamalar → Eslatmalar → "Bildirishnomani yoqish", keyin "Sinov xabari" bilan tekshiradi. Shu yerda "Ulangan qurilmalar" ro‘yxati bor (nomi brauzerdan olinadi: "Android telefon, Chrome"), admin har xodimning qurilmasini "Foydalanuvchilar" qatorida ko‘radi; hisobdan chiqilgan qurilma ko‘rinmaydi. Yangi mijoz yuborilganda ham keladi. 3 tadan ko‘p ko‘rilmagan eslatma bitta bildirishnomaga jamlanadi, bosilsa CRM ro‘yxat bilan ochiladi.
 
 - Android va kompyuterda Chrome'da ishlaydi. Kompyuterda Chrome butunlay yopilgan bo'lsa, xabar Chrome ochilganda keladi.
 - iPhone'da (iOS 16.4+) faqat CRM bosh ekranga qo'shilgan bo'lsa ishlaydi: Safari → Ulashish → "Bosh ekranga qo'shish", keyin shu belgidan ochib kirish.

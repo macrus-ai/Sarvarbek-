@@ -1063,7 +1063,7 @@
     const s = d.sync;
     const userRows = d.users.filter((u) => u.active).map((u) => rowItem({
       name: u.name,
-      meta: [u.tg_id < 2 ** 52 ? `Telegram ID: ${u.tg_id}` : null, u.role === 'admin' ? 'Admin' : 'Xodim', u.login ? `Login: ${u.login}` : u.has_password ? null : 'Paroli yo‘q'],
+      meta: [u.tg_id < 2 ** 52 ? `Telegram ID: ${u.tg_id}` : null, u.role === 'admin' ? 'Admin' : 'Xodim', u.login ? `Login: ${u.login}` : u.has_password ? null : 'Paroli yo‘q', h('span', { dataset: { devices: String(u.tg_id) } })],
       side: [admin && u.tg_id !== state.me.tg_id ? h('span', { class: 'tag' }, 'Boshqarish') : null],
       onClick: () => {
         if (!admin || u.tg_id === state.me.tg_id) return;
@@ -1161,7 +1161,7 @@
     view.replaceChildren(...[
       h('h1', { class: 'page-title' }, 'Sozlamalar'),
       admin ? sec('Foydalanuvchilar', h('ul', { class: 'rows' }, userRows), h('h3', { class: 'sub' }, 'Yangi xodim'), userForm) : null,
-      sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. Bildirishnoma yoqilsa, CRM yopiq bo‘lsa ham telefon yoki kompyuterda chiqadi.'), pushBox()),
+      sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. Bildirishnoma yoqilsa, CRM yopiq bo‘lsa ham telefon yoki kompyuterda chiqadi.'), pushBox(), h('div', { id: 'devBox' })),
       robotSec,
       tplSec,
       admin ? sec('Agentlar jadvali',
@@ -1178,6 +1178,7 @@
           credentialsForm({ login: state.me.login, onDone: (r) => { state.me.login = r.login; toast('Saqlandi. Boshqa qurilmalardagi sessiyalar yopildi.'); renderSettings(); } })),
         h('button', { class: 'btn btn-small', type: 'button', onclick: async () => { await fetch('/api/logout', { method: 'POST' }); state.me = null; drafts.clear(); renderLogin(); } }, 'Chiqish'))
     ].filter(Boolean));
+    drawDevices();
   }
 
   const newPassword = () => [...crypto.getRandomValues(new Uint8Array(10))].map((n) => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
@@ -1259,7 +1260,22 @@
         btn('btn btn-small', 'Sinov xabari', async () => { if (await run(() => api('POST', '/push/test', { endpoint: pushOn }))) toast('Yuborildi. Bildirishnoma bir necha soniyada chiqadi.'); }),
         btn('btn-link', 'O‘chirish', disablePush)));
   }
-  const drawPushBox = () => $('#pushBox')?.replaceWith(pushBox());
+  const drawPushBox = () => { $('#pushBox')?.replaceWith(pushBox()); drawDevices(); };
+  // Ulangan qurilmalar: o'ziniki ro'yxatda, admin uchun xodimlarniki "Foydalanuvchilar" qatorida
+  async function drawDevices() {
+    if (!$('#devBox')) return;
+    const d = await api('GET', '/push/devices').catch(() => null);
+    const box = $('#devBox');
+    if (!d || !box) return;
+    const mine = d.devices.filter((x) => x.tg_id === state.me.tg_id);
+    box.replaceChildren(h('h3', { class: 'sub' }, 'Ulangan qurilmalar'), mine.length
+      ? h('ul', { class: 'rows' }, mine.map((x) => h('li', null, h('div', { class: 'row plain' }, h('span', { class: 'name' }, x.name), h('span', { class: 'meta' }, h('span', null, `CRM oxirgi ochilgan: ${fmtWhen(x.seen_at)}`)), h('span', { class: 'side' }, x.here ? h('span', { class: 'tag' }, 'Shu qurilma') : null)))))
+      : h('p', { class: 'empty' }, 'Hali birorta qurilma ulanmagan: CRM yopiq bo‘lsa eslatma kelmaydi.'));
+    document.querySelectorAll('[data-devices]').forEach((el) => {
+      const names = d.devices.filter((x) => String(x.tg_id) === el.dataset.devices).map((x) => x.name);
+      el.textContent = names.length ? `Bildirishnoma: ${names.join('; ')}` : 'Bildirishnoma ulanmagan';
+    });
+  }
   // Bildirishnomadan ochilgan mijoz: eslatma ko'rildi deb belgilanadi
   function openPushed(lead, task) {
     if (task) api('POST', '/due/ack', { ids: [task] }).then(poll).catch(() => null);

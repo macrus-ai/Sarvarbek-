@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, test } from 'node:test';
 import { armClock, Clock } from '../src/clock.js';
-import { sendDue } from '../src/push.js';
+import { deviceName, sendDue } from '../src/push.js';
 import { api, createEnv, fakeTelegram, login, req, sheetRow, syncSheet } from './helpers.js';
 
 const tg = fakeTelegram();
@@ -208,4 +208,29 @@ test('budilnik: bir marta yoqiladi, xatodan keyin ham davom etadi; kalit bo‘lm
   assert.equal((await sub(a.cookie, 'a1')).status, 400);
   assert.equal((await api(env, a.cookie, 'GET', '/me')).data.push_key, null);
   assert.equal(await sendDue(env), 0);
+});
+
+test('ulangan qurilmalar: nomi saqlanadi, xodim faqat o‘zinikini, admin hammanikini ko‘radi', async () => {
+  const { env, admin, a, b, sub } = await setup();
+  const UA = {
+    'Android telefon, Chrome': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+    'Android telefon, Samsung Internet': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36',
+    'iPhone, Safari': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+    'Windows kompyuter, Edge': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0'
+  };
+  for (const [name, ua] of Object.entries(UA)) assert.equal(deviceName(ua), name);
+  assert.equal(deviceName(null), null);
+
+  await sub(a.cookie, 'a1');
+  await sub(b.cookie, 'b1');
+  env.DB.raw.prepare('UPDATE push_subs SET device = ? WHERE endpoint = ?').run('Android telefon, Chrome', ep('a1'));
+  const list = async (cookie) => (await api(env, cookie, 'GET', '/push/devices')).data.devices;
+  const mine = await list(a.cookie);
+  assert.deepEqual(mine.map((d) => [d.tg_id, d.name, d.here]), [[a.id, 'Android telefon, Chrome', true]]);
+  assert.ok(!JSON.stringify(mine).includes('fcm.googleapis'));
+  assert.deepEqual((await list(admin)).map((d) => [d.tg_id, d.here]).sort(), [[a.id, false], [b.id, false]].sort());
+
+  // Hisobdan chiqqan qurilma ro'yxatda qolmaydi
+  await api(env, a.cookie, 'POST', '/logout');
+  assert.deepEqual((await list(admin)).map((d) => d.tg_id), [b.id]);
 });
