@@ -10,7 +10,7 @@
 // Kalit bot tokenidan hosil qilinadi: Apps Script'da BOT_TOKEN allaqachon bor, yangi maxfiy qiymat kerak emas.
 
 import { businessStates, newBusinesses } from './botdb.js';
-import { effectiveStage, ingestBotBusinesses, ingestSheetRows } from './leads.js';
+import { effectiveStage, ingestBotBusinesses, ingestSheetRows, searchText } from './leads.js';
 import { json, now, safeEqual, sha256Hex } from './util.js';
 
 export const SHEET_NAME = 'Brendlar';
@@ -89,6 +89,59 @@ async function pendingWriteback(env, at) {
   return out.map(({ key, from, to }) => ({ key, from, to }));
 }
 
+// Qidiruv qoidasi (normSearch) o'zgarganda eski lidlarning search ustuni bo'lib-bo'lib qayta yoziladi
+export const SEARCH_VERSION = 2;
+export async function backfillSearch(db, limit = 300) {
+  const [ver, cursor] = String((await getSetting(db, 'search_backfill')) || '0:0').split(':').map(Number);
+  if (ver === SEARCH_VERSION && cursor < 0) return 0;
+  const from = ver === SEARCH_VERSION ? cursor : 0;
+  const { results } = await db
+    .prepare('SELECT id, name, phones, instagram, telegram, category, region, address, contact FROM leads WHERE id > ?1 ORDER BY id LIMIT ?2')
+    .bind(from, limit)
+    .all();
+  if (results.length) {
+    await db
+      .prepare(
+        `UPDATE leads SET search = j.s FROM (SELECT json_extract(value, '$[0]') AS id, json_extract(value, '$[1]') AS s FROM json_each(?1)) AS j
+         WHERE leads.id = j.id`
+      )
+      .bind(JSON.stringify(results.map((l) => [Number(l.id), searchText(l)])))
+      .run();
+  }
+  await setSetting(db, 'search_backfill', `${SEARCH_VERSION}:${results.length < limit ? -1 : Number(results.at(-1).id)}`);
+  return results.length;
+}
+
+// Jadvalda yo'qolgan qatorlarni belgilaydi. Ro'yxat bo'sh yoki shubhali darajada qisqa bo'lsa (testCrm, chala o'qilgan jadval) tegmaydi.
+async function markMissing(db, known, listed, at) {
+  if (!known.length || listed.size < known.length * 0.8) return;
+  const gone = known.filter((r) => !listed.has(r.row_key) && !r.missing_at).map((r) => r.row_key);
+  const back = known.filter((r) => listed.has(r.row_key) && r.missing_at).map((r) => r.row_key);
+  const sql = 'UPDATE sheet_rows SET missing_at = ?1 WHERE row_key IN (SELECT value FROM json_each(?2))';
+  if (gone.length) await db.prepare(sql).bind(at, JSON.stringify(gone)).run();
+  if (back.length) await db.prepare(sql).bind(null, JSON.stringify(back)).run();
+}
+
+// Lid bog'langan qator jadvalda yo'qolgan (nomi, sanasi yoki havolasi o'zgargan) va shu biznesning boshqa qatori bor:
+// lid o'sha qatorga ko'chadi. Xesh tozalanadi, keyingi sinxronda qator to'liq qayta yuboriladi.
+async function repointRows(db, limit = 20) {
+  const { results } = await db
+    .prepare(
+      `SELECT l.id, (SELECT r.row_key FROM sheet_rows r WHERE r.lead_id = l.id AND r.missing_at IS NULL ORDER BY r.updated_at DESC, r.row_key LIMIT 1) AS row_key
+       FROM leads l JOIN sheet_rows m ON m.row_key = l.sheet_key
+       WHERE m.missing_at IS NOT NULL AND EXISTS (SELECT 1 FROM sheet_rows r WHERE r.lead_id = l.id AND r.missing_at IS NULL) LIMIT ?1`
+    )
+    .bind(limit)
+    .all();
+  if (!results.length) return;
+  await db.batch(
+    results.flatMap((r) => [
+      db.prepare('UPDATE leads SET sheet_key = ?1, sheet_status = (SELECT status FROM sheet_rows WHERE row_key = ?1) WHERE id = ?2').bind(r.row_key, r.id),
+      db.prepare("UPDATE sheet_rows SET hash = '' WHERE row_key = ?1").bind(r.row_key)
+    ])
+  );
+}
+
 export async function handleSheetSync(request, env) {
   let body;
   try {
@@ -105,7 +158,7 @@ export async function handleSheetSync(request, env) {
 
   if (body.phase === 'diff') {
     const list = Array.isArray(body.rows) ? body.rows : [];
-    const { results } = await db.prepare('SELECT row_key, hash FROM sheet_rows').all();
+    const { results } = await db.prepare('SELECT row_key, hash, missing_at FROM sheet_rows').all();
     const have = new Map(results.map((r) => [r.row_key, r.hash]));
     const need = [];
     for (const item of list) {
@@ -113,6 +166,7 @@ export async function handleSheetSync(request, env) {
       const [k, h] = item;
       if (typeof k === 'string' && k && have.get(k) !== String(h)) need.push(k);
     }
+    await markMissing(db, results, new Set(list.map((x) => (Array.isArray(x) ? x[0] : null))), at);
     await setSetting(db, 'sheet_rows_total', list.length);
     let bot = null;
     try {
@@ -133,6 +187,8 @@ export async function handleSheetSync(request, env) {
 
   if (body.phase === 'done') {
     await setSetting(db, 'sheet_synced_at', at);
+    await repointRows(db);
+    await backfillSearch(db);
     const applied = Array.isArray(body.applied) ? body.applied.filter((a) => a && typeof a.key === 'string').slice(0, 100) : [];
     if (applied.length) await setSetting(db, 'writeback_applied_at', at);
     const updates = await pendingWriteback(env, at);

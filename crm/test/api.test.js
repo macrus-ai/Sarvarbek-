@@ -216,15 +216,15 @@ test('vazifalar va "Bugun" sahifasi', async () => {
   const cookie = await login(env, tg);
   const { data } = await api(env, cookie, 'POST', '/leads', { name: 'Avtosalon', phone: '901234500' });
   const at = Math.floor(Date.now() / 1000);
-  await api(env, cookie, 'POST', `/leads/${data.id}/tasks`, { title: 'Qo‘ng‘iroq qilish', due_at: at - 3600 });
+  await api(env, cookie, 'POST', `/leads/${data.id}/tasks`, { title: 'Qo‘ng‘iroq qilish', due_at: at - 86400 });
   await api(env, cookie, 'POST', `/leads/${data.id}/tasks`, { title: 'Taklif yuborish', due_at: at + 3 * 86400 });
   let t = await api(env, cookie, 'GET', '/today');
-  assert.equal(t.data.overdue.length, 1);
-  assert.equal(t.data.upcoming[0].title, 'Taklif yuborish');
+  assert.equal(t.data.overdue.total, 1);
+  assert.equal(t.data.upcoming.items[0].title, 'Taklif yuborish');
   assert.equal(t.data.sync.sheet_stale, true);
-  await api(env, cookie, 'POST', `/tasks/${t.data.overdue[0].id}/done`, { result: 'Ertaga uchrashuv' });
+  await api(env, cookie, 'POST', `/tasks/${t.data.overdue.items[0].id}/done`, { result: 'Ertaga uchrashuv' });
   t = await api(env, cookie, 'GET', '/today');
-  assert.equal(t.data.overdue.length, 0);
+  assert.equal(t.data.overdue.total, 0);
   const c = await api(env, cookie, 'GET', `/leads/${data.id}`);
   assert.ok(c.data.activities.some((a) => a.text === 'Vazifa bajarildi: Qo‘ng‘iroq qilish. Natija: Ertaga uchrashuv'));
 });
@@ -247,7 +247,7 @@ test('bot holatidan bosqich: ro‘yxatdan o‘tdi -> vazifa joyladi -> sinov tug
   assert.equal(byName.D.stage, 'paid');
   assert.equal(byName.C.bot.days_left, 2);
   const t = await api(env, cookie, 'GET', '/today');
-  assert.deepEqual(t.data.ending.map((l) => l.name), ['C']);
+  assert.deepEqual(t.data.ending.items.map((l) => l.name), ['C']);
   assert.ok([a, b, c, d].every(Boolean));
 });
 

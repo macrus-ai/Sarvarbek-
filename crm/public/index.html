@@ -16,15 +16,18 @@
   <header class="top">
     <a class="brand" href="#/bugun">Miqyos <span>CRM</span></a>
     <nav class="tabs" id="tabs" hidden>
-      <a href="#/bugun" data-view="bugun">Bugun</a>
+      <a href="#/bugun" data-view="bugun">Bugun <span class="badge" id="dueBadge" hidden></span></a>
+      <a href="#/qongiroq" data-view="qongiroq">Qo‘ng‘iroqlar</a>
       <a href="#/voronka" data-view="voronka">Voronka</a>
       <a href="#/baza" data-view="baza">Baza</a>
-      <a href="#/sozlamalar" data-view="sozlamalar">Sozlamalar</a>
+      <a href="#/hisobot" data-view="hisobot">Hisobot</a>
+      <a href="#/sozlamalar" data-view="sozlamalar" class="only-wide">Sozlamalar</a>
     </nav>
-    <button class="btn btn-primary add-lead" id="addLead" type="button" hidden>Yangi lid</button>
+    <button class="btn btn-primary add-lead" id="addLead" type="button" hidden>Yangi mijoz</button>
+    <a class="me-link" id="meLink" href="#/sozlamalar" title="Sozlamalar" hidden></a>
   </header>
-  <main id="view" class="view" aria-live="polite"></main>
-  <aside id="drawer" class="drawer" hidden aria-label="Lid kartasi"></aside>
+  <main id="view" class="view"></main>
+  <aside id="drawer" class="drawer" hidden role="dialog" aria-label="Mijoz kartasi"></aside>
   <div id="scrim" class="scrim" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="/app.js" defer></script>

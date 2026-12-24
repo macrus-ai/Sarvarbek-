@@ -2,6 +2,7 @@
 //
 //   node scripts/dev-server.mjs [port]      (standart: 8790)
 //   http://localhost:8790/dev-login          — admin sifatida kirish (faqat shu serverda)
+//   http://localhost:8790/dev-login?as=6001  — menejer sifatida kirish
 //
 // Telegram'ga hech narsa yuborilmaydi (fetch soxta).
 
@@ -76,6 +77,7 @@ async function seed() {
   // Qo'lda: Instagram reklamadan, vazifalar va izohlar bilan
   env.DB.raw.prepare("INSERT INTO crm_users (tg_id, name, role, active, created_at) VALUES (?, 'Sarvar', 'admin', 1, ?)").run(OWNER, at);
   env.DB.raw.prepare("INSERT INTO crm_users (tg_id, name, role, active, created_at) VALUES (6001, 'Menejer Dilnoza', 'manager', 1, ?)").run(at);
+  env.DB.raw.prepare("UPDATE crm_users SET pass_hash = 'dev', login = CASE tg_id WHEN 6001 THEN 'dilnoza' ELSE 'sarvar' END").run(); // parol o'rnatish oynasi chiqmasin
   const ids = env.DB.raw.prepare("SELECT id, name FROM leads WHERE source = 'sheet' AND in_pipeline = 0 ORDER BY id").all();
   const task = (leadId, title, due, by = OWNER) =>
     env.DB.raw.prepare('INSERT INTO tasks (lead_id, title, due_at, assignee_id, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(leadId, title, due, by, OWNER, at);
@@ -100,10 +102,11 @@ await seed();
 const server = createServer(async (req, res) => {
   try {
     const url = `http://localhost:${PORT}${req.url}`;
-    if (req.url === '/dev-login') {
+    if (req.url.startsWith('/dev-login')) {
+      const who = new URL(url).searchParams.get('as') || String(OWNER);
       // Faqat lokal: havolani soxta Telegram'dan olib, darhol kiradi
       const before = tg.calls.length;
-      await worker.fetch(new Request(`http://localhost:${PORT}/auth/request`, { method: 'POST', headers: { origin: `http://localhost:${PORT}`, 'content-type': 'application/json' }, body: JSON.stringify({ who: String(OWNER) }) }), env);
+      await worker.fetch(new Request(`http://localhost:${PORT}/auth/request`, { method: 'POST', headers: { origin: `http://localhost:${PORT}`, 'content-type': 'application/json' }, body: JSON.stringify({ who }) }), env);
       const msg = tg.calls.slice(before).find((c) => c.method === 'sendMessage') || tg.calls.at(-1);
       const t = new URL(msg.body.reply_markup.inline_keyboard[0][0].url).searchParams.get('t');
       const r = await worker.fetch(new Request(`http://localhost:${PORT}/auth`, { method: 'POST', body: new URLSearchParams({ t }) }), env);
