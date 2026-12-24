@@ -1,9 +1,9 @@
 // Savdo raqamlari: kunlik reja, kutilayotgan tushum va konversiya.
 // Guruhga ketadigan hisobot (src/digest.js) bularni ishlatmaydi: u faqat work.js dagi report() dan.
 
-import { businessStates } from './botdb.js';
+import { businessState, businessStates } from './botdb.js';
 import { activityStmt } from './leads.js';
-import { bad, startOfDay, ymdOf } from './util.js';
+import { bad, ymdOf } from './util.js';
 import { OUTCOMES, periodOf } from './work.js';
 
 const MAX_AMOUNT = 10_000_000_000;
@@ -23,22 +23,28 @@ export function parseDeal(body) {
 }
 
 // Summa belgilangan mijoz voronkada bo'ladi: aks holda kutilayotgan tushum qayerdan chiqqani ko'rinmaydi
-export async function saveDeal(db, l, body, user, at) {
+export async function saveDeal(env, l, body, user, at) {
+  const db = env.DB;
   const d = parseDeal(body);
   if (d.amount === (l.amount == null ? null : Number(l.amount)) && d.pay_date === (l.pay_date || null)) return { ok: true };
   const text = d.amount ? `Kutilayotgan to‘lov: ${fmtSum(d.amount)}${d.pay_date ? `, ${dmy(d.pay_date)}` : ''}` : 'Kutilayotgan to‘lov olib tashlandi';
   const promote = Boolean(d.amount) && !l.in_pipeline && l.stage !== 'lost';
   await db.batch([
     db
-      .prepare('UPDATE leads SET amount = ?1, pay_date = ?2, amount_at = ?3, updated_at = ?4, in_pipeline = MAX(in_pipeline, ?5) WHERE id = ?6')
-      .bind(d.amount, d.pay_date, d.amount ? at : null, at, promote ? 1 : 0, l.id),
+      .prepare('UPDATE leads SET amount = ?1, pay_date = ?2, paid_base = ?3, updated_at = ?4, in_pipeline = MAX(in_pipeline, ?5) WHERE id = ?6')
+      .bind(d.amount, d.pay_date, d.amount ? await paidUntil(env, l.bot_tg_id) : null, at, promote ? 1 : 0, l.id),
     activityStmt(db, l.id, 'system', `${text}${promote ? '. Voronkaga qo‘shildi' : ''}`, at, user.tg_id)
   ]);
   return { ok: true };
 }
 
-// Summa belgilangandan keyin botda pullik ta'rif ochilgan bo'lsa, to'langan. Keyin yozilgan summa — navbatdagi to'lov.
-export const isSettled = (l, b) => Boolean(b) && b.access_plan === 'paid' && Number(b.access_from) >= startOfDay(Number(l.amount_at) || 0);
+// Botdagi pullik ta'rif qachongacha (pullik bo'lmasa 0)
+export async function paidUntil(env, botTgId) {
+  const b = botTgId && env.BOT_DB ? await businessState(env.BOT_DB, botTgId) : null;
+  return b && b.access_plan === 'paid' ? Number(b.access_until) || 0 : 0;
+}
+// Summa yozilgandan keyin pullik ta'rif ochilgan yoki uzaytirilgan bo'lsa, to'langan. Keyin yozilgan summa — navbatdagi to'lov.
+export const isSettled = (l, b) => Boolean(b) && b.access_plan === 'paid' && Number(b.access_until) > (Number(l.paid_base) || 0);
 
 function money(leads, states, at) {
   const today = ymdOf(at);
@@ -87,8 +93,8 @@ export async function salesReport(env, user, url, at) {
   const contacted = await all(
     `SELECT l.bot_tg_id, MIN(a.created_at) AS first_at, MAX(a.outcome IN (${TALKED})) AS talked, MAX(a.outcome IN (${POSITIVE})) AS positive
      FROM activities a JOIN leads l ON l.id = a.lead_id
-     WHERE a.outcome IS NOT NULL AND a.outcome NOT LIKE 'lost:%' AND a.created_at >= ?1 AND (?3 IS NULL OR a.user_id = ?3)
-     GROUP BY l.id HAVING MIN(a.created_at) < ?2`,
+     WHERE a.outcome IS NOT NULL AND a.outcome NOT LIKE 'lost:%' AND (?3 IS NULL OR a.user_id = ?3)
+     GROUP BY l.id HAVING MIN(a.created_at) >= ?1 AND MIN(a.created_at) < ?2`,
     from, to, me
   );
   for (const c of contacted) {
@@ -100,7 +106,7 @@ export async function salesReport(env, user, url, at) {
     .map((l) => states.get(Number(l.bot_tg_id)))
     .filter((b) => b && Number(b.registered_at) >= from && Number(b.registered_at) < to);
 
-  const deals = await all("SELECT id, name, owner_id, bot_tg_id, amount, pay_date, amount_at FROM leads WHERE amount IS NOT NULL AND in_pipeline = 1 AND stage != 'lost' AND (?1 IS NULL OR owner_id = ?1)", me);
+  const deals = await all("SELECT id, name, owner_id, bot_tg_id, amount, pay_date, paid_base FROM leads WHERE amount IS NOT NULL AND in_pipeline = 1 AND stage != 'lost' AND (?1 IS NULL OR owner_id = ?1)", me);
   return {
     money: money(deals, states, at),
     funnels: {

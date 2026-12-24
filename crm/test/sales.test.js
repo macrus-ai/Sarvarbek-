@@ -103,6 +103,11 @@ test('summa: botda ta’rif ochilsa to‘langan hisoblanadi', async () => {
   const d = (await api(env, admin, 'GET', '/report')).data;
   assert.equal(d.money.month.n, 0);
   assert.equal((await api(env, admin, 'GET', `/leads/${id}`)).data.lead.amount_settled, true);
+  // Shu kunning o'zida keyingi to'lov yozildi: to'langan emas. Ta'rif faqat uzaytirilsa: to'langan
+  await api(env, admin, 'POST', `/leads/${id}/deal`, { amount: '250000', pay_date: ymdOf(t) });
+  assert.equal((await api(env, admin, 'GET', '/report')).data.money.month.sum, 250000);
+  env.BOT_DB.raw.prepare('UPDATE users SET access_until = ? WHERE tg_id = ?').run(t + 60 * DAY, biz);
+  assert.equal((await api(env, admin, 'GET', '/report')).data.money.month.n, 0);
 });
 
 test('kunlik reja: faqat admin belgilaydi, hisobotda faqat bir kunlik davrda', async () => {
@@ -130,7 +135,8 @@ test('konversiya: foiz hech qachon 100 dan oshmaydi, xodim faqat o‘zinikini ko
   act(ids[0], 'no_answer', staff[0].id);
   act(ids[1], 'interested', staff[0].id);
   act(ids[2], 'refused', staff[1].id);
-  act(ids[3], 'interested', staff[1].id, t - 60 * DAY); // davrdan tashqarida
+  act(ids[3], 'interested', staff[1].id, t - 60 * DAY); // davrdan oldin boshlangan, bugungi qo'ng'iroq uni yangi qilmaydi
+  act(ids[3], 'interested', staff[1].id);
   const b1 = await addBotBusiness(env, { registered_at: t - 50, access_plan: 'paid', access_until: t + 30 * DAY }); // vazifasiz to'lagan
   const b2 = await addBotBusiness(env, { registered_at: t - 60, access_until: t + DAY });
   addBotCampaign(env, b2);
@@ -205,6 +211,13 @@ test('birlashtirish: o‘chgan raqam qayta berilmaydi, belgisiz va ikki botli ju
   assert.equal((await merge(ids[2], ids[1])).status, 200);
   await syncSheet(env, [...rows, sheetRow({ Sana: '2026-12-11', Nomi: 'Yangi biznes', Aloqa: '+998935557788', Holat: 'Yangi' })]);
   assert.ok(Number(raw.prepare("SELECT id FROM leads WHERE name = 'Yangi biznes'").get().id) > ids[2]);
+
+  // Eng oxirgi karta birlashtirilib o'chsa, "Yangi mijoz" uning raqamini olmaydi
+  const last = Number(raw.prepare('SELECT MAX(id) AS m FROM leads').get().m);
+  dup(last, ids[1]);
+  assert.equal((await merge(last, ids[1])).status, 200);
+  const made = await api(env, admin, 'POST', '/leads', { name: 'Qo‘lda', phone: '+998936667788', source: 'manual' });
+  assert.ok(made.data.id > last);
 
   const t = now();
   const b1 = await addBotBusiness(env, { registered_at: t - DAY, access_until: t + DAY });

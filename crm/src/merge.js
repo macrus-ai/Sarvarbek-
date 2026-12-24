@@ -4,6 +4,7 @@
 // aks holda uning qatorlari karta bilan birga o'chib ketadi.
 
 import { activityStmt, EDITABLE_FIELDS, isManual, mergePhones, searchText, stageLabel, withManual } from './leads.js';
+import { paidUntil } from './sales.js';
 import { bad } from './util.js';
 
 export const CHILD_TABLES = ['contact_keys', 'sheet_rows', 'activities', 'tasks', 'lead_people', 'robot_runs'];
@@ -29,7 +30,7 @@ export function mergeFields(k, g, openTasks) {
   f.phones = mergePhones(k.phones, g.phones);
   if (!k.sheet_key && g.sheet_key) for (const c of SHEET_FIELDS) f[c] = g[c];
   if ((Number(g.last_contact_at) || 0) > (Number(k.last_contact_at) || 0)) for (const c of CONTACT_FIELDS) f[c] = g[c];
-  if (k.amount == null && g.amount != null) for (const c of ['amount', 'pay_date', 'amount_at']) f[c] = g[c];
+  if (k.amount == null && g.amount != null) for (const c of ['amount', 'pay_date', 'paid_base']) f[c] = g[c];
   if (!k.owner_id && g.owner_id) for (const c of ['owner_id', 'assigned_at', 'assigned_by']) f[c] = g[c];
   f.bot_tg_id = k.bot_tg_id ?? g.bot_tg_id;
   f.in_pipeline = Math.max(Number(k.in_pipeline), Number(g.in_pipeline));
@@ -51,7 +52,8 @@ export function mergeFields(k, g, openTasks) {
   return f;
 }
 
-export async function mergeLeads(db, a, b, user, at) {
+export async function mergeLeads(env, a, b, user, at) {
+  const db = env.DB;
   if (Number(a.id) === Number(b.id) || (Number(a.dup_of) !== Number(b.id) && Number(b.dup_of) !== Number(a.id))) throw bad('Faqat “ehtimoliy dublikat” belgisi bor kartalarni birlashtirish mumkin');
   if (a.bot_tg_id && b.bot_tg_id) throw bad('Ikkala karta ham botda alohida ro‘yxatdan o‘tgan, ularni birlashtirib bo‘lmaydi. Boshqa biznes bo‘lsa, “Bu boshqa biznes”ni bosing.');
   const [k, g] = pickKept(a, b);
@@ -59,6 +61,7 @@ export async function mergeLeads(db, a, b, user, at) {
   const gone = Number(g.id);
   const { results: openTasks } = await db.prepare('SELECT id, lead_id FROM tasks WHERE done_at IS NULL AND lead_id IN (?1, ?2)').bind(keep, gone).all();
   const f = mergeFields(k, g, openTasks);
+  if (f.amount != null && k.bot_tg_id) f.paid_base = await paidUntil(env, k.bot_tg_id);
 
   // Qo'lda tiklash kerak bo'lsa: ikkala kartaning eski holati va o'chganiga tegishli qatorlar
   const snapshot = { kept: k, dropped: g, rows: {} };

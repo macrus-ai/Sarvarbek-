@@ -444,7 +444,7 @@ async function mergeLead(env, user, id, body, at) {
   requireAdmin(user);
   const a = await getLead(env, user, id);
   const b = await getLead(env, user, Number(body.other) || 0);
-  if (body.confirm) return mergeLeads(env.DB, a, b, user, at);
+  if (body.confirm) return mergeLeads(env, a, b, user, at);
   const info = async (l) => {
     const n = (sql) => env.DB.prepare(sql).bind(l.id).first('n').then(Number);
     return {
@@ -695,7 +695,7 @@ export async function handleApi(request, env, user, url) {
     }
     if (m === 'POST' && (match = path.match(/^\/leads\/(\d+)\/(stage|pipeline|notes|tasks|outcome|deal|people|merge)$/))) {
       const id = Number(match[1]);
-      const fn = { stage: setStage, pipeline: setPipeline, notes: addNote, tasks: addTask, merge: mergeLead, people: (e, u, i, b, a) => putPerson(e, u, i, null, b, a), deal: async (e, u, i, b, a) => saveDeal(e.DB, await getLead(e, u, i), b, u, a), outcome: async (e, u, i, b, a) => saveOutcome(e, u, await getLead(e, u, i), b, a) }[match[2]];
+      const fn = { stage: setStage, pipeline: setPipeline, notes: addNote, tasks: addTask, merge: mergeLead, people: (e, u, i, b, a) => putPerson(e, u, i, null, b, a), deal: async (e, u, i, b, a) => saveDeal(e, await getLead(e, u, i), b, u, a), outcome: async (e, u, i, b, a) => saveOutcome(e, u, await getLead(e, u, i), b, a) }[match[2]];
       return json(await fn(env, user, id, body, at));
     }
     if (m === 'POST' && (match = path.match(/^\/tasks\/(\d+)\/done$/))) return json(await doneTask(env, user, Number(match[1]), body, at));

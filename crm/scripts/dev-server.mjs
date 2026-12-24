@@ -116,7 +116,7 @@ async function seed() {
   // Reja, summa, aloqa shaxslari va birlashtiriladigan dublikat juftlik
   env.DB.raw.prepare('UPDATE crm_users SET daily_plan = 40 WHERE tg_id = 6001').run();
   const ymd = (ts) => new Date((ts + 5 * 3600) * 1000).toISOString().slice(0, 10);
-  const deal = (id, sum, day) => env.DB.raw.prepare('UPDATE leads SET amount = ?, pay_date = ?, amount_at = ? WHERE id = ?').run(sum, day, at, id);
+  const deal = (id, sum, day) => env.DB.raw.prepare('UPDATE leads SET amount = ?, pay_date = ?, paid_base = 0 WHERE id = ?').run(sum, day, id);
   deal(ids[2].id, 199000, ymd(at));
   deal(ids[3].id, 499000, ymd(at - 3 * DAY));
   deal(ids[20].id, 199000, null);

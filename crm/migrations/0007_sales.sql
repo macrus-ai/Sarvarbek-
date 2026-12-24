@@ -3,11 +3,11 @@
 -- Xodimning kunlik qo'ng'iroq rejasi (bo'sh: reja yo'q)
 ALTER TABLE crm_users ADD COLUMN daily_plan INTEGER;
 
--- Kutilayotgan to'lov (so'm) va sanasi (YYYY-MM-DD, Toshkent). amount_at: qachon belgilangani, ta'rif shundan keyin ochilsa,
--- to'langan hisoblanadi (src/sales.js isSettled). Sinxron bu ustunlarga tegmaydi: LEAD_COLS va SYNC_UPDATE ga qo'shilmasin.
+-- Kutilayotgan to'lov (so'm) va sanasi (YYYY-MM-DD, Toshkent). paid_base: summa yozilgan paytda botdagi pullik ta'rif
+-- qachongacha edi (pullik bo'lmasa 0). Ta'rif shundan uzaysa, to'langan hisoblanadi (src/sales.js isSettled). Sinxron bu ustunlarga tegmaydi: LEAD_COLS va SYNC_UPDATE ga qo'shilmasin.
 ALTER TABLE leads ADD COLUMN amount INTEGER;
 ALTER TABLE leads ADD COLUMN pay_date TEXT;
-ALTER TABLE leads ADD COLUMN amount_at INTEGER;
+ALTER TABLE leads ADD COLUMN paid_base INTEGER;
 
 -- Biznesdagi odamlar: kim bilan gaplashiladi va qarorni kim beradi
 CREATE TABLE lead_people (

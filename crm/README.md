@@ -35,7 +35,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
   - aloqa tugmalari (qo'ng'iroq, Instagram, Telegram);
   - botdagi holati;
   - **Kim bilan gaplashamiz**: biznesdagi odamlar (ismi, lavozimi, telefoni, "qarorni u beradi"). Telefon mijoz aloqalariga ham qo'shiladi, ism bo'yicha Bazada qidirsa bo'ladi;
-  - **Kutilayotgan to'lov**: summa (so'm) va sana. Summa yozilgan mijoz voronkaga chiqadi. Botda pullik ta'rif shundan keyin ochilsa, to'langan hisoblanadi;
+  - **Kutilayotgan to'lov**: summa (so'm) va sana. Summa yozilgan mijoz voronkaga chiqadi. Botda pullik ta'rif shundan keyin ochilsa yoki uzaytirilsa, to'langan hisoblanadi;
   - **Nima bo'ldi?**: bitta bosishda natija va keyingi qadam (pastda);
   - tayyor matnlar: qo'ng'iroqda nima deyish va xabar matnlari (nusxa olinadi);
   - vazifalar: izoh bilan qo'shish, ko'chirish, boshqa xodimga berish (faqat admin, mijoz ham o'tadi), o'chirish (xodim faqat o'zi qo'yganini o'chiradi);
