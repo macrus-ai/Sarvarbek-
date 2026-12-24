@@ -105,6 +105,9 @@ export function keysOfBotUser(u) {
 export function keysOfManual(f) {
   const keys = [];
   for (const p of phonesOf(f.phone)) keys.push({ kind: 'phone', value: p });
+  // Odam +998 bilan to'liq yozgan raqam kodi ro'yxatda bo'lmasa ham qabul qilinadi (yangi operator kodlari)
+  const full = String(f.phone ?? '').replace(/\D/g, '');
+  if (/^998\d{9}$/.test(full)) keys.push({ kind: 'phone', value: full });
   for (const n of instagramsOf(f.instagram, { bare: true })) keys.push({ kind: 'ig', value: n });
   // Qo'lda: "@" siz yozilgan bitta nom ham
   const ig = String(f.instagram ?? '').trim();

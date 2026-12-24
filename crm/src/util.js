@@ -60,12 +60,28 @@ export function json(data, status = 200, headers = {}) {
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-// Qidiruv uchun: kichik harf, apostroflar olib tashlangan, ё -> е
+// API xatosi: foydalanuvchiga ko'rinadigan matn bilan
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+export const bad = (msg) => new HttpError(400, msg);
+
+const CYR = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
+  р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya',
+  ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h'
+};
+// Qidiruv uchun: kichik harf, kirill lotinga o'giriladi, apostroflar olib tashlanadi, x va h bitta harf (ko'p aralashtiriladi).
+// Qoida o'zgarsa, SEARCH_VERSION (src/sync.js) oshirilsin: eski lidlarning qidiruv matni qayta yoziladi.
 export const normSearch = (s) =>
   String(s ?? '')
     .toLowerCase()
     .replace(/[‘’'ʻʼ`´]/g, '')
-    .replace(/ё/g, 'е')
+    .replace(/[а-яёўқғҳ]/g, (c) => CYR[c] ?? c)
+    .replace(/x/g, 'h')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -100,6 +116,9 @@ export { DAY };
 
 // unix -> '2026-12-31' (Toshkent)
 export const ymdOf = (ts) => new Date((Number(ts) + TZ) * 1000).toISOString().slice(0, 10);
+
+// Toshkent bo'yicha kun boshi (unix)
+export const startOfDay = (ts = now()) => Math.floor((ts + TZ) / DAY) * DAY - TZ;
 
 // Toshkent bo'yicha bugungi kun oxiri (unix)
 export const endOfToday = (ts = now()) => Math.floor((ts + TZ) / DAY) * DAY + DAY - TZ - 1;

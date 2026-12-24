@@ -1,5 +1,6 @@
 // CRM'ga kirish ikki yo'l bilan:
-// 1. Login va parol (asosiy). 5 ta xatodan keyin shu login 15 daqiqa qulflanadi.
+// 1. Login va parol (asosiy). Bitta manzildan (IP) 5 ta xatodan keyin shu login o'sha manzil uchun 15 daqiqa qulflanadi:
+//    begona odam xato parol kiritib, xodimni o'z qurilmasida qulflab qo'ya olmaydi. Umumiy chegara: loginga 100 ta xato.
 // 2. Telegram orqali (birinchi marta yoki parol unutilganda). Kirish oynasida Telegram ID yoki @username yoziladi,
 //    CRM foydalanuvchisi bo'lsa, @miqyosbot unga bir martalik havolani (10 daqiqa) inline tugmada yuboradi. Havola
 //    ochilib "Kirish" bosilgach, sessiya beriladi; paroli yo'q foydalanuvchiga interfeys login va parol o'rnattiradi.
@@ -27,11 +28,11 @@ function readCookie(request) {
   return null;
 }
 
-// ADMIN_IDS dagilar CRM'da doim admin (birinchi kirishda o'zi qo'shiladi)
+// ADMIN_IDS dagilar CRM'da doim admin (birinchi kirishda o'zi qo'shiladi, chiqarib yuborilgan bo'lsa tiklanadi)
 export async function ensureAdmins(env, at = now()) {
   for (const id of adminIds(env)) {
     await env.DB
-      .prepare("INSERT INTO crm_users (tg_id, name, role, active, created_at) VALUES (?1, 'Admin', 'admin', 1, ?2) ON CONFLICT(tg_id) DO NOTHING")
+      .prepare("INSERT INTO crm_users (tg_id, name, role, active, created_at) VALUES (?1, 'Admin', 'admin', 1, ?2) ON CONFLICT(tg_id) DO UPDATE SET active = 1, role = 'admin' WHERE active != 1 OR role != 'admin'")
       .bind(id, at)
       .run();
   }
@@ -134,9 +135,12 @@ async function newSession(env, tgId, at) {
 
 /* ---------- Login va parol ---------- */
 export const MAX_FAILS = 5;
+export const MAX_FAILS_TOTAL = 100;
 export const LOCK_TTL = 15 * 60;
 export const normLogin = (s) => String(s ?? '').trim().toLowerCase();
 export const LOGIN_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
+
+export const clearFails = (db, login) => db.prepare("DELETE FROM login_fails WHERE login = ?1 OR substr(login, 1, length(?1) + 1) = ?1 || '|'").bind(login).run();
 
 // POST /auth/password { login, password } -> sessiya cookie
 export async function passwordLogin(request, env) {
@@ -144,29 +148,37 @@ export async function passwordLogin(request, env) {
   const login = normLogin(body?.login).slice(0, 64);
   const password = String(body?.password ?? '');
   const wrong = () => json({ ok: false, error: 'Login yoki parol noto‘g‘ri' }, 401);
-  if (!login || !password || password.length > 200) return wrong();
+  if (!LOGIN_RE.test(login) || !password || password.length > 200) return wrong();
   const at = now();
-  const fails = await env.DB.prepare('SELECT count, first_at, locked_until FROM login_fails WHERE login = ?1').bind(login).first();
-  if (fails && Number(fails.locked_until) > at) {
-    const min = Math.ceil((Number(fails.locked_until) - at) / 60);
+  // Hisoblagichlar: "login|ip" (5 ta) va "login|*" (hamma manzillardan jami 100 ta). Login'da "|" bo'lmaydi.
+  const limits = [[`${login}|${request.headers.get('cf-connecting-ip') || '-'}`, MAX_FAILS], [`${login}|*`, MAX_FAILS_TOTAL]];
+  const { results: rows } = await env.DB.prepare('SELECT * FROM login_fails WHERE login IN (?1, ?2)').bind(limits[0][0], limits[1][0]).all();
+  const lockedUntil = Math.max(0, ...rows.map((r) => Number(r.locked_until) || 0));
+  if (lockedUntil > at) {
+    const min = Math.ceil((lockedUntil - at) / 60);
     return json({ ok: false, error: `Ko‘p marta xato kiritildi. ${min} daqiqadan keyin qayta urinib ko‘ring yoki Telegram orqali kiring.` }, 429);
   }
   const user = await env.DB.prepare('SELECT tg_id, pass_hash FROM crm_users WHERE login = ?1 AND active = 1').bind(login).first();
   const ok = await verifyPassword(password, user?.pass_hash);
   if (!ok || !user) {
-    // Hisob 15 daqiqalik oynada: oyna eskirgan bo'lsa, qaytadan boshlanadi
-    const fresh = !fails || Number(fails.first_at) < at - LOCK_TTL || Number(fails.locked_until) > 0;
-    const count = fresh ? 1 : Number(fails.count) + 1;
-    await env.DB
-      .prepare(
-        `INSERT INTO login_fails (login, count, first_at, locked_until) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT(login) DO UPDATE SET count = excluded.count, first_at = excluded.first_at, locked_until = excluded.locked_until`
-      )
-      .bind(login, count, fresh ? at : Number(fails.first_at), count >= MAX_FAILS ? at + LOCK_TTL : null)
-      .run();
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM login_fails WHERE first_at < ?1').bind(at - 86400),
+      ...limits.map(([key, max]) => {
+        // Hisob 15 daqiqalik oynada: oyna eskirgan bo'lsa, qaytadan boshlanadi
+        const f = rows.find((r) => r.login === key);
+        const fresh = !f || Number(f.first_at) < at - LOCK_TTL || Number(f.locked_until) > 0;
+        const count = fresh ? 1 : Number(f.count) + 1;
+        return env.DB
+          .prepare(
+            `INSERT INTO login_fails (login, count, first_at, locked_until) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(login) DO UPDATE SET count = excluded.count, first_at = excluded.first_at, locked_until = excluded.locked_until`
+          )
+          .bind(key, count, fresh ? at : Number(f.first_at), count >= max ? at + LOCK_TTL : null);
+      })
+    ]);
     return wrong();
   }
-  await env.DB.prepare('DELETE FROM login_fails WHERE login = ?1').bind(login).run();
+  await clearFails(env.DB, login);
   await env.DB.prepare('DELETE FROM auth_tokens WHERE expires_at < ?1').bind(at).run();
   const session = await newSession(env, user.tg_id, at);
   return json({ ok: true }, 200, { 'set-cookie': cookie(session, SESSION_TTL) });

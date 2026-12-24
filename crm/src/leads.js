@@ -11,7 +11,7 @@ import { fmtPhone, keysOfBotUser, keysOfSheetRow } from './keys.js';
 import { clean, normSearch, now } from './util.js';
 
 export const STAGES = [
-  { id: 'new', label: 'Yangi lid', manual: true },
+  { id: 'new', label: 'Yangi', manual: true },
   { id: 'contact', label: 'Aloqa o‘rnatildi', manual: true },
   { id: 'talks', label: 'Muzokara', manual: true },
   { id: 'registered', label: 'Ro‘yxatdan o‘tdi', manual: false },
@@ -49,17 +49,14 @@ export function searchText(l) {
   return normSearch([l.name, l.phones, l.instagram, l.telegram, l.category, l.region, l.address, l.contact].filter(Boolean).join(' '));
 }
 
-export async function logActivity(db, leadId, kind, text, userId = null, at = now()) {
-  await db
-    .prepare('INSERT INTO activities (lead_id, user_id, kind, text, created_at) VALUES (?1, ?2, ?3, ?4, ?5)')
-    .bind(leadId, userId, kind, String(text).slice(0, 4000), at)
-    .run();
-}
-
-const activityStmt = (db, leadId, kind, text, at, userId = null) =>
+export const activityStmt = (db, leadId, kind, text, at, userId = null, outcome = null) =>
   db
-    .prepare('INSERT INTO activities (lead_id, user_id, kind, text, created_at) VALUES (?1, ?2, ?3, ?4, ?5)')
-    .bind(leadId, userId, kind, String(text).slice(0, 4000), at);
+    .prepare('INSERT INTO activities (lead_id, user_id, kind, text, created_at, outcome) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+    .bind(leadId, userId, kind, String(text).slice(0, 4000), at, outcome);
+
+export async function logActivity(db, leadId, kind, text, userId = null, at = now()) {
+  await activityStmt(db, leadId, kind, text, at, userId).run();
+}
 
 const LEAD_COLS = [
   'id', 'name', 'category', 'region', 'address', 'link', 'offer', 'contact', 'phones', 'instagram', 'telegram',
@@ -73,6 +70,15 @@ const SYNC_UPDATE = [
   'sheet_key', 'sheet_status', 'sheet_date', 'sheet_note', 'sheet_last_contact', 'search', 'updated_at'
 ];
 
+// CRM'da qo'lda tahrirlanadigan maydonlar. Qo'lda o'zgartirilgani leads.manual_fields da (",name,region,") belgilanadi.
+export const EDITABLE_FIELDS = new Set(['name', 'category', 'region', 'address', 'link', 'offer', 'contact', 'instagram', 'telegram']);
+export const isManual = (l, field) => String(l.manual_fields || '').includes(`,${field},`);
+export const withManual = (current, fields) => {
+  const all = new Set([...String(current || '').split(','), ...fields].filter(Boolean));
+  return all.size ? `,${[...all].join(',')},` : '';
+};
+export const mergePhones = (...lists) => [...new Set(lists.flatMap((x) => String(x || '').split(',')).map((x) => x.trim()).filter(Boolean))].join(', ') || null;
+
 // Yangi lid: oddiy INSERT. id to'qnashsa (boshqa so'rov shu paytda lid qo'shgan) butun batch bekor bo'ladi
 // va qayta uriniladi: ikki xil biznes jimgina bitta lidga qo'shilib ketmaydi.
 function insertLeadStmt(db, l) {
@@ -84,7 +90,12 @@ function insertLeadStmt(db, l) {
 function upsertLeadStmt(db, l) {
   const placeholders = LEAD_COLS.map((_, i) => `?${i + 1}`).join(', ');
   const sets = [
-    ...SYNC_UPDATE.map((c) => `${c} = excluded.${c}`),
+    // Qo'lda o'zgartirilgan maydon saqlanadi (menejer lid o'qilgandan keyin tahrirlagan bo'lsa ham). Telefonlar faqat ko'payadi.
+    ...SYNC_UPDATE.map((c) => {
+      if (c === 'phones') return "phones = CASE WHEN length(COALESCE(leads.phones, '')) > length(COALESCE(excluded.phones, '')) THEN leads.phones ELSE excluded.phones END";
+      if (EDITABLE_FIELDS.has(c)) return `${c} = CASE WHEN instr(leads.manual_fields, ',${c},') > 0 THEN leads.${c} ELSE excluded.${c} END`;
+      return `${c} = excluded.${c}`;
+    }),
     'bot_tg_id = COALESCE(leads.bot_tg_id, excluded.bot_tg_id)',
     'in_pipeline = MAX(leads.in_pipeline, excluded.in_pipeline)',
     'dup_of = CASE WHEN leads.dup_dismissed = 1 THEN leads.dup_of ELSE COALESCE(leads.dup_of, excluded.dup_of) END'
@@ -220,7 +231,8 @@ export class Ingest {
 }
 
 const fill = (l, field, value) => {
-  if (value && !l[field]) l[field] = value;
+  if (field === 'phones') l.phones = mergePhones(l.phones, value);
+  else if (value && !l[field] && !isManual(l, field)) l[field] = value;
 };
 
 const joinPhones = (keys) => keys.filter((k) => k.kind === 'phone').map((k) => fmtPhone(k.value)).join(', ');
@@ -255,6 +267,13 @@ function isoDate(s) {
 
 const SHEET_ONLY = ['sheet_status', 'sheet_date', 'sheet_note', 'sheet_last_contact', 'source_note'];
 
+function reviveLost(ing, l, why) {
+  l.stage = 'contact';
+  l.in_pipeline = 1;
+  ing.stmts.push(ing.db.prepare("UPDATE leads SET stage = 'contact', lost_reason = NULL, lost_code = NULL WHERE id = ?1 AND stage = 'lost'").bind(l.id));
+  ing.activity(l.id, 'stage', `Yo‘qotilgan mijoz qaytdi: ${why}`);
+}
+
 // Jadval qatorlarini qabul qiladi: rows = [{ key, hash, data: { Sarlavha: qiymat } }]
 export async function ingestSheetRows(db, rows, at = now()) {
   const rowKeys = rows.map((row) => keysOfSheetRow(row.data));
@@ -278,10 +297,15 @@ export async function ingestSheetRows(db, rows, at = now()) {
     const f = sheetFields(row.data, keys);
     const prev = known.get(row.key);
     let l = prev ? ing.leads.get(prev.lead_id) : null;
+    let before = prev?.status || null; // oldingi holat: qator kaliti o'zgargan bo'lsa, liddagisi
 
     if (l) {
       // Jadvaldagi bo'sh katak CRM yoki bot to'ldirgan maydonni o'chirmasin (jadval maydonlari esa to'liq yangilanadi)
-      if (l.sheet_key === row.key) for (const [k, v] of Object.entries(f)) { if (SHEET_ONLY.includes(k) || v) l[k] = v; }
+      // va qo'lda tuzatilgan maydonga tegmasin; telefonlar qo'shiladi, yo'qolmaydi
+      if (l.sheet_key === row.key) for (const [k, v] of Object.entries(f)) {
+        if (k === 'phones') fill(l, k, v);
+        else if (SHEET_ONLY.includes(k) || (v && !isManual(l, k))) l[k] = v;
+      }
       else for (const [k, v] of Object.entries(f)) if (!SHEET_ONLY.includes(k)) fill(l, k, v);
       if ((prev.status || null) !== f.sheet_status && f.sheet_status) {
         ing.activity(l.id, 'sheet', `Jadvalda holat: ${prev.status || '—'} → ${f.sheet_status}`);
@@ -291,8 +315,11 @@ export async function ingestSheetRows(db, rows, at = now()) {
       const ids = ing.matches(keys);
       l = ids.length ? ing.leads.get(ids[0]) : null;
       if (l) {
-        if (!l.sheet_key) Object.assign(l, Object.fromEntries(Object.entries(f).filter(([k, v]) => SHEET_ONLY.includes(k) || (v && !l[k]))), { sheet_key: row.key });
-        else for (const [k, v] of Object.entries(f)) if (!SHEET_ONLY.includes(k)) fill(l, k, v);
+        before = l.sheet_status || null;
+        if (!l.sheet_key) {
+          for (const [k, v] of Object.entries(f)) if (SHEET_ONLY.includes(k)) l[k] = v; else fill(l, k, v);
+          l.sheet_key = row.key;
+        } else for (const [k, v] of Object.entries(f)) if (!SHEET_ONLY.includes(k)) fill(l, k, v);
         ing.markDup(l, ids[1]);
         ing.activity(l.id, 'sheet', `Agentlar jadvalida yana uchradi: ${f.name}${f.sheet_date ? `, ${f.sheet_date}` : ''}`);
         stats.merged += 1;
@@ -303,18 +330,22 @@ export async function ingestSheetRows(db, rows, at = now()) {
       }
     }
     // Voronkaga faqat holat shu safar o'zgarganda: qo'lda bazaga qaytarilgan lid keyingi sinxronda qaytib kelmaydi
-    if (PROMOTE_STATUSES.has(f.sheet_status) && (prev?.status || null) !== f.sheet_status && !l.in_pipeline) {
+    // CRM'ning o'zi jadvalga yozgan holat ham "javob berdi" hisoblanmaydi
+    const answered = PROMOTE_STATUSES.has(f.sheet_status) && before !== f.sheet_status && l.wb_status !== f.sheet_status;
+    if (answered && !l.in_pipeline && l.stage !== 'lost') {
       l.in_pipeline = 1;
       if (l.stage === 'new') l.stage = 'contact';
       ing.activity(l.id, 'stage', `Voronkaga qo‘shildi: jadvalda "${f.sheet_status}"`);
     }
+    // "Yo'qotildi" lid keyin javob bergan bo'lsa, qayta tiklanadi
+    if (answered && l.stage === 'lost') reviveLost(ing, l, `jadvalda "${f.sheet_status}"`);
     ing.touch(l);
     ing.attachKeys(l, keys);
     ing.stmts.push(
       db
         .prepare(
           `INSERT INTO sheet_rows (row_key, lead_id, hash, status, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-           ON CONFLICT(row_key) DO UPDATE SET hash = excluded.hash, status = excluded.status, updated_at = excluded.updated_at`
+           ON CONFLICT(row_key) DO UPDATE SET hash = excluded.hash, status = excluded.status, updated_at = excluded.updated_at, missing_at = NULL`
         )
         .bind(row.key, l.id, String(row.hash), f.sheet_status, at)
     );
@@ -360,6 +391,7 @@ export async function ingestBotBusinesses(db, list, at = now()) {
       fill(l, 'region', regionLabel(u.region, 'uz') || null);
       fill(l, 'contact', contactName);
       if (!l.in_pipeline) l.in_pipeline = 1;
+      if (!wasLinked && l.stage === 'lost') reviveLost(ing, l, 'botda ro‘yxatdan o‘tdi');
       ing.markDup(l, ids[1]);
       ing.touch(l);
       if (!wasLinked) ing.activity(l.id, 'bot', `Botda ro‘yxatdan o‘tdi (@miqyosbot)${u.ref ? `, belgi: ${u.ref}` : ''}`);

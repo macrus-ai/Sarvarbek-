@@ -2,18 +2,11 @@
 
 import { accessInfo, businessState, businessStates, TRIAL_ENDING_DAYS } from './botdb.js';
 import { fmtPhone, keysOfManual } from './keys.js';
-import { effectiveStage, Ingest, logActivity, MANUAL_STAGES, SOURCES, STAGES, searchText, stageLabel } from './leads.js';
-import { getSetting, setSetting } from './sync.js';
-import { LOGIN_RE, normLogin } from './auth.js';
-import { clean, DAY, endOfToday, hashPassword, isManagedId, json, normSearch, now, sheetText } from './util.js';
-
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-const bad = (msg) => new HttpError(400, msg);
+import { EDITABLE_FIELDS, effectiveStage, Ingest, logActivity, MANUAL_STAGES, SOURCES, STAGES, searchText, stageLabel, withManual } from './leads.js';
+import { backfillSearch, getSetting, setSetting } from './sync.js';
+import { clearFails, LOGIN_RE, normLogin } from './auth.js';
+import { adminIds, bad, clean, DAY, endOfToday, hashPassword, HttpError, isManagedId, json, normSearch, now, sheetText, startOfDay } from './util.js';
+import { checkAssignee, dueCount, listTemplates, LOST_CODES, lostReason, lostStmts, OUTCOMES, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
 
 const PAGE = 50;
 
@@ -35,6 +28,9 @@ function brief(l, b, at) {
     dup_of: l.dup_of ? Number(l.dup_of) : null,
     bot: b ? accessInfo(b, at) : null,
     next_task: l.next_due ? { due_at: Number(l.next_due), title: l.next_title } : null,
+    last_contact_at: l.last_contact_at ? Number(l.last_contact_at) : null,
+    last_outcome: l.last_outcome || null,
+    attempts: Number(l.attempts) || 0,
     updated_at: Number(l.updated_at)
   };
 }
@@ -53,48 +49,50 @@ async function getLead(env, id) {
   return l;
 }
 
-async function usersMap(env) {
+// Boshqalarning logini faqat adminga ko'rinadi
+async function usersMap(env, me) {
   const { results } = await env.DB.prepare('SELECT tg_id, name, role, active, login, pass_hash IS NOT NULL AS has_password FROM crm_users ORDER BY created_at').all();
-  return results.map((u) => ({ tg_id: Number(u.tg_id), name: u.name, role: u.role, active: Boolean(u.active), login: u.login || null, has_password: Boolean(u.has_password) }));
+  return results.map((u) => ({ tg_id: Number(u.tg_id), name: u.name, role: u.role, active: Boolean(u.active), login: me.role === 'admin' || Number(u.tg_id) === me.tg_id ? u.login || null : null, has_password: Boolean(u.has_password) }));
 }
 
 /* ---------- Bugun ---------- */
-async function today(env, user, at) {
+// who: 'me' (standart, menejer uchun), 'all' yoki foydalanuvchi ID. Vazifalar — bajaruvchi bo'yicha, mijozlar — mas'ul bo'yicha
+// (mas'uli yo'q mijoz hammaga ko'rinadi, aks holda uni hech kim ko'rmay qoladi).
+async function today(env, user, url, at) {
+  await backfillSearch(env.DB);
+  const p = url.searchParams.get('who') || (user.role === 'admin' ? 'all' : 'me');
+  const who = p === 'all' ? null : p === 'me' ? user.tg_id : Number(p) || user.tg_id;
   const end = endOfToday(at);
-  const { results: tasks } = await env.DB
-    .prepare(
-      `SELECT t.id, t.title, t.due_at, t.assignee_id, l.id AS lead_id, l.name AS lead_name, l.phones
-       FROM tasks t JOIN leads l ON l.id = t.lead_id
-       WHERE t.done_at IS NULL AND t.due_at <= ?1 ORDER BY t.due_at LIMIT 200`
-    )
-    .bind(end)
-    .all();
-  const { results: upcoming } = await env.DB
-    .prepare(
-      `SELECT t.id, t.title, t.due_at, t.assignee_id, l.id AS lead_id, l.name AS lead_name, l.phones
-       FROM tasks t JOIN leads l ON l.id = t.lead_id
-       WHERE t.done_at IS NULL AND t.due_at > ?1 AND t.due_at <= ?2 ORDER BY t.due_at LIMIT 50`
-    )
-    .bind(end, end + 7 * DAY)
-    .all();
-  // Voronkadagi lidlar: yangi (hali vazifasi yo'q) va sinovi tugayotganlar
+  const day0 = startOfDay(at);
+  const tasksOf = async (from, to, limit) => {
+    const { results } = await env.DB
+      .prepare(
+        `SELECT t.id, t.title, t.due_at, t.assignee_id, l.id AS lead_id, l.name AS lead_name, l.phones, COUNT(*) OVER () AS total
+         FROM tasks t JOIN leads l ON l.id = t.lead_id
+         WHERE t.done_at IS NULL AND l.stage != 'lost' AND t.due_at >= ?1 AND t.due_at < ?2 AND (?3 IS NULL OR t.assignee_id = ?3)
+         ORDER BY t.due_at LIMIT ?4`
+      )
+      .bind(from, to, who, limit)
+      .all();
+    return { total: Number(results[0]?.total || 0), items: results.map(({ total, ...t }) => t) };
+  };
+  // Bugungi soati o'tgan vazifa kun oxirigacha "Bugungi"da turadi, "Muddati o'tgan"ga ertasi kuni o'tadi
+  const overdue = await tasksOf(0, day0, 100);
+  const now_ = await tasksOf(day0, end + 1, 100);
+  const upcoming = await tasksOf(end + 1, end + 1 + 7 * DAY, 50);
   const { results: pipe } = await env.DB
-    .prepare(`SELECT l.*, ${NEXT_TASK} FROM leads l WHERE l.in_pipeline = 1 AND l.stage != 'lost'`)
+    .prepare(`SELECT l.*, ${NEXT_TASK} FROM leads l WHERE l.in_pipeline = 1 AND l.stage != 'lost' AND (?1 IS NULL OR l.owner_id IS NULL OR l.owner_id = ?1)`)
+    .bind(who)
     .all();
   const states = await botStates(env, pipe);
   const items = pipe.map((l) => brief(l, states.get(Number(l.bot_tg_id)), at));
-  const fresh = items.filter((l) => l.stage === 'new' && !l.next_task).sort((a, b) => b.updated_at - a.updated_at).slice(0, 30);
-  const ending = items.filter((l) => l.stage === 'ending').sort((a, b) => (a.bot?.until || 0) - (b.bot?.until || 0));
-  const noTask = items.filter((l) => !l.next_task && ['contact', 'talks', 'registered', 'active'].includes(l.stage)).slice(0, 30);
-  return {
-    overdue: tasks.filter((t) => Number(t.due_at) < at),
-    today: tasks.filter((t) => Number(t.due_at) >= at),
-    upcoming,
-    fresh,
-    ending,
-    no_task: noTask,
-    sync: await syncStatus(env, at)
-  };
+  // Tugaganiga bir haftadan oshganlar "Keyingi qadamsiz"ga o'tadi, bo'lim cheksiz o'smaydi
+  const ending = items.filter((l) => l.stage === 'ending' && (l.bot?.until || 0) > at - 7 * DAY).sort((a, b) => (a.bot?.until || 0) - (b.bot?.until || 0));
+  const isFresh = (l) => !l.next_task && !l.last_contact_at && ['new', 'registered'].includes(l.stage);
+  const fresh = items.filter(isFresh).sort((a, b) => b.id - a.id);
+  const noTask = items.filter((l) => !l.next_task && l.stage !== 'paid' && !isFresh(l) && !ending.includes(l)).sort((a, b) => (a.last_contact_at || 0) - (b.last_contact_at || 0));
+  const cap = (list) => ({ total: list.length, items: list.slice(0, 30) });
+  return { overdue, today: now_, upcoming, fresh: cap(fresh), ending: cap(ending), no_task: cap(noTask), due: await dueCount(env, user, at), sync: await syncStatus(env, at) };
 }
 
 async function syncStatus(env, at) {
@@ -118,20 +116,25 @@ async function pipeline(env, at) {
 }
 
 /* ---------- Baza (hamma lidlar) ---------- */
-async function list(env, url, at) {
+async function list(env, user, url, at) {
   const p = url.searchParams;
   const where = [];
   const args = [];
-  const q = normSearch(p.get('q'));
+  const q = normSearch(p.get('q')).slice(0, 100);
   if (q) {
+    // Har so'z alohida qidiriladi ("lola kafe" ham "kafe Lola"ni topadi)
+    const numeric = /^[\d\s()+.-]+$/.test(q); // telefon bo'laklari alohida so'z sifatida qidirilmaydi
+    const words = (numeric ? [q] : q.split(' ')).map((w) => w.replace(/^@/, '')).filter(Boolean).slice(0, 6).map((w) => {
+      args.push(`%${w.replace(/[\\%_]/g, '\\$&')}%`);
+      return `l.search LIKE ?${args.length} ESCAPE '\\'`;
+    });
+    const either = words.length ? [`(${words.join(' AND ')})`] : [];
     const digits = q.replace(/\D/g, '');
-    if (digits.length >= 5) {
+    if (digits.length >= 4 && numeric) {
       args.push(`%${digits.slice(-9)}%`);
-      where.push(`(l.id IN (SELECT lead_id FROM contact_keys WHERE kind = 'phone' AND value LIKE ?${args.length}))`);
-    } else {
-      args.push(`%${q.replace(/[%_]/g, '')}%`);
-      where.push(`l.search LIKE ?${args.length}`);
+      either.push(`l.id IN (SELECT lead_id FROM contact_keys WHERE kind = 'phone' AND value LIKE ?${args.length})`);
     }
+    if (either.length) where.push(`(${either.join(' OR ')})`);
   }
   const filters = { source: 'l.source', status: 'l.sheet_status', region: 'l.region' };
   for (const [k, col] of Object.entries(filters)) {
@@ -145,6 +148,15 @@ async function list(env, url, at) {
   }
   if (p.get('pipeline') === '1') where.push('l.in_pipeline = 1');
   if (p.get('pipeline') === '0') where.push('l.in_pipeline = 0');
+  const owner = p.get('owner');
+  if (owner === '-') where.push('l.owner_id IS NULL');
+  else if (owner) {
+    args.push(owner === 'me' ? user.tg_id : Number(owner) || 0);
+    where.push(`l.owner_id = ?${args.length}`);
+  }
+  if (p.get('contacted') === '1') where.push('l.last_contact_at IS NOT NULL');
+  if (p.get('contacted') === '0') where.push('l.last_contact_at IS NULL');
+  if (p.get('phone') === '1') where.push("EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')");
   if (p.get('dup') === '1') where.push('l.dup_of IS NOT NULL');
   const sql = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const pn = Number(p.get('page'));
@@ -170,7 +182,7 @@ async function card(env, id, at) {
   const l = await getLead(env, id);
   const b = l.bot_tg_id && env.BOT_DB ? await businessState(env.BOT_DB, l.bot_tg_id) : null;
   const { results: activities } = await env.DB
-    .prepare('SELECT id, user_id, kind, text, created_at FROM activities WHERE lead_id = ?1 ORDER BY created_at DESC, id DESC LIMIT 200')
+    .prepare('SELECT id, user_id, kind, text, created_at, outcome FROM activities WHERE lead_id = ?1 ORDER BY created_at DESC, id DESC LIMIT 200')
     .bind(id)
     .all();
   const { results: tasks } = await env.DB
@@ -207,6 +219,13 @@ async function duplicatesFor(env, keys) {
   return out;
 }
 
+// To'ldirilgan, lekin tanib bo'lmagan aloqa jimgina yo'qolmasin
+function requireKeys(f, keys) {
+  if (f.phone && !keys.some((k) => k.kind === 'phone')) throw bad(`Telefon raqamini tanib bo‘lmadi: ${f.phone}. +998 90 123 45 67 ko‘rinishida yozing (chet el raqamini izohga yozing).`);
+  if (f.instagram && !keys.some((k) => k.kind === 'ig')) throw bad(`Instagram nomini tanib bo‘lmadi: ${f.instagram}`);
+  if (f.telegram && !keys.some((k) => k.kind === 'tg')) throw bad(`Telegram nomini tanib bo‘lmadi: ${f.telegram}`);
+}
+
 async function createLead(env, user, body, at) {
   const f = {
     name: clean(body.name, 300),
@@ -220,6 +239,7 @@ async function createLead(env, user, body, at) {
   };
   if (!f.name) throw bad('Biznes nomini yozing');
   const keys = keysOfManual(f);
+  requireKeys(f, keys);
   const dups = await duplicatesFor(env, keys);
   if (dups.length && !body.force) return { ok: false, duplicates: dups };
   // id to'qnashsa (shu paytda sinxron ham lid qo'shgan) bir marta qayta urinamiz
@@ -256,28 +276,37 @@ async function insertManual(env, user, f, keys, dups, at) {
   return { ok: true, id: l.id };
 }
 
+const EDIT_LABEL = { name: 'Nom', category: 'Soha', region: 'Viloyat', address: 'Manzil', link: 'Havola', offer: 'Blogerlarga beradi', contact: 'Aloqa' };
 const EDITABLE = { name: 300, category: 200, region: 100, address: 300, link: 500, offer: 1000, contact: 1000 };
 
 async function updateLead(env, user, id, body, at) {
   const l = await getLead(env, id);
   const sets = [];
   const args = [];
+  const manual = [];
+  const addForm = { phone: clean(body.add_phone, 200), instagram: clean(body.add_instagram, 200), telegram: clean(body.add_telegram, 200) };
+  const added = keysOfManual(addForm);
+  if (added.length > 8) throw bad('Bir martada ko‘pi bilan 8 ta aloqa qo‘shing');
+  requireKeys(addForm, added);
+  const changes = [];
   for (const [k, max] of Object.entries(EDITABLE)) {
     if (body[k] === undefined) continue;
-    const v = clean(body[k], max);
+    const v = clean(body[k], max) || null;
     if (k === 'name' && !v) throw bad('Nom bo‘sh bo‘lmasin');
-    args.push(v || null);
+    if (v === (l[k] || null)) continue;
+    args.push(v);
     sets.push(`${k} = ?${args.length}`);
+    manual.push(k);
+    changes.push(`${EDIT_LABEL[k]}: ${l[k] || '—'} → ${v || '—'}`);
   }
   if (body.owner_id !== undefined) {
     const owner = body.owner_id ? Number(body.owner_id) : null;
-    if (owner && !(await env.DB.prepare('SELECT 1 FROM crm_users WHERE tg_id = ?1 AND active = 1').bind(owner).first())) throw bad('Bunday foydalanuvchi yo‘q');
+    if (owner) await checkAssignee(env.DB, owner);
     args.push(owner);
     sets.push(`owner_id = ?${args.length}`);
   }
   if (body.clear_dup) sets.push('dup_of = NULL', 'dup_dismissed = 1');
   // Yangi aloqa qo'shish (telefon, Instagram, Telegram): kalitlar ham qo'shiladi, boshqa lidniki bo'lsa ogohlantiramiz
-  const added = keysOfManual({ phone: clean(body.add_phone, 200), instagram: clean(body.add_instagram, 200), telegram: clean(body.add_telegram, 200) });
   const conflicts = [];
   if (added.length) {
     const newPhones = [];
@@ -297,18 +326,23 @@ async function updateLead(env, user, id, body, at) {
       sets.push(`phones = ?${args.length}`);
     }
     const ig = ok.find((k) => k.kind === 'ig')?.value;
-    if (ig && !l.instagram) { args.push(ig); sets.push(`instagram = ?${args.length}`); }
+    if (ig && !l.instagram) { args.push(ig); sets.push(`instagram = ?${args.length}`); manual.push('instagram'); }
     const tgName = ok.find((k) => k.kind === 'tg')?.value;
-    if (tgName && !l.telegram) { args.push(tgName); sets.push(`telegram = ?${args.length}`); }
+    if (tgName && !l.telegram) { args.push(tgName); sets.push(`telegram = ?${args.length}`); manual.push('telegram'); }
     if (ok.length) await logActivity(env.DB, id, 'system', `Aloqa qo‘shildi: ${ok.map((k) => (k.kind === 'phone' ? fmtPhone(k.value) : '@' + k.value)).join(', ')}`, user.tg_id, at);
   }
-  if (!sets.length) return { ok: true, conflicts };
+  if (!sets.length) return { ok: true, conflicts: [...new Set(conflicts)] };
+  if (manual.length) {
+    args.push(withManual(l.manual_fields, manual.filter((k) => EDITABLE_FIELDS.has(k))));
+    sets.push(`manual_fields = ?${args.length}`);
+  }
   args.push(at);
   sets.push(`updated_at = ?${args.length}`);
   args.push(id);
   await env.DB.prepare(`UPDATE leads SET ${sets.join(', ')} WHERE id = ?${args.length}`).bind(...args).run();
   const fresh = await getLead(env, id);
   await env.DB.prepare('UPDATE leads SET search = ?1 WHERE id = ?2').bind(searchText(fresh), id).run();
+  if (changes.length) await logActivity(env.DB, id, 'system', `Tahrirlandi. ${changes.join('; ')}`, user.tg_id, at);
   if (body.owner_id !== undefined && Number(l.owner_id || 0) !== Number(body.owner_id || 0)) {
     const name = body.owner_id ? (await env.DB.prepare('SELECT name FROM crm_users WHERE tg_id = ?1').bind(Number(body.owner_id)).first('name')) : null;
     await logActivity(env.DB, id, 'system', name ? `Mas’ul: ${name}` : 'Mas’ul olib tashlandi', user.tg_id, at);
@@ -321,14 +355,19 @@ async function setStage(env, user, id, body, at) {
   const l = await getLead(env, id);
   const stage = String(body.stage || '');
   if (!MANUAL_STAGES.has(stage)) throw bad('Bu bosqich bot holatidan avtomatik hisoblanadi');
-  const reason = clean(body.reason, 500);
-  if (stage === 'lost' && !reason) throw bad('Yo‘qotish sababini yozing');
+  if (stage === 'lost') {
+    const reason = lostReason(body.code, body.reason);
+    if (l.stage === 'lost' && l.lost_reason === reason.text) return { ok: true };
+    await env.DB.batch(lostStmts(env.DB, l, reason, user.tg_id, at));
+    return { ok: true };
+  }
+  if (l.in_pipeline && l.stage === stage) return { ok: true };
   await env.DB
-    .prepare('UPDATE leads SET stage = ?1, lost_reason = ?2, in_pipeline = 1, updated_at = ?3 WHERE id = ?4')
-    .bind(stage, stage === 'lost' ? reason : null, at, id)
+    .prepare('UPDATE leads SET stage = ?1, lost_reason = NULL, lost_code = NULL, in_pipeline = 1, updated_at = ?2 WHERE id = ?3')
+    .bind(stage, at, id)
     .run();
-  const from = l.in_pipeline ? stageLabel(l.stage) : 'Baza';
-  await logActivity(env.DB, id, 'stage', `Bosqich: ${from} → ${stageLabel(stage)}${stage === 'lost' ? `. Sabab: ${reason}` : ''}`, user.tg_id, at);
+  const from = l.in_pipeline || l.stage === 'lost' ? stageLabel(l.stage) : 'Baza';
+  await logActivity(env.DB, id, 'stage', `Bosqich: ${from} → ${stageLabel(stage)}`, user.tg_id, at);
   return { ok: true };
 }
 
@@ -336,7 +375,7 @@ async function setPipeline(env, user, id, body, at) {
   const l = await getLead(env, id);
   const on = Boolean(body.on);
   if (Boolean(l.in_pipeline) === on) return { ok: true };
-  await env.DB.prepare('UPDATE leads SET in_pipeline = ?1, updated_at = ?2 WHERE id = ?3').bind(on ? 1 : 0, at, id).run();
+  await env.DB.prepare("UPDATE leads SET in_pipeline = ?1, updated_at = ?2, stage = CASE WHEN ?1 = 1 AND stage = 'lost' THEN 'new' ELSE stage END WHERE id = ?3").bind(on ? 1 : 0, at, id).run();
   await logActivity(env.DB, id, 'stage', on ? 'Voronkaga qo‘shildi' : 'Voronkadan bazaga qaytarildi', user.tg_id, at);
   return { ok: true };
 }
@@ -347,24 +386,21 @@ async function addNote(env, user, id, body, at) {
   if (!text) throw bad('Izoh bo‘sh');
   const kind = body.kind === 'call' ? 'call' : 'note';
   await logActivity(env.DB, id, kind, text, user.tg_id, at);
-  await env.DB.prepare('UPDATE leads SET updated_at = ?1 WHERE id = ?2').bind(at, id).run();
+  if (kind === 'call') await env.DB.prepare('UPDATE leads SET updated_at = ?1, last_contact_at = ?1, last_contact_by = ?2 WHERE id = ?3').bind(at, user.tg_id, id).run();
+  else await env.DB.prepare('UPDATE leads SET updated_at = ?1 WHERE id = ?2').bind(at, id).run();
   return { ok: true };
 }
 
 async function addTask(env, user, id, body, at) {
-  await getLead(env, id);
-  const title = clean(body.title, 300);
-  const due = Number(body.due_at);
-  if (!title) throw bad('Vazifani yozing');
-  if (!Number.isFinite(due) || due < at - 365 * DAY || due > at + 3 * 365 * DAY) throw bad('Muddat noto‘g‘ri');
-  const assignee = body.assignee_id ? Number(body.assignee_id) : user.tg_id;
+  const l = await getLead(env, id);
+  const t = await parseTask(env.DB, body, user, at);
   await env.DB
     .prepare('INSERT INTO tasks (lead_id, title, due_at, assignee_id, created_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
-    .bind(id, title, Math.floor(due), assignee, user.tg_id, at)
+    .bind(id, t.title, t.due, t.assignee, user.tg_id, at)
     .run();
-  if (!(await getLead(env, id)).in_pipeline) {
-    await env.DB.prepare('UPDATE leads SET in_pipeline = 1 WHERE id = ?1').bind(id).run();
-  }
+  // Yo'qotilgan mijozga vazifa qo'yilsa, u voronkaga qaytadi (aks holda vazifa "Bugun"da ko'rinmaydi)
+  await env.DB.prepare("UPDATE leads SET in_pipeline = 1, lost_reason = NULL, lost_code = NULL, stage = CASE WHEN stage = 'lost' THEN 'contact' ELSE stage END WHERE id = ?1").bind(id).run();
+  if (l.stage === 'lost') await logActivity(env.DB, id, 'stage', 'Qayta tiklandi: yangi vazifa qo‘yildi', user.tg_id, at);
   await env.DB.prepare('UPDATE leads SET updated_at = ?1 WHERE id = ?2').bind(at, id).run();
   return { ok: true };
 }
@@ -373,9 +409,30 @@ async function doneTask(env, user, taskId, body, at) {
   const t = await env.DB.prepare('SELECT * FROM tasks WHERE id = ?1').bind(taskId).first();
   if (!t) throw new HttpError(404, 'Vazifa topilmadi');
   const undo = Boolean(body.undo);
+  if (Boolean(t.done_at) !== undo) return { ok: true }; // allaqachon shu holatda (ikki marta bosilgan)
   await env.DB.prepare('UPDATE tasks SET done_at = ?1 WHERE id = ?2').bind(undo ? null : at, taskId).run();
   const result = clean(body.result, 1000);
   await logActivity(env.DB, t.lead_id, 'task', `${undo ? 'Vazifa qayta ochildi' : 'Vazifa bajarildi'}: ${t.title}${result ? `. Natija: ${result}` : ''}`, user.tg_id, at);
+  return { ok: true };
+}
+
+// Vazifani ko'chirish yoki o'zgartirish
+async function editTask(env, user, taskId, body, at) {
+  const t = await env.DB.prepare('SELECT * FROM tasks WHERE id = ?1').bind(taskId).first();
+  if (!t) throw new HttpError(404, 'Vazifa topilmadi');
+  if (t.done_at) throw bad('Bu vazifa bajarilgan');
+  const n = await parseTask(env.DB, { title: body.title ?? t.title, due_at: body.due_at ?? t.due_at, assignee_id: body.assignee_id ?? t.assignee_id }, user, at);
+  await env.DB.prepare('UPDATE tasks SET title = ?1, due_at = ?2, assignee_id = ?3 WHERE id = ?4').bind(n.title, n.due, n.assignee, taskId).run();
+  await logActivity(env.DB, t.lead_id, 'task', `Vazifa o‘zgartirildi: ${n.title}`, user.tg_id, at);
+  return { ok: true };
+}
+
+async function deleteTask(env, user, taskId, at) {
+  const t = await env.DB.prepare('SELECT * FROM tasks WHERE id = ?1').bind(taskId).first();
+  if (!t) return { ok: true };
+  if (user.role !== 'admin' && ![Number(t.created_by), Number(t.assignee_id)].includes(user.tg_id)) throw new HttpError(403, 'Bu boshqa xodimning vazifasi');
+  await env.DB.prepare('DELETE FROM tasks WHERE id = ?1').bind(taskId).run();
+  await logActivity(env.DB, t.lead_id, 'task', `Vazifa o‘chirildi: ${t.title}`, user.tg_id, at);
   return { ok: true };
 }
 
@@ -389,7 +446,7 @@ async function addUser(env, user, body, at) {
   requireAdmin(user);
   const id = Number(body.tg_id);
   const name = clean(body.name, 100);
-  const role = body.role === 'admin' ? 'admin' : 'manager';
+  const role = body.role === 'admin' || adminIds(env).includes(id) ? 'admin' : 'manager'; // ADMIN_IDS dagilar doim admin
   if (!Number.isSafeInteger(id) || id <= 0) throw bad('Telegram ID raqam bo‘lishi kerak');
   if (!name) throw bad('Ismini yozing');
   const active = await env.DB.prepare('SELECT COUNT(*) AS n FROM crm_users WHERE active = 1 AND tg_id != ?1').bind(id).first('n');
@@ -407,9 +464,15 @@ async function addUser(env, user, body, at) {
 async function removeUser(env, user, id) {
   requireAdmin(user);
   if (id === user.tg_id) throw bad('O‘zingizni o‘chira olmaysiz');
+  if (adminIds(env).includes(id)) throw bad('CRM egasini chiqarib bo‘lmaydi');
   // Chiqarilgan odamning login va paroli ham o'chadi (qayta qo'shilsa eski parol ishlamasin, login bo'shasin)
   await env.DB.prepare('UPDATE crm_users SET active = 0, login = NULL, pass_hash = NULL, pass_set_at = NULL WHERE tg_id = ?1').bind(id).run();
-  await env.DB.prepare('DELETE FROM auth_tokens WHERE tg_id = ?1').bind(id).run();
+  // Ishi egasiz qolmasin: mijozlari bo'shaydi, ochiq vazifalari chiqargan adminga o'tadi
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM auth_tokens WHERE tg_id = ?1').bind(id),
+    env.DB.prepare('UPDATE leads SET owner_id = NULL WHERE owner_id = ?1').bind(id),
+    env.DB.prepare('UPDATE tasks SET assignee_id = ?1 WHERE assignee_id = ?2 AND done_at IS NULL').bind(user.tg_id, id)
+  ]);
   return { ok: true };
 }
 
@@ -435,7 +498,7 @@ async function setCredentials(env, user, targetId, body, at) {
     .run();
   if (own) await env.DB.prepare("DELETE FROM auth_tokens WHERE tg_id = ?1 AND kind = 'session' AND token_hash != ?2").bind(targetId, user.hash).run();
   else await env.DB.prepare('DELETE FROM auth_tokens WHERE tg_id = ?1').bind(targetId).run();
-  await env.DB.prepare('DELETE FROM login_fails WHERE login = ?1').bind(login).run();
+  await clearFails(env.DB, login);
   return { ok: true, login };
 }
 
@@ -450,15 +513,22 @@ async function exportCsv(env, user, at) {
   requireAdmin(user);
   const { results } = await env.DB.prepare('SELECT * FROM leads ORDER BY id').all();
   const states = await botStates(env, results);
+  const names = new Map((await usersMap(env, user)).map((u) => [u.tg_id, u.name]));
+  const outcome = new Map(OUTCOMES.map((o) => [o.id, o.label]));
   const cols = [
     ['ID', (l) => l.id], ['Nomi', (l) => l.name], ['Soha', (l) => l.category], ['Viloyat', (l) => l.region],
     ['Telefon', (l) => l.phones], ['Instagram', (l) => l.instagram], ['Telegram', (l) => l.telegram],
     ['Manba', (l) => SOURCES[l.source] || l.source], ['Jadvaldagi holat', (l) => l.sheet_status],
     ['Voronkada', (l) => (l.in_pipeline ? 'ha' : 'yo‘q')],
     ['Bosqich', (l) => (l.in_pipeline ? stageLabel(effectiveStage(l, states.get(Number(l.bot_tg_id)), at)) : '')],
+    ['Mas’ul', (l) => names.get(Number(l.owner_id))],
+    ['Oxirgi aloqa', (l) => (l.last_contact_at ? new Date((Number(l.last_contact_at) + 5 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ') : '')],
+    ['Oxirgi natija', (l) => outcome.get(l.last_outcome)],
+    ['Yo‘qotish sababi', (l) => (l.stage === 'lost' ? l.lost_reason : '')],
     ['Havola', (l) => l.link]
   ];
-  const cell = (v) => `"${sheetText(v ?? '').replace(/"/g, '""')}"`;
+  // Telefonlar ("+998 90 ...") formula emas: oldiga ' qo'yilmaydi
+  const cell = (v) => `"${(/^\+998 [\d ,+]+$/.test(String(v ?? '')) ? String(v) : sheetText(v ?? '')).replace(/"/g, '""')}"`;
   const lines = [cols.map(([h]) => cell(h)).join(','), ...results.map((l) => cols.map(([, f]) => cell(f(l))).join(','))];
   return new Response(`﻿${lines.join('\r\n')}`, {
     headers: {
@@ -475,33 +545,51 @@ export async function handleApi(request, env, user, url) {
   const m = request.method;
   const path = url.pathname.replace(/^\/api/, '');
   if (m !== 'GET' && request.headers.get('origin') !== url.origin) return json({ ok: false, error: 'origin' }, 403);
-  const body = m === 'GET' ? {} : await request.json().catch(() => ({}));
+  const raw = m === 'GET' ? {} : await request.json().catch(() => ({}));
+  const body = raw && typeof raw === 'object' ? raw : {};
   let match;
   try {
     if (m === 'GET' && path === '/me') {
-      return json({ user: { tg_id: user.tg_id, name: user.name, role: user.role, login: user.login, has_password: user.has_password }, users: await usersMap(env), stages: STAGES, sources: SOURCES, trial_ending_days: TRIAL_ENDING_DAYS });
+      return json({ user: { tg_id: user.tg_id, name: user.name, role: user.role, login: user.login, has_password: user.has_password }, users: await usersMap(env, user), stages: STAGES, sources: SOURCES, outcomes: OUTCOMES, lost_codes: LOST_CODES, templates: await listTemplates(env.DB), trial_ending_days: TRIAL_ENDING_DAYS });
     }
-    if (m === 'GET' && path === '/today') return json(await today(env, user, at));
+    if (m === 'GET' && path === '/today') return json(await today(env, user, url, at));
+    if (m === 'GET' && path === '/due') return json({ due: await dueCount(env, user, at) });
+    if (m === 'GET' && path === '/queue') return json(await queueStats(env, user, clean(url.searchParams.get('region'), 100), at));
+    if (m === 'POST' && path === '/queue/next') {
+      const q = await queueNext(env, user, body, at);
+      return json({ stats: q.stats, card: q.id ? await card(env, q.id, at) : null });
+    }
+    if (m === 'GET' && path === '/report') return json(await report(env, user, url, at));
+    if ((match = path.match(/^\/templates(?:\/(\d+))?$/)) && (m === 'POST' || (m === 'DELETE' && match[1]))) {
+      requireAdmin(user);
+      if (m === 'POST') return json(await saveTemplate(env, body, Number(match[1]) || null, at));
+      await env.DB.prepare('DELETE FROM templates WHERE id = ?1').bind(Number(match[1])).run();
+      return json({ ok: true });
+    }
     if (m === 'GET' && path === '/pipeline') return json(await pipeline(env, at));
-    if (m === 'GET' && path === '/leads') return json(await list(env, url, at));
+    if (m === 'GET' && path === '/leads') return json(await list(env, user, url, at));
     if (m === 'GET' && path === '/facets') return json(await facets(env));
     if (m === 'GET' && path === '/check') {
       const keys = keysOfManual({ phone: url.searchParams.get('phone'), instagram: url.searchParams.get('instagram'), telegram: url.searchParams.get('telegram') });
       return json({ duplicates: await duplicatesFor(env, keys) });
     }
     if (m === 'GET' && path === '/export.csv') return await exportCsv(env, user, at);
-    if (m === 'GET' && path === '/settings') return json({ sync: await syncStatus(env, at), users: await usersMap(env) });
+    if (m === 'GET' && path === '/settings') return json({ sync: await syncStatus(env, at), users: await usersMap(env, user), templates: await listTemplates(env.DB) });
     if (m === 'POST' && path === '/leads') return json(await createLead(env, user, body, at));
     if ((match = path.match(/^\/leads\/(\d+)$/))) {
       if (m === 'GET') return json(await card(env, Number(match[1]), at));
       if (m === 'PATCH') return json(await updateLead(env, user, Number(match[1]), body, at));
     }
-    if (m === 'POST' && (match = path.match(/^\/leads\/(\d+)\/(stage|pipeline|notes|tasks)$/))) {
+    if (m === 'POST' && (match = path.match(/^\/leads\/(\d+)\/(stage|pipeline|notes|tasks|outcome)$/))) {
       const id = Number(match[1]);
-      const fn = { stage: setStage, pipeline: setPipeline, notes: addNote, tasks: addTask }[match[2]];
+      const fn = { stage: setStage, pipeline: setPipeline, notes: addNote, tasks: addTask, outcome: async (e, u, i, b, a) => saveOutcome(e, u, await getLead(e, i), b, a) }[match[2]];
       return json(await fn(env, user, id, body, at));
     }
     if (m === 'POST' && (match = path.match(/^\/tasks\/(\d+)\/done$/))) return json(await doneTask(env, user, Number(match[1]), body, at));
+    if ((match = path.match(/^\/tasks\/(\d+)$/))) {
+      if (m === 'PATCH') return json(await editTask(env, user, Number(match[1]), body, at));
+      if (m === 'DELETE') return json(await deleteTask(env, user, Number(match[1]), at));
+    }
     if (m === 'POST' && path === '/users') return json(await addUser(env, user, body, at));
     if (m === 'DELETE' && (match = path.match(/^\/users\/(\d+)$/))) return json(await removeUser(env, user, Number(match[1])));
     if (m === 'POST' && path === '/settings') return json(await settings(env, user, body));
