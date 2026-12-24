@@ -1145,10 +1145,24 @@
       h('ul', { class: 'rows' }, d.templates.map((t) => rowItem({ name: t.title, meta: [t.channel === 'call' ? 'Qo‘ng‘iroqda aytiladi' : 'Xabar'], side: [h('span', { class: 'tag' }, 'Tahrirlash')], onClick: () => openTemplate(t) }))),
       h('p', null, h('button', { class: 'btn btn-small', type: 'button', onclick: () => openTemplate() }, 'Yangi matn'))) : null;
 
+    // Robotlar: vazifani CRM o'zi qo'yadigan qoidalar
+    const saveRobot = async (r, change) => {
+      if (await run(() => api('POST', '/settings', { robot: { id: r.id, ...change } }))) toast('Saqlandi');
+      else renderSettings();
+    };
+    const robotSec = admin && d.robots ? sec('Avtomatik vazifalar (robotlar)',
+      h('p', null, `Har ish kuni ertalab CRM mijozlarni tekshiradi va kerak bo‘lsa vazifani o‘zi qo‘yadi. Vazifa mas’ul xodimga, mas’ul bo‘lmasa sizga tushadi. Bir odamga kuniga ko‘pi bilan ${d.robots.cap} ta.`),
+      d.robots.rules.map((r) => h('div', { class: 'form robot' },
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: r.on ? true : null, onchange: (e) => saveRobot(r, { on: e.target.checked }) }), h('b', null, r.label)),
+        h('span', { class: 'hint' }, r.hint),
+        h('label', { class: 'robot-days' }, h('input', { type: 'number', min: '1', max: String(r.max), value: String(r.days), 'aria-label': `${r.label}: necha kun`, onchange: (e) => saveRobot(r, { days: Number(e.target.value) }) }), ' kun'))),
+      h('p', { class: 'empty' }, d.robots.last ? `Oxirgi tekshiruv: ${fmtWhen(d.robots.last.at)}, ${d.robots.last.count} ta vazifa qo‘yildi.` : 'Hali ishlamagan. Birinchi tekshiruv keyingi ish kuni 09:00 dan keyin.')) : null;
+
     view.replaceChildren(...[
       h('h1', { class: 'page-title' }, 'Sozlamalar'),
       admin ? sec('Foydalanuvchilar', h('ul', { class: 'rows' }, userRows), h('h3', { class: 'sub' }, 'Yangi xodim'), userForm) : null,
       sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. Bildirishnoma yoqilsa, CRM yopiq bo‘lsa ham telefon yoki kompyuterda chiqadi.'), pushBox()),
+      robotSec,
       tplSec,
       admin ? sec('Agentlar jadvali',
         h('dl', { class: 'kv' },
