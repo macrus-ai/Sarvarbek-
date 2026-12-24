@@ -35,6 +35,7 @@ test('3 tagacha eslatma alohida, ko‘pi bitta bildirishnomaga jamlanadi', async
   await b.fire('push');
   assert.deepEqual(b.tags(), ['sum']);
   assert.equal(b.shown.get('sum').title, '10 ta eslatma');
+  assert.match(b.shown.get('sum').body, /^\S+ Qo‘ng‘iroq: Mijoz 1\n/);
   assert.match(b.shown.get('sum').body, /va yana 6 ta$/);
   await b.fire('notificationclick', { notification: b.shown.get('sum') });
   assert.equal(b.self.opened, '/#/bugun?eslatma=1');
@@ -51,4 +52,11 @@ test('jamlanganiga keyin kelgan bitta eslatma qo‘shiladi, ko‘rilganlari sana
   await b.fire('push');
   assert.deepEqual(b.tags(), ['sum']);
   assert.equal(b.shown.get('sum').title, '5 ta eslatma');
+  // Ko'pi ko'rib bo'lindi: eski son ekranda qolmaydi, yangilanadi
+  b.due.at += 1200;
+  b.due.reminders.splice(0, 4);
+  b.add(7);
+  await b.fire('push');
+  assert.deepEqual(b.tags(), ['sum']);
+  assert.equal(b.shown.get('sum').title, '2 ta eslatma');
 });

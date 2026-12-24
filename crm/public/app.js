@@ -1400,9 +1400,10 @@
     popup.dataset.keys = JSON.stringify([...fresh.map(noteKey), ...(isNew ? ['new'] : [])]);
     popup.hidden = false;
     clearInterval(popupTimer);
-    // Vaqt faqat sahifa ko'rinib turganda va sichqoncha ustida bo'lmaganda sanaladi
+    // Vaqt faqat sahifa ko'rinib turganda va sichqoncha ustida bo'lmaganda sanaladi.
+    // Mijoz kartasi ochiq bo'lsa qo'ng'iroqcha uning ostida qoladi, shuning uchun oyna yopilmay turadi
     let left = POPUP_SEC;
-    popupTimer = setInterval(() => { if (!document.hidden && !popup.matches(':hover, :focus-within') && (left -= 1) <= 0) hidePopup(); }, 1000);
+    popupTimer = setInterval(() => { if (!document.hidden && drawer.hidden && !popup.matches(':hover, :focus-within') && (left -= 1) <= 0) hidePopup(); }, 1000);
   }
   function drawReminders(d) {
     due = d;

@@ -42,7 +42,10 @@ async function show() {
     if (res.ok) {
       const d = await res.json();
       notes = notesFrom(d);
-      live = new Map(d.reminders.map((r) => [`t:${r.id}:${r.due_at}`, `${hhmm(r.due_at)} ${r.title}: ${r.lead_name}`]));
+      // Eng yaqini oldin, bir soatdan ko'p kechikkanlar oxirida (sahifadagi ro'yxat kabi)
+      const near = d.reminders.filter((r) => r.due_at >= d.at - 3600);
+      const old = d.reminders.filter((r) => r.due_at < d.at - 3600).reverse();
+      live = new Map([...near, ...old].map((r) => [`t:${r.id}:${r.due_at}`, `${hhmm(r.due_at)} ${r.title}: ${r.lead_name}`]));
     }
   } catch { /* aloqa yo'q: umumiy matn chiqadi */ }
   if (!notes.length) notes = [{ title: 'Miqyos CRM', body: 'CRM’da eslatma bor. Ochish uchun bosing.', tag: 'crm', data: {} }];
@@ -52,8 +55,8 @@ async function show() {
   if (tasks.length) {
     const tags = new Set(tasks.map((n) => n.tag));
     for (const n of shown) for (const t of n.data?.tags || [n.tag]) if (live.has(t)) tags.add(t);
-    if (tags.size > MANY) {
-      const lines = [...live].filter(([t]) => tags.has(t)).map(([, text]) => text).reverse();
+    if (tags.size > MANY || shown.some((n) => n.tag === 'sum')) {
+      const lines = [...live].filter(([t]) => tags.has(t)).map(([, text]) => text);
       for (const n of shown) if (n.tag.startsWith('t:')) n.close();
       notes = [{ title: `${lines.length} ta eslatma`, body: `${lines.slice(0, 4).join('\n')}${lines.length > 4 ? `\nva yana ${lines.length - 4} ta` : ''}`, tag: 'sum', data: { panel: true, tags: [...tags] } },
         ...notes.filter((n) => !n.tag.startsWith('t:'))];
