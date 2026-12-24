@@ -1,5 +1,6 @@
 // Menejerning kundalik ishi: aloqa natijasi, qo'ng'iroqlar navbati, hisobot va tayyor matnlar.
 
+import { businessStates, derivedStage } from './botdb.js';
 import { activityStmt, stageLabel } from './leads.js';
 import { bad, clean, DAY, endOfToday, HttpError, startOfDay } from './util.js';
 
@@ -120,8 +121,8 @@ export async function saveOutcome(env, user, l, body, at) {
 /* ---------- Qo'ng'iroqlar navbati ---------- */
 const CLAIM_TTL = 2 * 3600; // navbatdan olib, ishlamay qo'yilgan mijoz 2 soatdan keyin bo'shaydi
 
-// Bo'sh yoki o'zimniki, telefoni bor, hali hech kim gaplashmagan va ochiq vazifasi yo'q mijozlar. ?1 = men, ?2 = band muddati
-const QUEUE_WHERE = `l.stage != 'lost' AND l.last_contact_at IS NULL
+// Bo'sh yoki o'zimniki, telefoni bor, hali hech kim gaplashmagan va ochiq vazifasi yo'q mijozlar. ?1 = men, ?2 = band muddati, ?4 = pullik ta'rifdagilar
+const QUEUE_WHERE = `COALESCE(l.bot_tg_id, 0) NOT IN (SELECT value FROM json_each(?4)) AND l.stage != 'lost' AND l.last_contact_at IS NULL
   AND (l.owner_id IS NULL OR l.owner_id = ?1 OR (l.queue_at IS NOT NULL AND l.queue_at < ?2))
   AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')
   AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL)`;
@@ -130,9 +131,16 @@ const QUEUE_SOURCE = {
   cold: "l.in_pipeline = 0 AND COALESCE(l.sheet_status, '') NOT IN ('Rad etdi', 'Qo''shildi', 'Qo‘shildi')"
 };
 
-export async function queueStats(env, user, region, at) {
+// Pullik ta'rifdagi mijozga "birinchi qo'ng'iroq" kerak emas
+async function paidIds(env, at) {
+  if (!env.BOT_DB) return '[]';
+  return JSON.stringify([...(await businessStates(env.BOT_DB))].filter(([, b]) => derivedStage(b, at) === 'paid').map(([id]) => Number(id)));
+}
+
+export async function queueStats(env, user, region, at, paid = null) {
+  const skip = paid || (await paidIds(env, at));
   const count = (src) =>
-    env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${QUEUE_SOURCE[src]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.region = ?3)`).bind(user.tg_id, at - CLAIM_TTL, region).first('n');
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${QUEUE_SOURCE[src]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.region = ?3)`).bind(user.tg_id, at - CLAIM_TTL, region, skip).first('n');
   const day = await env.DB
     .prepare("SELECT COUNT(*) AS calls, COALESCE(SUM(outcome IN ('callback', 'interested', 'thinking', 'refused')), 0) AS talked FROM activities WHERE kind = 'call' AND user_id = ?1 AND created_at >= ?2")
     .bind(user.tg_id, startOfDay(at))
@@ -145,6 +153,7 @@ export async function queueNext(env, user, body, at) {
   const db = env.DB;
   const source = QUEUE_SOURCE[body.source] ? body.source : 'cold';
   const region = clean(body.region, 100);
+  const paid = await paidIds(env, at);
   if (body.skip) {
     await db
       .prepare('UPDATE leads SET queue_skip_at = ?1, owner_id = CASE WHEN queue_at IS NOT NULL THEN NULL ELSE owner_id END, queue_at = NULL WHERE id = ?2 AND owner_id = ?3 AND last_contact_at IS NULL')
@@ -157,7 +166,7 @@ export async function queueNext(env, user, body, at) {
        ORDER BY l.queue_skip_at IS NOT NULL, l.queue_skip_at, (l.owner_id IS NOT NULL AND l.owner_id = ?1) DESC, l.queue_at IS NULL,
          COALESCE(l.sheet_date, strftime('%Y-%m-%d', l.created_at, 'unixepoch')) DESC, l.id DESC LIMIT 6`
     )
-    .bind(user.tg_id, at - CLAIM_TTL, region)
+    .bind(user.tg_id, at - CLAIM_TTL, region, paid)
     .all();
   let id = null;
   for (const r of results) {
@@ -174,7 +183,7 @@ export async function queueNext(env, user, body, at) {
       break;
     }
   }
-  return { id, stats: await queueStats(env, user, region, at) };
+  return { id, stats: await queueStats(env, user, region, at, paid) };
 }
 
 /* ---------- Hisobot ---------- */
@@ -187,7 +196,7 @@ export async function report(env, user, url, at) {
   const all = async (sql, ...args) => (await db.prepare(sql).bind(...args).all()).results;
   const acts = await all('SELECT user_id, outcome, COUNT(*) AS n FROM activities WHERE created_at >= ?1 AND created_at < ?2 AND outcome IS NOT NULL AND user_id IS NOT NULL GROUP BY user_id, outcome', from, to);
   const joined = await all(
-    "SELECT l.owner_id AS user_id, COUNT(DISTINCT l.id) AS n FROM activities a JOIN leads l ON l.id = a.lead_id WHERE a.kind = 'bot' AND a.created_at >= ?1 AND a.created_at < ?2 AND l.owner_id IS NOT NULL AND l.last_contact_at IS NOT NULL GROUP BY l.owner_id",
+    "SELECT l.owner_id AS user_id, COUNT(DISTINCT l.id) AS n FROM activities a JOIN leads l ON l.id = a.lead_id WHERE a.kind = 'bot' AND a.created_at >= ?1 AND a.created_at < ?2 AND l.owner_id IS NOT NULL AND a.text LIKE 'Botda ro%' AND EXISTS (SELECT 1 FROM activities c WHERE c.lead_id = l.id AND c.outcome IS NOT NULL AND c.created_at <= a.created_at) GROUP BY l.owner_id",
     from, to
   );
   const tasks = await all(

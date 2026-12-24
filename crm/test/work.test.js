@@ -136,6 +136,7 @@ test('botdagi biznes bosqichi natijadan o‘zgarmaydi, faqat yo‘qotildi bo‘l
 test('navbat: ikki kishiga bitta raqam tushmaydi, o‘tkazish, manbalar, tugash', async () => {
   const { env, admin, manager } = await setup();
   await addBotBusiness(env, { company: 'Botdagi', phone: '+998935550001', access_until: now() + 6 * DAY });
+  await addBotBusiness(env, { company: 'To‘lagan', phone: '+998935550002', access_plan: 'paid', access_until: now() + 30 * DAY });
   await syncSheet(env, [row(1), row(2), row(3, { Aloqa: '' }), row(4, { Holat: 'Rad etdi' })]);
   const take = async (cookie, body = {}) => (await api(env, cookie, 'POST', '/queue/next', { source: 'cold', ...body })).data;
   const a = await take(manager);
