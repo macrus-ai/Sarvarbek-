@@ -318,8 +318,8 @@
 
   /* ---------- Umumiy qismlar ---------- */
   // Sozlamalardagi oddiy qator: nom, tafsilot, o'ngda yozuv
-  function rowItem({ name, meta = [], side = null, onClick }) {
-    return h('li', null, h('button', { class: 'row r-plain', type: 'button', onclick: onClick }, h('span', { class: 'name' }, name), h('span', { class: 'meta' }, meta.filter(Boolean).join(' · ')), h('span', { class: 'side' }, side)));
+  function rowItem({ name, meta = [], side = null, extra = null, onClick }) {
+    return h('li', null, h('button', { class: 'row r-plain', type: 'button', onclick: onClick }, h('span', { class: 'name' }, name), h('span', { class: 'meta' }, meta.filter(Boolean).join(' · ')), h('span', { class: 'side' }, side), extra));
   }
   // Ro'yxat qatori: kompyuterda ustunlar, telefonda ikki satr va o'ngda qo'ng'iroq tugmasi. cells: [klass, matn yoki element]
   const firstPhone = (phones) => String(phones || '').split(',')[0].trim();
@@ -1226,6 +1226,7 @@
     const userRows = d.users.filter((u) => u.active).map((u) => rowItem({
       name: u.name,
       meta: [u.tg_id < 2 ** 52 ? `Telegram ID: ${u.tg_id}` : null, u.role === 'admin' ? 'Admin' : 'Xodim', u.login ? `Login: ${u.login}` : u.has_password ? null : 'Paroli yo‘q'],
+      extra: h('span', { class: 'meta', dataset: { devices: String(u.tg_id) } }),
       side: admin && u.tg_id !== state.me.tg_id ? h('b', null, 'Boshqarish') : u.tg_id === state.me.tg_id ? 'Siz' : null,
       onClick: () => {
         if (!admin || u.tg_id === state.me.tg_id) return;
@@ -1322,7 +1323,7 @@
 
     const tabs = [
       admin && ['xodimlar', 'Foydalanuvchilar', sec('Foydalanuvchilar', h('ul', { class: 'rows' }, userRows), fold('Yangi xodim qo‘shish', null, false, userForm))],
-      ['eslatma', 'Eslatmalar', sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. Bildirishnoma yoqilsa, CRM yopiq bo‘lsa ham telefon yoki kompyuterda chiqadi.'), pushBox())],
+      ['eslatma', 'Eslatmalar', sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. Bildirishnoma yoqilsa, CRM yopiq bo‘lsa ham telefon yoki kompyuterda chiqadi.'), pushBox(), h('div', { id: 'devBox' }))],
       robotSec && ['robotlar', 'Avtomatik vazifalar', robotSec],
       admin && ['matnlar', 'Tayyor matnlar', tplSec],
       admin && ['jadval', 'Agentlar jadvali', sec('Agentlar jadvali',
@@ -1428,7 +1429,21 @@
         btn('btn', 'Sinov xabari', async () => { if (await run(() => api('POST', '/push/test', { endpoint: pushOn }))) toast('Yuborildi. Bildirishnoma bir necha soniyada chiqadi.'); }),
         btn('btn-link', 'O‘chirish', disablePush)));
   }
-  const drawPushBox = () => $('#pushBox')?.replaceWith(pushBox());
+  const drawPushBox = () => { $('#pushBox')?.replaceWith(pushBox()); drawDevices(); };
+  // Ulangan qurilmalar: o'ziniki "Eslatmalar"da, admin uchun xodimlarniki "Foydalanuvchilar" qatorida
+  async function drawDevices() {
+    if (!$('#devBox') && !$('[data-devices]')) return;
+    const d = await api('GET', '/push/devices').catch(() => null);
+    if (!d || !state.me) return;
+    const mine = d.devices.filter((x) => x.tg_id === state.me.tg_id);
+    $('#devBox')?.replaceChildren(h('h3', null, 'Ulangan qurilmalar'), mine.length
+      ? h('ul', { class: 'rows' }, mine.map((x) => h('li', null, h('div', { class: 'row r-plain still' }, h('span', { class: 'name' }, x.name), h('span', { class: 'meta' }, `CRM oxirgi ochilgan: ${fmtWhen(x.seen_at)}`), h('span', { class: 'side' }, x.here ? 'Shu qurilma' : null)))))
+      : h('p', { class: 'empty' }, 'Hali birorta qurilma ulanmagan: CRM yopiq bo‘lsa eslatma kelmaydi.'));
+    document.querySelectorAll('[data-devices]').forEach((el) => {
+      const names = d.devices.filter((x) => String(x.tg_id) === el.dataset.devices).map((x) => x.name);
+      el.textContent = names.length ? `Bildirishnoma: ${names.join('; ')}` : 'Bildirishnoma ulanmagan';
+    });
+  }
   // Bildirishnomadan ochilgan mijoz: eslatma ko'rildi deb belgilanadi
   function openPushed(lead, task) {
     if (task) api('POST', '/due/ack', { ids: [task] }).then(poll).catch(() => null);

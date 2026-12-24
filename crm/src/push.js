@@ -103,7 +103,29 @@ export async function sendDue(env, at = now()) {
 }
 
 /* ---------- API ---------- */
-export async function subscribe(env, user, body, at) {
+// Qurilma nomi odam tanishi uchun: "Android telefon, Chrome"
+export function deviceName(ua) {
+  const s = String(ua || '');
+  const kind = /iPhone|iPod/.test(s) ? 'iPhone' : /iPad/.test(s) ? 'iPad'
+    : /Android/.test(s) ? (/Mobile/.test(s) ? 'Android telefon' : 'Android planshet')
+      : /Windows/.test(s) ? 'Windows kompyuter' : /Macintosh/.test(s) ? 'Mac kompyuter' : /Linux|CrOS/.test(s) ? 'Kompyuter' : null;
+  const app = /Edg(e|A|iOS)?\//.test(s) ? 'Edge' : /OPR\//.test(s) ? 'Opera' : /YaBrowser\//.test(s) ? 'Yandex' : /SamsungBrowser\//.test(s) ? 'Samsung Internet'
+    : /Firefox\/|FxiOS\//.test(s) ? 'Firefox' : /Chrome\/|CriOS\//.test(s) ? 'Chrome' : /Safari\//.test(s) ? 'Safari' : null;
+  return kind && [kind, app].filter(Boolean).join(', ');
+}
+// Nomi saqlanmagan eski yozuv: push serveriga qarab
+const byHost = (endpoint) => {
+  const host = new URL(endpoint).hostname;
+  return host.endsWith('.windows.com') ? 'Windows kompyuter' : host.endsWith('.apple.com') ? 'Apple qurilmasi' : 'Qurilma';
+};
+
+// Bildirishnoma boradigan qurilmalar: xodimga o'ziniki, adminga hammaniki. Manzil (endpoint) sahifaga berilmaydi
+export async function listDevices(env, user, at) {
+  const { results } = await env.DB.prepare(`SELECT p.tg_id, p.endpoint, p.device, p.created_at, p.token_hash ${LIVE} WHERE p.tg_id = ?2 OR ?3 ORDER BY p.created_at DESC`).bind(at, user.tg_id, user.role === 'admin' ? 1 : 0).all();
+  return { devices: results.map((r) => ({ tg_id: Number(r.tg_id), name: r.device || byHost(r.endpoint), seen_at: Number(r.created_at), here: r.token_hash === user.hash })) };
+}
+
+export async function subscribe(env, user, body, at, ua) {
   if (!vapidJwk(env)) throw bad('Bildirishnoma hali sozlanmagan');
   const endpoint = String(body.endpoint || '');
   let url;
@@ -113,10 +135,10 @@ export async function subscribe(env, user, body, at) {
     // Bitta qurilma: oxirgi kirgan odamniki
     env.DB
       .prepare(
-        `INSERT INTO push_subs (endpoint, tg_id, token_hash, created_at) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT(endpoint) DO UPDATE SET tg_id = excluded.tg_id, token_hash = excluded.token_hash, created_at = excluded.created_at, test_at = NULL`
+        `INSERT INTO push_subs (endpoint, tg_id, token_hash, created_at, device) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(endpoint) DO UPDATE SET tg_id = excluded.tg_id, token_hash = excluded.token_hash, created_at = excluded.created_at, device = excluded.device, test_at = NULL`
       )
-      .bind(endpoint, user.tg_id, user.hash, at),
+      .bind(endpoint, user.tg_id, user.hash, at, deviceName(ua)),
     env.DB.prepare(`DELETE FROM push_subs WHERE tg_id = ?1 AND endpoint NOT IN (SELECT endpoint FROM push_subs WHERE tg_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT ${MAX_DEVICES})`).bind(user.tg_id)
   ]);
   return { ok: true };
