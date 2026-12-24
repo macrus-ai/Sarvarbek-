@@ -17,7 +17,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 3. **Mijoz yuborish.** Admin Baza bo'limida mijozlarni belgilaydi yoki "Birinchi 10 ta" ni bosadi, xodimni tanlab "Yuborish" ni bosadi (bir martada 200 tagacha). Tez tanlash faqat bo'sh mijozlarni oladi: gaplashilgan, boshqa xodimdagi, rad etgan, yo'qotilgan, qo'shilgan va to'laganlar o'tkazib yuboriladi (qo'lda belgilasa bo'ladi). Yuborilgan mijoz voronkaga chiqadi, yo'qotilgani qayta "Yangi" bo'ladi, ochiq vazifalari yangi xodimga o'tadi. Boshqa xodimdagi mijoz faqat tasdiqdan keyin ko'chadi.
 4. **Suhbat.** Xodim "Nima bo'ldi?" da natijani tanlaydi va izoh yozadi (suhbat bo'lgan bo'lsa, izoh shart). Keyingi qadamga aniq kun va soat qo'yadi. Izoh vazifaga ham yoziladi.
 5. **Eslatma.** Vaqtidan 20 daqiqa oldin CRM sahifasida eslatma oynasi (mijoz, telefon, izoh) va ovoz chiqadi, "Tushundim" bosilmaguncha turadi. Muddat yoki bajaruvchi o'zgarsa, eslatma qaytadan chiqadi.
-   - Eslatma CRM brauzerda ochiq bo'lsa chiqadi (sahifa har 30 soniyada tekshiradi). Yopiq paytda vaqti kelgani CRM ochilganda darhol ko'rinadi.
+   - CRM ochiq bo'lsa, sahifa har 30 soniyada tekshiradi. CRM yopiq bo'lsa, qurilmaga **push-bildirishnoma** keladi (pastdagi bo'lim).
    - Xodim ruxsat bersa, boshqa oynada ishlaganda kompyuter bildirishnomasi ham chiqadi.
 
 ## Bo'limlar
@@ -67,6 +67,17 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 
 - CRM'da qo'lda o'zgartirilgan nom, soha, viloyat, manzil, Instagram va Telegram himoyalangan (`leads.manual_fields`), jadval sinxroni ularga tegmaydi. Telefonlar faqat qo'shiladi.
 - Jadvalda qatorning nomi, sanasi yoki havolasi o'zgarsa, lid o'sha biznesning yangi qatoriga ko'chadi (telefon yoki akkaunt bo'yicha). Aloqasi umuman yo'q qator bunday tanilmaydi va yangi lid bo'ladi.
+
+## Bildirishnoma (CRM yopiq bo'lsa ham)
+
+Har kim har qurilmada bir marta yoqadi: Sozlamalar → Eslatmalar → "Bildirishnomani yoqish", keyin "Sinov xabari" bilan tekshiradi. Yangi mijoz yuborilganda ham keladi.
+
+- Android va kompyuterda Chrome'da ishlaydi. Kompyuterda Chrome butunlay yopilgan bo'lsa, xabar Chrome ochilganda keladi.
+- iPhone'da (iOS 16.4+) faqat CRM bosh ekranga qo'shilgan bo'lsa ishlaydi: Safari → Ulashish → "Bosh ekranga qo'shish", keyin shu belgidan ochib kirish.
+- Google yoki Apple orqali faqat bo'sh signal boradi, matnni qurilmadagi `public/sw.js` CRM'dan sessiya bilan oladi. Hisobdan chiqilsa, parol almashsa yoki xodim chiqarilsa, o'sha qurilmaga kelmaydi.
+- `src/clock.js` (Durable Object, har daqiqada) `src/push.js` dagi `sendDue` ni ishga tushiradi. To'xtab qolsa, jadval sinxroni qayta yoqadi. Cron ishlatilmaydi: bepul tarifda butun akkauntga 5 ta cron.
+- Kalit: `CRM_VAPID_JWK` GitHub secreti (P-256, JWK). Bo'lmasa push o'chiq. Almashtirilsa, hamma qurilmada qayta ulanadi, shuning uchun bekorga almashtirmang.
+- `sw.js` ga kesh yoki `fetch` ishlovchisi qo'shilmasin: CRM yangilanishi qurilmalarda eskicha qolib ketadi.
 
 ## Dublikatlar
 
@@ -124,6 +135,7 @@ Sinxron bir soatdan ko'p bo'lmasa, CRM "Bugun" sahifasida ogohlantiradi.
   - `src/sync.js`: jadval sinxroni va qaytib yozish.
   - `src/work.js`: aloqa natijasi, mijozni xodimga yuborish, eslatmalar, qo'ng'iroqlar navbati, hisobot, tayyor matnlar.
   - `src/digest.js`: monitoring guruhiga kunlik hisobot.
+  - `src/push.js`, `src/clock.js`: push-bildirishnoma va har daqiqalik budilnik. `public/sw.js`: qurilmadagi fon skripti.
   - `src/leads.js`: lidlarni qabul qilish, dublikatlar, bosqichlar.
   - `src/keys.js`: telefon, Instagram va Telegram kalitlarini ajratish.
   - `src/botdb.js`: bot bazasini o'qish.

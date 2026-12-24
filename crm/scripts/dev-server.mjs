@@ -11,13 +11,26 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
+import { sendDue } from '../src/push.js';
 import { addBotBusiness, addBotCampaign, createEnv, fakeTelegram, OWNER, sheetRow, syncSheet } from '../test/helpers.js';
 
 const PORT = Number(process.argv[2]) || 8790;
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+const realFetch = globalThis.fetch;
 const tg = fakeTelegram();
 const env = createEnv();
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+
+// Push: har ishga tushishda yangi sinov kaliti. Haqiqiy brauzer push serverlariga ulanadi (fetch faqat shu manzillarga ochiq)
+const vapid = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+env.VAPID_JWK = JSON.stringify(await crypto.subtle.exportKey('jwk', vapid.privateKey));
+const fakeFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  if (!init?.headers?.authorization?.startsWith('vapid ')) return fakeFetch(input, init);
+  const res = await realFetch(input, init);
+  console.log(new Date().toISOString().slice(11, 19), 'push', new URL(input).host, res.status);
+  return res;
+};
 
 env.ASSETS = {
   async fetch(request) {
@@ -101,6 +114,7 @@ async function seed() {
 }
 
 await seed();
+setInterval(() => sendDue(env).catch(console.error), 15000); // Clock (Durable Object) o'rniga
 
 const server = createServer(async (req, res) => {
   try {

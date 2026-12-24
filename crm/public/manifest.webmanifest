@@ -1,0 +1,16 @@
+{
+  "name": "Miqyos CRM",
+  "short_name": "Miqyos CRM",
+  "lang": "uz",
+  "id": "/",
+  "start_url": "/#/bugun",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4F1E8",
+  "theme_color": "#F4F1E8",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

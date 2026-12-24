@@ -68,6 +68,8 @@ jobs:
       # Ixtiyoriy: monitoring boti va guruhi (kunlik hisobot). Bo'lmasa, hisobot o'chiq
       MONITOR_BOT_TOKEN: ${{ secrets.MONITOR_BOT_TOKEN }}
       MONITOR_CHAT_ID: ${{ secrets.MONITOR_CHAT_ID }}
+      # Push-bildirishnoma kaliti (CRM yopiq bo'lganda ham eslatma). Bo'lmasa, push o'chiq
+      VAPID_JWK: ${{ secrets.CRM_VAPID_JWK }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
@@ -126,8 +128,8 @@ jobs:
         run: |
           secrets_file="$RUNNER_TEMP/secrets.json"
           trap 'rm -f "$secrets_file"' EXIT
-          jq -n --arg token "$BOT_TOKEN" --arg admins "$ADMIN_IDS" --arg mtoken "$MONITOR_BOT_TOKEN" --arg mchat "$MONITOR_CHAT_ID" \
-            '{BOT_TOKEN: $token, ADMIN_IDS: $admins, MONITOR_BOT_TOKEN: $mtoken, MONITOR_CHAT_ID: $mchat} | with_entries(select(.value != ""))' > "$secrets_file"
+          jq -n --arg token "$BOT_TOKEN" --arg admins "$ADMIN_IDS" --arg mtoken "$MONITOR_BOT_TOKEN" --arg mchat "$MONITOR_CHAT_ID" --arg vapid "$VAPID_JWK" \
+            '{BOT_TOKEN: $token, ADMIN_IDS: $admins, MONITOR_BOT_TOKEN: $mtoken, MONITOR_CHAT_ID: $mchat, VAPID_JWK: $vapid} | with_entries(select(.value != ""))' > "$secrets_file"
           npx wrangler deploy --secrets-file "$secrets_file" | tee "$RUNNER_TEMP/deploy.log"
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
           echo "### Miqyos CRM ishlayapti" >> "$GITHUB_STEP_SUMMARY"
