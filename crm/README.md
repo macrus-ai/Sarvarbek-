@@ -34,6 +34,8 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 - **Mijoz kartasi**:
   - aloqa tugmalari (qo'ng'iroq, Instagram, Telegram);
   - botdagi holati;
+  - **Kim bilan gaplashamiz**: biznesdagi odamlar (ismi, lavozimi, telefoni, "qarorni u beradi"). Telefon mijoz aloqalariga ham qo'shiladi, ism bo'yicha Bazada qidirsa bo'ladi;
+  - **Kutilayotgan to'lov**: summa (so'm) va sana. Summa yozilgan mijoz voronkaga chiqadi. Botda pullik ta'rif shundan keyin ochilsa yoki uzaytirilsa, to'langan hisoblanadi;
   - **Nima bo'ldi?**: bitta bosishda natija va keyingi qadam (pastda);
   - tayyor matnlar: qo'ng'iroqda nima deyish va xabar matnlari (nusxa olinadi);
   - vazifalar: izoh bilan qo'shish, ko'chirish, boshqa xodimga berish (faqat admin, mijoz ham o'tadi), o'chirish (xodim faqat o'zi qo'yganini o'chiradi);
@@ -42,6 +44,9 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
   - tahrirlash: nom, soha, viloyat, manzil, yangi telefon, Instagram yoki Telegram (yangi aloqa boshqa lidda bo'lsa qo'shilmaydi, ogohlantiradi);
   - hamma o'zgarishlar tarixi.
 - **Hisobot**: Bugun, Kecha, 7 kun, 30 kun: qo'ng'iroq, suhbat, qiziqqanlar, xabarlar, qo'ng'iroqdan keyin botga qo'shilganlar, yo'qotilganlar va sabablari. Menejer faqat o'zini ko'radi.
+  - **Kunlik reja**: Sozlamalarda admin har kishiga kunlik qo'ng'iroq sonini belgilaydi. "Qo'ng'iroqlar" va hisobotda "27 / 40" ko'rinadi, faqat Bugun va Kecha uchun (reja tarixi saqlanmaydi), yakshanba hisobga olinmaydi.
+  - **Kutilayotgan tushum**: shu oy oxirigacha, alohida sanasi o'tgan, keyingi oylarda va sanasi yo'q. Yo'qotilgan va to'langanlar kirmaydi.
+  - **Konversiya**: ikki yo'l. "Biz aloqa qilganlar" (aloqa, suhbat, qiziqdi, botda bor, to'ladi) va "Botda ro'yxatdan o'tganlar" (ro'yxat, tasdiq, vazifa, to'lov). Tanlangan davrda boshlangan mijozlarning hozirgi holati. Voronka bosqichlari bo'yicha emas: botdagi biznes birdan "Ro'yxatdan o'tdi"ga tushadi va bot bosqichlari tarixda yozilmaydi.
 - **Hisobot guruhga** (@miqyos_hisobot_bot orqali, faqat sonlar, mijoz ma'lumotisiz): dushanba–shanba 10:00 dan 16:00 gacha har soat boshida (oxirgi soat va bugun jami; ish vaqti 09:00–16:00), har kuni 19:00 da kunlik umumiy hisobot (yakshanba faqat ish bo'lgan bo'lsa). Soat boshida `src/clock.js` yuboradi, u o'tkazib yuborsa, jadval sinxroni 10 daqiqa ichida. GitHub secretlari: `MONITOR_BOT_TOKEN` va `MONITOR_CHAT_ID`; ular bo'lmasa o'chiq.
 - **Sozlamalar**: foydalanuvchilar (5 tagacha, admin yoki menejer), tayyor matnlar (admin tahrirlaydi, `{biznes}` va `{xodim}` o'rniga nom qo'yiladi), jadval sinxroni holati, jadvalga qaytib yozish, CSV eksport.
 
@@ -113,7 +118,10 @@ Har kim har qurilmada bir marta yoqadi: Sozlamalar → Eslatmalar → "Bildirish
 Har lidning kalitlari bor: telefon (998XXXXXXXXX), Instagram nomi, Telegram username, Telegram ID va email. Ism kalit emas, chunki bir xil nomli ikki xil biznes bo'lishi mumkin.
 
 - Yangi yozuv bitta lidga mos kelsa, yangi lid ochilmaydi. Tarixga "jadvalda yana uchradi" deb yoziladi.
+- Kartaga boshqa mijozning telefoni yoki akkaunti yozilsa, aloqa ko'chmaydi, kartaga "ehtimoliy dublikat" belgisi qo'yiladi.
 - Ikki xil lidga mos kelsa, avtomatik birlashtirilmaydi. Lidga "ehtimoliy dublikat" belgisi qo'yiladi.
+- Belgisi bor juftlikni admin kartadagi "Birlashtirish" tugmasi bilan birlashtiradi (`src/merge.js`). Avval qaysi karta qolishi ko'rsatiladi: botga bog'langani, bo'lmasa eskisi. Tarix, aloqalar, vazifalar, aloqa shaxslari va jadval qatorlari ko'chadi, bo'sh maydonlar to'ldiriladi. Ikkalasi ham botda bo'lsa, birlashtirilmaydi.
+- Birlashtirish ortga qaytmaydi. O'chgan kartaning nusxasi `lead_merges` jadvalida turadi, raqami qayta ishlatilmaydi. `leads` ga bog'langan yangi jadval qo'shilsa, `CHILD_TABLES` ga ham yozilsin (test tekshiradi).
 - Qo'lda lid qo'shganda, telefon yozilayotgan paytdayoq "bu aloqa bazada bor" deb ogohlantiradi. Xodimga boshqalarning mijozi nomi aytilmaydi: "bazada bor, adminga ayting" deyiladi.
 
 ## Kirish
@@ -165,6 +173,7 @@ Sinxron bir soatdan ko'p bo'lmasa, CRM "Bugun" sahifasida ogohlantiradi.
   - `src/work.js`: aloqa natijasi, mijozni xodimga yuborish, eslatmalar, qo'ng'iroqlar navbati, hisobot, tayyor matnlar.
   - `src/digest.js`: monitoring guruhiga soatbay va kunlik hisobot.
   - `src/robots.js`: avtomatik vazifalar.
+  - `src/sales.js`: kunlik reja, kutilayotgan tushum, konversiya. `src/people.js`: aloqa shaxslari. `src/merge.js`: dublikatlarni birlashtirish.
   - `src/push.js`, `src/clock.js`: push-bildirishnoma va har daqiqalik budilnik. `public/sw.js`: qurilmadagi fon skripti.
   - `src/leads.js`: lidlarni qabul qilish, dublikatlar, bosqichlar.
   - `src/keys.js`: telefon, Instagram va Telegram kalitlarini ajratish.

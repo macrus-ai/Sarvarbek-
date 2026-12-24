@@ -2,7 +2,7 @@
 
 import { businessStates, derivedStage } from './botdb.js';
 import { activityStmt, stageLabel } from './leads.js';
-import { bad, clean, DAY, endOfToday, HttpError, startOfDay } from './util.js';
+import { bad, clean, DAY, endOfToday, HttpError, startOfDay, ymdOf } from './util.js';
 
 // Aloqa natijalari. next — taklif qilinadigan keyingi qadam (interfeys to'ldiradi, menejer o'zgartira oladi).
 //   talked  — odam bilan gaplashildi (urinishlar hisobi 0 bo'ladi)
@@ -249,11 +249,12 @@ export async function queueStats(env, user, region, at, paid = null) {
   const admin = user.role === 'admin';
   const count = (src) =>
     env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${QUEUE_SOURCE[src]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.region = ?3)`).bind(user.tg_id, at - CLAIM_TTL, region, skip).first('n');
+  const plan = await env.DB.prepare('SELECT daily_plan FROM crm_users WHERE tg_id = ?1').bind(user.tg_id).first('daily_plan');
   const day = await env.DB
     .prepare("SELECT COUNT(*) AS calls, COALESCE(SUM(outcome IN ('callback', 'interested', 'thinking', 'refused')), 0) AS talked FROM activities WHERE kind = 'call' AND user_id = ?1 AND created_at >= ?2")
     .bind(user.tg_id, startOfDay(at))
     .first();
-  return { mine: Number(await count('mine')), bot: admin ? Number(await count('bot')) : 0, cold: admin ? Number(await count('cold')) : 0, calls: Number(day.calls), talked: Number(day.talked) };
+  return { mine: Number(await count('mine')), bot: admin ? Number(await count('bot')) : 0, cold: admin ? Number(await count('cold')) : 0, calls: Number(day.calls), talked: Number(day.talked), plan: isWorkday(at) ? Number(plan) || null : null };
 }
 
 // Keyingi mijozni beradi va uni band qiladi (ikki kishiga bitta raqam tushmaydi). skip — o'tkazib yuborilgan mijoz navbat oxiriga.
@@ -294,11 +295,21 @@ export async function queueNext(env, user, body, at) {
 }
 
 /* ---------- Hisobot ---------- */
-export async function report(env, user, url, at) {
+const isWorkday = (ts) => new Date(`${ymdOf(ts)}T00:00:00Z`).getUTCDay() !== 0; // yakshanba dam
+
+export function periodOf(url, at) {
   const day0 = startOfDay(at);
   const periods = { hour: [at - 3599, at + 1], today: [day0, at + 1], yesterday: [day0 - DAY, day0], week: [day0 - 6 * DAY, at + 1], month: [day0 - 29 * DAY, at + 1] };
   const period = periods[url.searchParams.get('period')] ? url.searchParams.get('period') : 'today';
   const [from, to] = periods[period];
+  return { period, from, to };
+}
+
+export async function report(env, user, url, at) {
+  const { period, from, to } = periodOf(url, at);
+  const day0 = startOfDay(at);
+  // Reja tarixi saqlanmaydi: faqat bitta kunlik davrda ko'rsatiladi
+  const planned = ['today', 'yesterday'].includes(period) && isWorkday(from);
   const db = env.DB;
   const all = async (sql, ...args) => (await db.prepare(sql).bind(...args).all()).results;
   const acts = await all('SELECT user_id, outcome, COUNT(*) AS n FROM activities WHERE created_at >= ?1 AND created_at < ?2 AND outcome IS NOT NULL AND user_id IS NOT NULL GROUP BY user_id, outcome', from, to);
@@ -311,7 +322,7 @@ export async function report(env, user, url, at) {
     day0
   );
   // Menejer faqat o'z natijasini ko'radi
-  const users = (await all('SELECT tg_id, name, active FROM crm_users ORDER BY created_at')).filter((u) => user.role === 'admin' || Number(u.tg_id) === user.tg_id);
+  const users = (await all('SELECT tg_id, name, active, daily_plan FROM crm_users ORDER BY created_at')).filter((u) => user.role === 'admin' || Number(u.tg_id) === user.tg_id);
   const rows = users.map((u) => {
     const mine = acts.filter((a) => Number(a.user_id) === Number(u.tg_id));
     const sum = (...ids) => mine.filter((a) => ids.includes(a.outcome)).reduce((n, a) => n + Number(a.n), 0);
@@ -320,6 +331,7 @@ export async function report(env, user, url, at) {
       tg_id: Number(u.tg_id),
       name: u.name,
       active: Boolean(u.active),
+      plan: planned ? Number(u.daily_plan) || null : null,
       calls: sum(...OUTCOMES.filter((o) => !o.message).map((o) => o.id)),
       talked: sum(...OUTCOMES.filter((o) => o.talked).map((o) => o.id)),
       positive: sum('interested', 'thinking'),

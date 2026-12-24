@@ -361,8 +361,29 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
 .modal .btn { justify-self: start; }
 .creds { background: var(--surface-2); border-radius: var(--r); padding: 12px 14px; margin: 0; }
 
-/* ---------- Hisobot ---------- */
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.report td.good, .stats dd.good { color: var(--ok); }
+.kv dd.bad { color: var(--danger); font-weight: 600; }
+.money { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 10px; }
+.money b { font-size: 24px; line-height: 1.2; }
+.funnels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px 40px; margin-bottom: 12px; }
+.funnel-title { margin: 0 0 10px; font-size: 14px; }
+.plan-bar { width: 160px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.plan-bar span { display: block; height: 100%; background: var(--accent); }
+.plan-bar.full span { background: var(--ok); }
+.plan-name { flex: 0 1 180px; overflow-wrap: anywhere; }
+.sum { font-weight: 600; color: var(--ink); }
+.col-sum { padding: 6px 12px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
+
+/* ---------- Aloqa shaxslari va birlashtirish ---------- */
+.people { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.drawer .people li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; }
+.people .form { margin: 10px 0 4px; }
+.who-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.who { flex: 1 1 200px; overflow-wrap: anywhere; }
+.who .tag { margin-left: 8px; }
+.merge-card { display: grid; gap: 6px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.merge-card > b { font-size: 16px; overflow-wrap: anywhere; }
+
 .report { width: 100%; border-collapse: collapse; }
 .report th, .report td { padding: 10px 14px; text-align: right; border-top: 1px solid var(--line); }
 .report thead th { font-size: 13px; font-weight: 600; color: var(--muted); vertical-align: bottom; border-top: 0; }
