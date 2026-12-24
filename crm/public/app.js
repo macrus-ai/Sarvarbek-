@@ -44,6 +44,7 @@
     return el;
   }
   const ICONS = {
+    bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4',
     phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
     x: 'M6 6l12 12M18 6L6 18',
@@ -463,8 +464,9 @@
     const nextBox = h('fieldset', null, h('legend', null, 'Keyingi qadam'), hint, title, when.el, h('p', { class: 'hint' }, 'CRM 20 daqiqa oldin eslatadi, izohingiz ham eslatmada chiqadi.'));
     const lostBox = h('fieldset', null, h('legend', null, 'Sababi'), reasons);
     const closeBox = closing.length ? h('fieldset', null, h('legend', null, 'Shu vazifalar bajarildi'), closing.map(({ t, box }) => h('label', { class: 'check' }, box, h('span', null, t.title, ' ', dueTag(t.due_at))))) : null;
+    const saveBtn = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Saqlash');
     const details = h('div', { class: 'outcome-more', hidden: true }, note, lostBox, nextBox, closeBox,
-      h('div', { class: 'actions save' }, h('button', { class: 'btn btn-primary', type: 'submit' }, 'Saqlash'), h('span', { class: 'save-hint' }, h('kbd', null, 'Ctrl'), ' + ', h('kbd', null, 'Enter'))));
+      h('div', { class: 'actions save' }, saveBtn, h('span', { class: 'save-hint' }, h('kbd', null, 'Ctrl'), ' + ', h('kbd', null, 'Enter'))));
     const buttons = choice('outcomes', 'outcome-btn', state.outcomes.map((o, i) => [o.id, [SHORT_OUTCOME[o.id] || o.label, h('kbd', { 'aria-hidden': 'true' }, String(i + 1))]]), null, (id) => {
       cur = state.outcomes.find((o) => o.id === id);
       details.hidden = false;
@@ -472,7 +474,9 @@
       nextBox.hidden = Boolean(cur.lost);
       if (closeBox) closeBox.hidden = Boolean(cur.lost); // rad etsa, hamma vazifa o'zi yopiladi
       // Telefonda klaviatura keyingi qadamni to'sib qo'ymasin
+      saveBtn.textContent = `Saqlash: ${SHORT_OUTCOME[id] || cur.label}`;
       if (mouse()) note.focus();
+      else requestAnimationFrame(() => details.scrollIntoView({ block: 'nearest' }));
       if (!cur.next) return;
       const tired = id === 'no_answer' && lead.attempts >= 2;
       title.value = tired ? 'Instagram yoki Telegramga yozish' : cur.next.title;
@@ -893,7 +897,8 @@
     if (ctrl && e.key === 'Enter' && e.target.form) { e.preventDefault(); return e.target.form.requestSubmit(); }
     if (ctrl || e.altKey || e.repeat || e.target.closest('input:not([type="checkbox"]), select, textarea')) return;
     if (e.key === '/') { e.preventDefault(); return openSearch(); }
-    if (/^[1-9]$/.test(e.key)) (drawer.hidden ? view : drawer).querySelectorAll('.outcomes button')[Number(e.key) - 1]?.click();
+    const btn = /^[1-9]$/.test(e.key) && (drawer.hidden ? view : drawer).querySelectorAll('.outcomes button')[Number(e.key) - 1];
+    if (btn) { e.preventDefault(); btn.click(); } // fokus izohga o'tadi: raqamning o'zi yozilib qolmasin
   });
   window.addEventListener('popstate', () => { if (!history.state?.drawer) hideDrawer(); });
   const closeBtn = () => h('button', { class: 'icon-btn close', type: 'button', 'aria-label': 'Yopish', title: 'Yopish (Esc)', onclick: closeDrawer }, icon('x'));
@@ -1120,7 +1125,7 @@
     const taskText = drafts.has(`task:${id}:title`) || drafts.has(`task:${id}:note`);
     openDrawer(
       h('div', { class: 'drawer-head' },
-        closeBtn(),
+        closeBtn(), bellMini(),
         h('h2', null, shortName(l.name)),
         h('div', { class: 'tags' },
           l.in_pipeline || l.stage === 'lost' ? stageTag(l.effective_stage) : h('span', { class: 'tag' }, 'Sovuq baza'),
@@ -1131,6 +1136,7 @@
         l.dup ? h('div', { class: 'warnbox state-row' }, h('span', null, 'Ehtimoliy dublikat: ', l.dup.id ? h('button', { class: 'btn-link', type: 'button', onclick: () => openLead(l.dup.id) }, l.dup.name) : l.dup.name,
           ' bilan bir xil telefon yoki akkaunt. '), h('button', { class: 'btn-link', type: 'button', onclick: () => post(`/leads/${id}`, { clear_dup: true }, 'Belgi olib tashlandi', 'PATCH') }, 'Bu boshqa biznes')) : null,
         h('div', { class: 'state-row' }, stageBtns, autoNote, isAdmin() ? ownerSel : null),
+        l.stage === 'lost' && l.lost_reason ? h('p', { class: 'lost-why' }, `Yo‘qotish sababi: ${l.lost_reason}`) : null,
         lostForm,
         sec('Nima bo‘ldi?', outcomePanel(l, d.tasks, (o) => reload(`Saqlandi: ${o.label}`)), lastLine),
         sec('Vazifalar', openTasks.length ? h('ul', { class: 'tasklist' }, openTasks.map(taskItem)) : h('p', { class: 'empty' }, 'Ochiq vazifa yo‘q.'),
@@ -1142,9 +1148,9 @@
         fold('Ma’lumot', 'manzil, manba, tahrirlash', editDraft.restored,
           dl([['To‘liq nomi', shortName(l.name) !== l.name ? l.name : null], ['Soha', l.category], ['Viloyat', l.region], ['Manzil', l.address], ['Aloqa', l.contact], ['Havola', l.link ? extLink(l.link, l.link) : null], ['Blogerlarga beradi', l.offer],
             ['Manba', state.sources[l.source] || l.source], ['Jadvaldagi holat', l.sheet_status], ['Jadvaldagi sana', l.sheet_date], ['Jadval manbasi', l.source_note], ['Jadvaldagi aloqa', l.sheet_last_contact], ['Jadval izohi', l.sheet_note], ['Qo‘shilgan', fmtDate(l.created_at)]]),
-          l.stage === 'lost' && l.lost_reason ? h('p', null, `Yo‘qotish sababi: ${l.lost_reason}`) : null,
           h('div', { class: 'actions' }, editBtn, pipeBtn), editForm))
     );
+    foldReminders();
     drawer.scrollTop = scroll;
     if (opts.askLost) lostForm.scrollIntoView({ block: 'center' });
   }
@@ -1344,6 +1350,13 @@
   const canPush = () => Boolean(state.pushKey) && canNotify() && 'serviceWorker' in navigator && 'PushManager' in window;
   const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const swReady = 'serviceWorker' in navigator ? navigator.serviceWorker.register('/sw.js').catch(() => null) : Promise.resolve(null);
+  // Yoqildi: taklif tugmasi (va bo'sh qolgan pastki qatori) ketadi
+  function dropPushAsk() {
+    const ask = reminders.querySelector('.push-ask');
+    const foot = ask?.parentElement;
+    ask?.remove();
+    if (foot && !foot.children.length) foot.remove();
+  }
   let pushOn = null; // shu qurilmaning obuna manzili
   async function subscribePush() {
     if (!(await swReady)) throw new Error('Brauzer bildirishnomaga ruxsat bermadi');
@@ -1369,7 +1382,7 @@
     pushOn = null;
     if (!canPush() || Notification.permission !== 'granted' || pushOff()) return;
     try { await subscribePush(); } catch { return; }
-    reminders.querySelector('.push-ask')?.remove();
+    dropPushAsk();
     if (/^#\/sozlamalar/.test(location.hash) && drawer.hidden) drawPushBox();
   }
   async function enablePush() {
@@ -1379,7 +1392,7 @@
     setPushOff(false);
     if (!(await run(async () => { await subscribePush(); return true; }))) return;
     toast('Yoqildi. CRM yopiq bo‘lsa ham eslatma chiqadi.');
-    reminders.querySelector('.push-ask')?.remove();
+    dropPushAsk();
     drawPushBox();
   }
   async function disablePush() {
@@ -1465,8 +1478,13 @@
     $('#bell').setAttribute('aria-expanded', String(!remFolded));
     $('#bell').setAttribute('aria-label', `Eslatmalar: ${n} ta`);
     reminders.hidden = !n || remFolded;
+    const mini = drawer.querySelector('.bell-mini');
+    if (mini) { mini.hidden = !n || !remFolded; mini.querySelector('.badge').textContent = String(n); mini.setAttribute('aria-label', `Eslatmalar: ${n} ta`); }
   }
-  $('#bell').addEventListener('click', () => { remFolded = !remFolded; foldReminders(); });
+  const toggleReminders = () => { remFolded = !remFolded; foldReminders(); };
+  $('#bell').addEventListener('click', toggleReminders);
+  // Karta ochiq paytda tepadagi qo'ng'iroqcha uning ostida qoladi: yig'ilgan eslatma karta sarlavhasidan ochiladi
+  const bellMini = () => h('button', { class: 'icon-btn bell-mini', type: 'button', hidden: true, onclick: toggleReminders }, icon('bell'), h('span', { class: 'badge' }));
   function stopReminders() {
     pollSeq += 1;
     alerted.clear();

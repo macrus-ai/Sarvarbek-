@@ -120,8 +120,7 @@ kbd {
 .badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--coral); color: var(--on-coral); font: 700 12px/18px var(--font); text-align: center; }
 .due { font-weight: 600; white-space: nowrap; }
 .due.late { color: var(--danger); }
-.no-step { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); white-space: nowrap; }
-.no-step::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--coral); }
+.no-step { color: var(--muted); white-space: nowrap; }
 
 /* ---------- Yuqori panel ---------- */
 .top {
@@ -201,7 +200,7 @@ kbd {
 /* ---------- Voronka ---------- */
 .view.wide { max-width: none; }
 .pipe-tools { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(196px, 1fr); gap: 10px; overflow-x: auto; }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(184px, 1fr); gap: 10px; overflow-x: auto; }
 .col { background: var(--surface-2); border-radius: var(--r); min-height: 0; display: flex; flex-direction: column; }
 .col-head { padding: 9px 12px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
 .col-head h3 { margin: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -224,7 +223,8 @@ kbd {
 .toolbar input[type="search"] { flex: 1 1 260px; }
 .toolbar select { max-width: 220px; }
 .toolbar .f-more { display: none; }
-.toolbar.open .f-more { display: block; }
+.toolbar.open .f-more { display: block; order: 2; }
+.toolbar.open::before { content: ""; order: 1; flex-basis: 100%; }
 .active-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .active-filters:empty { display: none; }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 32px; margin-bottom: 6px; }
@@ -322,10 +322,14 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
 .drawer-head { position: sticky; top: 0; background: var(--surface); z-index: 3; padding: 14px 24px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
 .drawer-head h2 { margin: 0 44px 0 0; font-size: 20px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
 .drawer .close { position: absolute; right: 16px; top: 10px; z-index: 1; }
+.drawer .bell-mini { position: absolute; right: 60px; top: 10px; }
+.bell-mini .badge { position: absolute; top: -2px; right: -4px; }
+.drawer-head:has(.bell-mini:not([hidden])) h2 { margin-right: 92px; }
 .drawer-body { padding: 16px 24px 40px; }
 .drawer .rows .row { min-height: 40px; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .state-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 18px; }
+.lost-why { margin: -8px 0 18px; color: var(--danger); }
 .state-row .field { margin-left: auto; max-width: 200px; }
 .state-row + .form { margin: -6px 0 18px; padding: 12px; background: var(--surface-2); border-radius: var(--r); }
 .timeline { list-style: none; padding: 0; margin: 0; }
@@ -497,7 +501,8 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
   .page-head .tools { margin-left: 0; width: 100%; }
   .field, .toolbar input, .toolbar select, .form input:not([type="checkbox"]), .form select, .form textarea, .form label > input, .form label > select, .form label > textarea, .pass input { font-size: 16px; }
   .chip { min-height: 38px; }
-  .btn-link { padding: 8px 0; }
+  .btn-link, .tasklist .btn-link { padding: 8px 0; }
+  .tasklist li > .btn-link { margin: -8px 0; }
   input[type="checkbox"] { width: 22px; height: 22px; }
 
   /* Ro'yxat: 1-satr asosiy narsa va holat, 2-satr tafsilot. O'ngda qo'ng'iroq tugmasi */
@@ -517,7 +522,8 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
   .toolbar input[type="search"] { flex: 1 1 0; }
   .toolbar select { max-width: none; }
   .toolbar .f-main { display: none; }
-  .toolbar.open .f-main, .toolbar.open .f-more { display: block; flex: 1 1 100%; }
+  .toolbar.open::before { display: none; }
+  .toolbar.open .f-main, .toolbar.open .f-more { display: block; order: 2; flex: 1 1 100%; }
   .queue-tools .seg, .queue-tools select { flex: 1 1 100%; }
   .queue-tools .seg button { flex: 1; }
   .list-head .picker { margin-left: 0; width: 100%; }
@@ -528,6 +534,9 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
   .panel { padding: 14px; }
   .call-side { padding: 2px 14px; }
   .call-card { gap: 14px; }
+  .call-head { flex-wrap: wrap; gap: 10px 8px; }
+  .call-head > div:first-child { flex: 1 1 100%; }
+  .call-head > .btn { flex: 1; }
   .call-card .facts { order: 5; border-top: 1px solid var(--line); padding-top: 12px; }
   .call-card .contacts .btn-call { min-height: 50px; font-size: 18px; }
   .call-card .phone:first-child, .call-card .phone:first-child .btn-call { flex: 1 1 auto; }
@@ -538,6 +547,8 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
   .outcome .save { position: sticky; bottom: var(--tabbar); background: var(--surface); padding: 10px 0; margin-bottom: -10px; z-index: 2; }
   .drawer .outcome .save { bottom: 0; }
   .outcome .save .btn { flex: 1; min-height: 46px; }
+  .outcome-more { scroll-margin: 0 0 calc(var(--tabbar) + 8px); }
+  .drawer .outcome-more { scroll-margin-bottom: 8px; }
   .kv { grid-template-columns: 110px minmax(0, 1fr); }
   .form .two { grid-template-columns: 1fr; }
   .when-pick .seg { width: 100%; }
@@ -550,6 +561,7 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
   .drawer-head .contacts > * { flex: none; }
   .drawer-body { padding: 14px 14px calc(32px + env(safe-area-inset-bottom)); }
   .drawer .close { right: 6px; top: 6px; }
+  .drawer .bell-mini { right: 54px; top: 6px; }
   .modal { padding: 14px 14px 32px; }
   .state-row .seg { width: 100%; }
   .state-row .seg button { flex: 1 0 auto; }
