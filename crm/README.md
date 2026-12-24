@@ -14,7 +14,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 
 1. **Hisob ochish.** Admin Sozlamalar → "Yangi xodim" da ism, login va parol beradi (Telegram ID ixtiyoriy). CRM login va parolni nusxa olish uchun bir marta ko'rsatadi.
 2. **Bo'sh boshlanish.** Xodim faqat o'ziga biriktirilgan mijozni ko'radi. Yangi hisobda hech narsa yo'q. Mas'ulsiz mijozlar faqat adminga ko'rinadi.
-3. **Mijoz yuborish.** Admin Baza bo'limida mijozlarni belgilaydi yoki "Birinchi 10 ta" ni bosadi, xodimni tanlab "Yuborish" ni bosadi (bir martada 200 tagacha). Tez tanlash faqat bo'sh mijozlarni oladi: gaplashilgan, boshqa xodimdagi, rad etgan, yo'qotilgan, qo'shilgan va to'laganlar o'tkazib yuboriladi (qo'lda belgilasa bo'ladi). Yuborilgan mijoz voronkaga chiqadi, yo'qotilgani qayta "Yangi" bo'ladi, ochiq vazifalari yangi xodimga o'tadi. Boshqa xodimdagi mijoz faqat tasdiqdan keyin ko'chadi.
+3. **Mijoz yuborish.** Admin Baza bo'limida mijozlarni belgilaydi yoki "Bo'sh mijozlardan tanlash: 10 ta" ni bosadi, xodimni tanlab "Yuborish" ni bosadi (bir martada 200 tagacha). Tez tanlash faqat bo'sh mijozlarni oladi: gaplashilgan, boshqa xodimdagi, rad etgan, yo'qotilgan, qo'shilgan va to'laganlar o'tkazib yuboriladi (qo'lda belgilasa bo'ladi). Yuborilgan mijoz voronkaga chiqadi, yo'qotilgani qayta "Yangi" bo'ladi, ochiq vazifalari yangi xodimga o'tadi. Boshqa xodimdagi mijoz faqat tasdiqdan keyin ko'chadi.
 4. **Suhbat.** Xodim "Nima bo'ldi?" da natijani tanlaydi va izoh yozadi (suhbat bo'lgan bo'lsa, izoh shart). Keyingi qadamga aniq kun va soat qo'yadi. Izoh vazifaga ham yoziladi.
 5. **Eslatma.** Vaqtidan 20 daqiqa oldin ovoz bilan tepada bitta kichik oyna chiqadi (15 soniyada yopiladi, bir nechta eslatma ham bitta oynada). Ko‘rilmagan eslatmalar tepadagi qo‘ng‘iroqchada: soni ko‘rinadi, bosilsa ro‘yxat ochiladi, "✓" (Tushundim) bosilguncha turadi. Muddat yoki bajaruvchi o'zgarsa, eslatma qaytadan chiqadi.
    - CRM ochiq bo'lsa, sahifa har 30 soniyada tekshiradi. CRM yopiq bo'lsa, qurilmaga **push-bildirishnoma** keladi (pastdagi bo'lim).
@@ -25,12 +25,12 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 - **Bugun**: muddati o'tgan va bugungi vazifalar, sinovi yoki ta'rifi tugayotgan bizneslar (bot ma'lumoti), hali hech kim gaplashmagan yangilar, keyingi qadamsiz qolganlar. Bugungi vazifa soati o'tsa ham kun oxirigacha "Bugungi"da turadi. Xodimda faqat o'ziniki, adminda standart "Hammasi".
 - **Qo'ng'iroqlar**: bittadan mijoz chiqadi, natija saqlangach keyingisi o'zi keladi. Xodimga faqat o'ziga yuborilgan mijozlar chiqadi. Adminda ikki manba: "Botdan kelganlar" (pullik ta'rifdagilar kirmaydi) va "Sovuq baza".
   - Ro'yxatga telefoni bor (xodimga yuborilganlarda telefonsizi ham, Instagramga yozish uchun), hali aloqa qilinmagan, ochiq vazifasi yo'q, bo'sh yoki o'ziniki bo'lgan mijozlar tushadi.
-  - Chiqqan mijoz shu xodimga band qilinadi, boshqasiga ko'rinmaydi. 2 soat ishlanmasa, bo'shaydi. "O'tkazib yuborish" uni navbat oxiriga qo'yadi.
+  - Chiqqan mijoz shu xodimga band qilinadi, boshqasiga ko'rinmaydi. 2 soat ishlanmasa, bo'shaydi. "O'tkazish" uni navbat oxiriga qo'yadi.
 - **Voronka**: bosqichlar quyida. Kompyuterda kartani sudrab, telefonda kartadagi tugma bilan suriladi.
   - Qo'lda suriladigan bosqichlar: Yangi, Aloqa o'rnatildi, Muzokara, Yo'qotildi. "Yo'qotildi" uchun sabab majburiy: tayyor ro'yxatdan tanlanadi, "Boshqa" bo'lsa yoziladi. Yo'qotilganda ochiq vazifalar yopiladi.
   - Tepadagi sonlar bosiladi: Qadamsiz, Muddati o'tgan, Bugun, 7 kundan beri aloqa yo'q.
   - Botda ro'yxatdan o'tgan biznes uchun bosqich bot holatidan avtomatik chiqadi: Ro'yxatdan o'tdi, Vazifa joyladi, Sinov tugayapti (3 kun qolgan yoki tugagan), To'ladi. Uni qo'lda o'zgartirib bo'lmaydi, shunda CRM va bot admin paneli bir-biriga zid bo'lmaydi. Ta'rif bot admin panelida ochiladi.
-- **Baza**: hamma biznes. Nom, telefon yoki Instagram bo'yicha qidiruv bor (kirill va lotin bir xil topiladi). Filtrlar: aloqa qilingan yoki qilinmagan, mas'ul, viloyat, jadvaldagi holat, manba.
+- **Baza**: hamma biznes. Nom, telefon yoki Instagram bo'yicha qidiruv bor (kirill va lotin bir xil topiladi). Aloqa va mas'ul filtri doim ko'rinadi, qolgani (viloyat, jadvaldagi holat, manba) "Filtrlar" tugmasi ostida. Tanlangan filtr ro'yxat tepasida turadi, bosilsa olib tashlanadi.
 - **Mijoz kartasi**:
   - aloqa tugmalari (qo'ng'iroq, Instagram, Telegram);
   - botdagi holati;
@@ -49,6 +49,17 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
   - **Konversiya**: ikki yo'l. "Biz aloqa qilganlar" (aloqa, suhbat, qiziqdi, botda bor, to'ladi) va "Botda ro'yxatdan o'tganlar" (ro'yxat, tasdiq, vazifa, to'lov). Tanlangan davrda boshlangan mijozlarning hozirgi holati. Voronka bosqichlari bo'yicha emas: botdagi biznes birdan "Ro'yxatdan o'tdi"ga tushadi va bot bosqichlari tarixda yozilmaydi.
 - **Hisobot guruhga** (@miqyos_hisobot_bot orqali, faqat sonlar, mijoz ma'lumotisiz): dushanba–shanba 10:00 dan 16:00 gacha har soat boshida (oxirgi soat va bugun jami; ish vaqti 09:00–16:00), har kuni 19:00 da kunlik umumiy hisobot (yakshanba faqat ish bo'lgan bo'lsa). Soat boshida `src/clock.js` yuboradi, u o'tkazib yuborsa, jadval sinxroni 10 daqiqa ichida. GitHub secretlari: `MONITOR_BOT_TOKEN` va `MONITOR_CHAT_ID`; ular bo'lmasa o'chiq.
 - **Sozlamalar**: foydalanuvchilar (5 tagacha, admin yoki menejer), tayyor matnlar (admin tahrirlaydi, `{biznes}` va `{xodim}` o'rniga nom qo'yiladi), jadval sinxroni holati, jadvalga qaytib yozish, CSV eksport.
+
+## Ko'rinish va tez tugmalar
+
+CRM dizayni saytnikidan ataylab farq qiladi: bu kun bo'yi ishlatiladigan asbob. Neytral fon, bitta shrift (Sofia Sans; Unbounded faqat logotipda), 1px chiziqlar, 6px burchak, soya faqat ustma-ust oynalarda. Ko'k (`--accent`, havolada `--link`) asosiy amal uchun, qizg'ish faqat e'tibor kerak joyda. Ranglar `public/app.css` boshidagi o'zgaruvchilarda (yorug' va qorong'i).
+
+| Tugma | Vazifasi |
+|---|---|
+| `/` yoki Ctrl+K | Mijoz qidirish (hamma sahifada) |
+| `1`–`7` | "Nima bo'ldi?" natijasini tanlash |
+| Ctrl+Enter | Yozilayotgan formani saqlash |
+| Esc | Kartani yopish |
 
 ## Nima bo'ldi?
 
@@ -93,7 +104,7 @@ CRM dushanba–shanba kuni bir marta, 09:00 dan keyin mijozlarni tekshiradi va v
 
 ## Bildirishnoma (CRM yopiq bo'lsa ham)
 
-Har kim har qurilmada bir marta yoqadi: Sozlamalar → Eslatmalar → "Bildirishnomani yoqish", keyin "Sinov xabari" bilan tekshiradi. Yangi mijoz yuborilganda ham keladi. 3 tadan ko‘p ko‘rilmagan eslatma bitta bildirishnomaga jamlanadi, bosilsa CRM ro‘yxat bilan ochiladi.
+Har kim har qurilmada bir marta yoqadi: Sozlamalar → Eslatmalar → "Bildirishnomani yoqish", keyin "Sinov xabari" bilan tekshiradi. Shu yerda "Ulangan qurilmalar" ro‘yxati bor (nomi brauzerdan olinadi: "Android telefon, Chrome"), admin har xodimning qurilmasini "Foydalanuvchilar" qatorida ko‘radi; hisobdan chiqilgan qurilma ko‘rinmaydi. Yangi mijoz yuborilganda ham keladi. 3 tadan ko‘p ko‘rilmagan eslatma bitta bildirishnomaga jamlanadi, bosilsa CRM ro‘yxat bilan ochiladi.
 
 - Android va kompyuterda Chrome'da ishlaydi. Kompyuterda Chrome butunlay yopilgan bo'lsa, xabar Chrome ochilganda keladi.
 - iPhone'da (iOS 16.4+) faqat CRM bosh ekranga qo'shilgan bo'lsa ishlaydi: Safari → Ulashish → "Bosh ekranga qo'shish", keyin shu belgidan ochib kirish.
