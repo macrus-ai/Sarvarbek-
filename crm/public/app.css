@@ -187,6 +187,7 @@ kbd {
 .r-plain .meta { grid-column: 1; color: var(--muted); font-size: 14px; }
 .r-plain .side { grid-row: 1 / span 2; grid-column: 2; color: var(--muted); }
 .row.still { cursor: default; }
+.row > [data-devices] { white-space: normal; }
 #devBox h3 { margin: 20px 0 8px; font-size: 15px; }
 .r-plain .side b { color: var(--link); font-weight: 600; }
 .late-list > li { box-shadow: inset 3px 0 0 var(--coral); }
