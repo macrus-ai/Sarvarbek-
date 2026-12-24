@@ -177,7 +177,7 @@ export async function handleSheetSync(request, env) {
       console.warn('pullBot failed:', e.message);
     }
     try {
-      await sendDigest(env, new URL(request.url).origin, at);
+      await sendDigest(env, at);
     } catch (e) {
       console.warn('digest failed:', e?.name);
     }

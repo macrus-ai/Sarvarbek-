@@ -41,4 +41,4 @@ new_sqlite_classes = ["Clock"]
 #   BOT_TOKEN  — @miqyosbot tokeni (MIQYOS_BOT_TOKEN): faqat kirish havolasini yuborish (sendMessage) va sinxron kaliti uchun
 #   ADMIN_IDS  — CRM'da doim admin bo'ladiganlar (vergul bilan)
 #   VAPID_JWK  — push-bildirishnoma kaliti (P-256, JWK). Bo'lmasa push o'chiq. Almashtirilsa, hamma qurilmada qayta yoqish kerak
-#   MONITOR_BOT_TOKEN, MONITOR_CHAT_ID — ixtiyoriy: kunlik hisobotni guruhga yuboradigan monitoring boti va guruh raqami
+#   MONITOR_BOT_TOKEN, MONITOR_CHAT_ID — ixtiyoriy: soatbay va kunlik hisobotni guruhga yuboradigan monitoring boti va guruh raqami

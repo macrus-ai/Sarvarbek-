@@ -1,7 +1,8 @@
-// CRM "budilnigi": bitta Durable Object, har daqiqada sendDue ni ishga tushiradi.
+// CRM "budilnigi": bitta Durable Object, har daqiqada sendDue ni, soat boshida guruh hisobotini ishga tushiradi.
 // Cron emas: bepul tarifda butun akkauntga 5 ta cron beriladi, ular botlarga kerak.
 // Zanjir uzilib qolsa, jadval sinxroni (har 10 daqiqa) va obuna so'rovi uni qayta yoqadi (armClock).
 
+import { sendDigest } from './digest.js';
 import { sendDue } from './push.js';
 
 const TICK = 60 * 1000;
@@ -22,6 +23,12 @@ export class Clock {
       await sendDue(this.env);
     } catch (e) {
       console.error('clock error:', e?.message);
+    }
+    try {
+      // Guruh hisoboti soat boshida. O'xshamasa, jadval sinxroni 10 daqiqada qayta urinadi
+      if (new Date().getUTCMinutes() < 3) await sendDigest(this.env);
+    } catch (e) {
+      console.error('digest error:', e?.name);
     } finally {
       await this.ctx.storage.setAlarm(Date.now() + TICK);
     }

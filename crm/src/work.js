@@ -296,7 +296,7 @@ export async function queueNext(env, user, body, at) {
 /* ---------- Hisobot ---------- */
 export async function report(env, user, url, at) {
   const day0 = startOfDay(at);
-  const periods = { today: [day0, at + 1], yesterday: [day0 - DAY, day0], week: [day0 - 6 * DAY, at + 1], month: [day0 - 29 * DAY, at + 1] };
+  const periods = { hour: [at - 3599, at + 1], today: [day0, at + 1], yesterday: [day0 - DAY, day0], week: [day0 - 6 * DAY, at + 1], month: [day0 - 29 * DAY, at + 1] };
   const period = periods[url.searchParams.get('period')] ? url.searchParams.get('period') : 'today';
   const [from, to] = periods[period];
   const db = env.DB;
