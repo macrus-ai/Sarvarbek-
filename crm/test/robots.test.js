@@ -53,11 +53,11 @@ test('vazifa joylamagan biznes: bir marta, adminga, ish vaqtiga; bajarilsa yoki 
   assert.equal(tasks().length, 0);
 });
 
-test('kutilayotgan, pullik, sinovi tugagan, yangi yoki vazifa joylagan biznesga tegmaydi', async () => {
+test('kutilayotgan, pullik, sinovi endi tugagan, yangi yoki vazifa joylagan biznesga tegmaydi', async () => {
   const { env, biz, tasks } = await setup();
   await biz({ moderation: 'pending' });
   await biz({ registered_at: MON - 3 * DAY + 1, access_plan: 'paid', access_until: MON + 2 * DAY });
-  await biz({ registered_at: MON - 3 * DAY + 2, access_until: MON - DAY });
+  await biz({ registered_at: MON - 3 * DAY + 2, access_until: MON - DAY + 60 });
   await biz({ registered_at: MON - DAY, access_until: MON + 6 * DAY });
   const id = await addBotBusiness(env, { registered_at: MON - 2.5 * DAY, access_until: MON + 4.5 * DAY });
   addBotCampaign(env, id);
@@ -80,6 +80,34 @@ test('sinov tugayapti: ochiq vazifa sinovdan oldin bo‘lsa tegmaydi, keyin bo�
   const got = raw.prepare("SELECT lead_id, title FROM tasks WHERE created_by IS NULL AND title != 'Mavjud' ORDER BY lead_id").all();
   assert.deepEqual(got.map((t) => Number(t.lead_id)), [a, c]);
   assert.ok(got.every((t) => /Sinov tugayapti/.test(t.title)));
+});
+
+test('sinovi tugagan, gaplashilmagan: yaqinda tugagani oldin, bir marta; gaplashilgan yoki vazifasi borga tegmaydi', async () => {
+  const { env, raw, biz, task } = await setup();
+  const add = (i, f) => biz({ registered_at: MON - 20 * DAY + i, access_until: MON - 5 * DAY, ...f });
+  const old = await add(1, { access_until: MON - 9 * DAY });
+  const fresh = await add(2, { access_until: MON - 2 * DAY });
+  const talked = await add(3);
+  const busy = await add(4);
+  await add(5, { moderation: 'rejected' });
+  await add(6, { access_plan: 'paid' });
+  raw.prepare('UPDATE leads SET last_contact_at = ? WHERE id = ?').run(MON - DAY, talked);
+  task(busy, MON + H);
+  assert.equal(await runRobots(env, MON), 2);
+  const got = raw.prepare("SELECT * FROM tasks WHERE title != 'Mavjud' ORDER BY due_at").all();
+  assert.deepEqual(got.map((t) => Number(t.lead_id)), [fresh, old]);
+  assert.ok(got.every((t) => /Sinovi tugagan/.test(t.title) && /Bitta ham vazifa joylamagan/.test(t.note)));
+  raw.exec("DELETE FROM tasks WHERE title != 'Mavjud'");
+  assert.equal(await runRobots(env, MON + DAY), 0);
+});
+
+test('kunlik chegarada shoshilinch vazifa eski sinovlardan oldin turadi', async () => {
+  const { env, raw, biz } = await setup();
+  for (let i = 0; i < DAILY_CAP + 2; i++) await biz({ registered_at: MON - 20 * DAY + i, access_until: MON - 5 * DAY });
+  const urgent = await biz({ registered_at: MON - 3 * DAY });
+  assert.equal(await runRobots(env, MON), DAILY_CAP);
+  assert.equal(Number(raw.prepare('SELECT lead_id FROM tasks ORDER BY due_at LIMIT 1').get().lead_id), urgent);
+  assert.equal(await runRobots(env, MON + DAY), 3);
 });
 
 test('7 kun jimlik: mas‘ulga, kuniga chegara bilan, qolgani ertaga; hech gaplashilmagan navbatda qoladi', async () => {
