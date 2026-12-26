@@ -1,4 +1,4 @@
-/* Ruscha sahifalarni yasaydi: ru/index.html, ru/biznes.html, ru/barter.html.
+/* Ruscha sahifalarni yasaydi: ru/index.html, biznes, bloger, barter va keyslar.
    Google til tugmasini bosmaydi, shuning uchun ruscha matnning o'z manzili bo'lishi kerak.
    Manba: o'zbekcha sahifa + assets/js/i18n.js va i18n-pages.js dagi tarjima. ru/ ichini qo'lda o'zgartirmang.
 
@@ -26,6 +26,14 @@ const PAGES = {
   'barter.html': {
     title: 'Реклама у блогеров по бартеру: как это работает · Miqyos',
     desc: 'Дайте блогеру товар или услугу и получите взамен рекламу. Как составить условия бартера, посчитать расходы и найти подходящего блогера в Узбекистане.'
+  },
+  'bloger.html': {
+    title: 'Реклама для блогеров: задания по бартеру и за деньги · Miqyos',
+    desc: 'Блогерам Узбекистана: получайте товары, услуги или деньги за рекламу в Instagram, YouTube и Telegram. Подходящие задания приходят в Telegram-бот. Для блогеров бесплатно.'
+  },
+  'keyslar.html': {
+    title: 'Кейсы рекламы у блогеров в Узбекистане · Miqyos',
+    desc: 'Реальные примеры рекламы, которую блогеры сделали для бизнеса в Узбекистане: задание, публикация и просмотры. Каждый кейс подтвердил сам бизнес.'
   }
 };
 
@@ -118,7 +126,7 @@ function build(page) {
     if (!re.test(head)) throw new Error(`${page}: <head> da topilmadi: ${re}`);
     head = head.replace(re, () => to);
   };
-  swap(/<html lang="uz">/, '<html lang="ru" data-fixed-lang="ru" data-root="../">');
+  swap(/<html lang="uz">/, '<html lang="ru" data-fixed-lang="ru">');
   swap(/<!doctype html>\n/i, `<!doctype html>\n<!-- Bu fayl avtomatik yasalgan: node scripts/ru-sahifalar.mjs. Qo'lda o'zgartirmang. -->\n`);
   swap(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>`);
   swap(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${attr(desc)}">`);
@@ -126,7 +134,7 @@ function build(page) {
   swap(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`);
   swap(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${attr(title)}">`);
   swap(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${attr(desc)}">`);
-  swap(/\s*<!-- Savol-javob matni[^>]*-->/, '');
+  head = head.replace(/\s*<!-- Savol-javob matni[^>]*-->/, '');
   head = head.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (all, json) => {
     const data = JSON.parse(json);
     if (data['@type'] === 'FAQPage') return `<script type="application/ld+json">${faqLd(body)}</script>`;
