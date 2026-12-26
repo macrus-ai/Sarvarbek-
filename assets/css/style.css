@@ -408,7 +408,7 @@ textarea { font: inherit; color: inherit; }
   border-radius: var(--pill);
 }
 
-.lang button {
+.lang :is(button, a) {
   min-width: 38px;
   padding: 7px 10px;
   border: 0;
@@ -419,11 +419,13 @@ textarea { font: inherit; color: inherit; }
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.06em;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.lang :is([aria-pressed="true"], [aria-current="true"]) { background: var(--ink); color: var(--paper); }
 
 .burger { display: none; }
 
