@@ -1,0 +1,21 @@
+# ru/ sahifalari o'zbekcha sahifa va tarjimalardan yasaladi (scripts/ru-sahifalar.mjs).
+# Matn o'zgarib, ru/ qayta yasalmagan bo'lsa, shu tekshiruv qizil bo'ladi.
+name: Sayt tekshiruvi
+
+on:
+  pull_request:
+    paths: ['*.html', 'ru/**', 'assets/js/**', 'scripts/ru-sahifalar.mjs', '.github/workflows/sayt-tekshiruv.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  ru:
+    name: Ruscha sahifalar yangimi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/ru-sahifalar.mjs --check

@@ -6,6 +6,8 @@
   const I18N = window.OVOZA_I18N;
   const DATA = window.OVOZA_DATA;
   const LANG_KEY = 'ovoza-lang';
+  // ru/ dagi sahifalar tayyor ruscha keladi (scripts/ru-sahifalar.mjs): tili o'zgarmaydi
+  const FIXED_LANG = document.documentElement.dataset.fixedLang;
 
   let lang = 'uz';
   const filter = { cat: 'all', platform: 'all', deal: 'all', q: '' };
@@ -75,7 +77,12 @@
     document.documentElement.lang = lang;
     translateStatic();
     fitMarks();
-    $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    $$('[data-lang]').forEach((b) => {
+      const on = b.dataset.lang === lang;
+      if (b.tagName !== 'A') b.setAttribute('aria-pressed', String(on));
+      else if (on) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
+    });
     updateBurger();
     renderChips();
     renderCampaigns();
@@ -84,6 +91,19 @@
     storageSet(LANG_KEY, lang);
     // "Real keyslar" bo'limi (cases.js) ham tilni almashtirsin
     document.dispatchEvent(new CustomEvent('miqyos:lang', { detail: lang }));
+  }
+
+  // Tugma havola bo'lsa, boshqa tildagi sahifaga o'tadi (tanlov eslab qolinadi).
+  // Shu sahifaning o'z tili bosilsa, joyida almashtiriladi.
+  function onLangClick(e) {
+    const b = e.currentTarget;
+    const next = b.dataset.lang;
+    if (b.tagName === 'A' && next !== (FIXED_LANG || 'uz')) {
+      storageSet(LANG_KEY, next);
+      return;
+    }
+    e.preventDefault();
+    setLang(next);
   }
 
   /* ---------- Menyu ---------- */
@@ -417,9 +437,9 @@
     initCalc();
     initMobileCta();
     initFit();
-    $$('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+    $$('[data-lang]').forEach((b) => b.addEventListener('click', onLangClick));
     $('#year').textContent = String(new Date().getFullYear());
-    setLang(storageGet(LANG_KEY) || CONFIG.defaultLang);
+    setLang(FIXED_LANG || storageGet(LANG_KEY) || CONFIG.defaultLang);
     initReveal();
   }
 

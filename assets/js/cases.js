@@ -8,6 +8,7 @@
 
   const CONFIG = Object.assign({ apiBase: '', defaultLang: 'uz' }, window.OVOZA_CONFIG || {});
   const LANG_KEY = 'ovoza-lang';
+  const ROOT = document.documentElement.dataset.root || ''; // ru/ ichidagi sahifada '../'
   const API = String(CONFIG.apiBase || '').replace(/\/+$/, '');
 
   const TEXT = {
@@ -193,7 +194,7 @@
       : `<span class="case-cover case-cover-empty" aria-hidden="true">${esc(initial(b.name))}</span>`;
     const tag = L(b.sector) || L(b.category);
     const facts = [t('cases', b.cases), t('bloggers', b.bloggers), b.views ? t('views', b.views) : null].filter(Boolean);
-    return `<a class="case-card" href="keyslar.html?b=${encodeURIComponent(b.id)}">
+    return `<a class="case-card" href="${ROOT}keyslar.html?b=${encodeURIComponent(b.id)}">
       ${cover}
       <div class="case-card-body">
         <div class="case-card-top">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}<span class="case-ok">${svg('i-shield')}${esc(t('verified'))}</span></div>
