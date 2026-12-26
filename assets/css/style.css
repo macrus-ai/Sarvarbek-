@@ -2337,6 +2337,25 @@ output {
 .case-cta .btn { flex: none; color: #FFFFFF; }
 .case-cta .btn:hover { background: #FFFFFF; border-color: #FFFFFF; color: #16133A; }
 
+/* Barter sahifasi (barter.html) */
+.two-top { align-items: start; }
+.hero.hero-card { padding-bottom: clamp(40px, 6vw, 88px); }
+.signup .lead-alt a { color: #FFFFFF; }
+.deal-more { color: inherit; font-weight: 700; }
+.deal-lists ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.deal-lists li { padding-top: 12px; border-top: 1px solid currentColor; font-size: 1.08rem; }
+.deal-notes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px clamp(24px, 4vw, 56px); margin-top: 32px; }
+.deal-notes p { color: var(--muted); }
+.deal-notes b { color: var(--ink); }
+.calc-rows { max-width: none; margin-top: 0; }
+.calc-rows .sum { font-weight: 700; }
+.calc-rows .sum b { font-size: 1.8rem; color: var(--cobalt); }
+.sample blockquote { margin: 18px 0 0; padding: 16px 0 0 0; border-top: 1px solid var(--line-strong); font-size: 1.12rem; }
+
+@media (max-width: 720px) {
+  .deal-notes { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 900px) {
   .two,
   .flow { grid-template-columns: minmax(0, 1fr); }

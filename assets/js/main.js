@@ -343,6 +343,8 @@
     $$('.hero h1 mark').forEach((m) => {
       const box = m.parentElement.clientWidth;
       if (!box) return;
+      // "Harakatni kamaytirish" yoqilganda * ga qisqa transition beriladi: o'chirilmasa, eski o'lcham o'lchanadi
+      m.style.transition = 'none';
       m.style.fontSize = '100px';
       const w = m.getBoundingClientRect().width;
       if (!w) { m.style.fontSize = ''; return; }
