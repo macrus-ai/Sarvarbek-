@@ -358,6 +358,10 @@
       if (el._uz === undefined) el._uz = el.innerHTML;
       el.innerHTML = ru[el.dataset.i18n] ?? el._uz;
     });
+    $$('[data-i18n-aria]').forEach((el) => {
+      if (el._uzAria === undefined) el._uzAria = el.getAttribute('aria-label');
+      el.setAttribute('aria-label', ru[el.dataset.i18nAria] ?? el._uzAria);
+    });
     // Bitta biznes ochiq bo'lsa (?b=), til tugmasi o'sha biznesning boshqa tildagi sahifasiga olib boradi
     const biz = new URLSearchParams(window.location.search).get('b');
     $$('a[data-lang]').forEach((a) => {
