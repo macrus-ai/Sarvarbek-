@@ -46,7 +46,7 @@ export async function queueReview(ctx, user, { late = false } = {}) {
       .prepare(
         `INSERT INTO blogger_reviews (user_id, queued_at, after_approval) VALUES (?1, ?2, ?3)
          ON CONFLICT (user_id) DO UPDATE SET queued_at = ?2, after_approval = ?3, locked_until = 0, attempts = 0,
-           verdict = NULL, reviewed_at = NULL`
+           verdict = NULL, reviewed_at = NULL, reasons = NULL, quiet = 0`
       )
       .bind(user.tg_id, now(), late ? 1 : 0)
       .run();
@@ -279,6 +279,10 @@ export function aiChecks(answer, ig) {
 export const verdictOf = (checks) =>
   checks.some((c) => c.state === 'fail') ? 'no' : checks.some((c) => c.state === 'doubt') ? 'doubt' : 'ok';
 
+// Xulosaning sabablari bazaga: qaysi talab ko'p to'sqinlik qilayotganini sanash uchun (faqat ⚠️ va ❌)
+export const reasonsOf = (checks) =>
+  JSON.stringify(checks.filter((c) => c.state === 'doubt' || c.state === 'fail').map((c) => ({ state: c.state, text: c.text.trim() })));
+
 const TITLES = { ok: '✅ Mos', doubt: '⚠️ Shubhali', no: '❌ Mos emas' };
 const MARKS = { pass: '✅', doubt: '⚠️', fail: '❌', info: 'ℹ️' };
 
@@ -371,8 +375,8 @@ export async function runReviews(ctx) {
   const verdict = verdictOf(checks);
   // queued_at o'zgargan bo'lsa, bloger shu orada qayta yuborgan: yangi navbat qoladi
   const done = await ctx.db
-    .prepare('UPDATE blogger_reviews SET verdict = ?1, reviewed_at = ?2 WHERE user_id = ?3 AND queued_at = ?4')
-    .bind(verdict, now(), row.user_id, row.queued_at)
+    .prepare('UPDATE blogger_reviews SET verdict = ?1, reviewed_at = ?2, reasons = ?5 WHERE user_id = ?3 AND queued_at = ?4')
+    .bind(verdict, now(), row.user_id, row.queued_at, reasonsOf(checks))
     .run();
   const fresh = await getUser(ctx.db, row.user_id);
   if (!done.meta.changes) return { skipped: 1 };
@@ -393,7 +397,8 @@ export async function runReviews(ctx) {
   const banned = Boolean(answer && BANNED[answer.banned]);
   let outcome = 'none';
   // Rasmi tekshiruvdan o'tmagan har bir blogerga (UGC ham) almashtirish tugmasi bilan xabar boradi
-  const retake = (shot === 'retake' || shot === 'bad') && !banned && fresh.moderation !== 'rejected';
+  // quiet: sababni yozish uchun ommaviy qayta tekshirish, bloger bu xabarni oldin olgan
+  const retake = (shot === 'retake' || shot === 'bad') && !banned && fresh.moderation !== 'rejected' && !row.quiet;
   try {
     if (fresh.moderation === 'approved' && !fresh.ugc_only) {
       outcome = 'late';
@@ -415,6 +420,8 @@ export async function runReviews(ctx) {
   if (retake) await askRetake(ctx, fresh);
   // after_approval = 2: eski rasmlarni ommaviy qayta tekshirish — guruhga faqat muammoli rasm boradi
   if (row.after_approval === 2 && outcome === 'late' && shot !== 'bad') return { reviewed: 1, verdict };
+  // quiet: qaror o'zgarmagan bo'lsa, guruhga o'sha xulosa takror yozilmaydi
+  if (row.quiet && outcome === 'none') return { reviewed: 1, verdict };
   await post(ctx, fresh, reviewText(fresh, checks, outcome), Boolean(fresh.ugc_only || row.after_approval));
   return { reviewed: 1, verdict, ...(['none', 'limited', 'late'].includes(outcome) ? {} : { approved: outcome }) };
 }
