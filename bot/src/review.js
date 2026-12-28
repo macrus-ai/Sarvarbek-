@@ -397,8 +397,8 @@ export async function runReviews(ctx) {
   const banned = Boolean(answer && BANNED[answer.banned]);
   let outcome = 'none';
   // Rasmi tekshiruvdan o'tmagan har bir blogerga (UGC ham) almashtirish tugmasi bilan xabar boradi
-  // quiet: sababni yozish uchun ommaviy qayta tekshirish, bloger bu xabarni oldin olgan
-  const retake = (shot === 'retake' || shot === 'bad') && !banned && fresh.moderation !== 'rejected' && !row.quiet;
+  // quiet (ommaviy qayta tekshirish): rasmi avvaldan yashirilgan bloger bu xabarni oldin olgan
+  const retake = (shot === 'retake' || shot === 'bad') && !banned && fresh.moderation !== 'rejected' && !(row.quiet && user.stats_hidden);
   try {
     if (fresh.moderation === 'approved' && !fresh.ugc_only) {
       outcome = 'late';
@@ -420,8 +420,8 @@ export async function runReviews(ctx) {
   if (retake) await askRetake(ctx, fresh);
   // after_approval = 2: eski rasmlarni ommaviy qayta tekshirish — guruhga faqat muammoli rasm boradi
   if (row.after_approval === 2 && outcome === 'late' && shot !== 'bad') return { reviewed: 1, verdict };
-  // quiet: qaror o'zgarmagan bo'lsa, guruhga o'sha xulosa takror yozilmaydi
-  if (row.quiet && outcome === 'none') return { reviewed: 1, verdict };
+  // quiet: yana "Shubhali" bo'lsa, guruhga takror yozilmaydi; rad yoki tasdiqlab bo'lmagani yoziladi
+  if (row.quiet && outcome === 'none' && verdict === 'doubt') return { reviewed: 1, verdict };
   await post(ctx, fresh, reviewText(fresh, checks, outcome), Boolean(fresh.ugc_only || row.after_approval));
   return { reviewed: 1, verdict, ...(['none', 'limited', 'late'].includes(outcome) ? {} : { approved: outcome }) };
 }

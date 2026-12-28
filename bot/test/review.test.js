@@ -348,6 +348,13 @@ test('sabablar bazaga yoziladi; "jim" qayta tekshirishda takroriy xabar bormaydi
   assert.equal(reviews().length, 0);
   assert.equal(tg.sent(736).length, 0);
 
+  answer = { ...GOOD, banned: 'gambling', banned_evidence: 'Kazino.' };
+  await quiet();
+  await runCron(env);
+  assert.match(reviews().at(-1).body.text, /Mos emas[\s\S]*qimor/);
+  assert.equal(reviews().length, 1);
+  tg.clear();
+
   answer = GOOD;
   instagram = () => Response.json(profile());
   await quiet();
