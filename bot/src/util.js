@@ -36,10 +36,32 @@ export function formatPhone(phone) {
   return d ? `+${d}` : '';
 }
 
+// Instagram yo'lining username bo'la olmaydigan birinchi qismi (post, reel, ulashish havolasi va hokazo)
+const NOT_USERNAME = new Set(['p', 'reel', 'reels', 'tv', 'share', 'stories', 'explore', 'accounts', 'direct', 'instagram', 'com', 'www']);
+
+const igName = (part) => {
+  const name = String(part || '').replace(/^@/, '');
+  return /^[A-Za-z0-9._]{1,30}$/.test(name) && !/^\d+$/.test(name) && !NOT_USERNAME.has(name.toLowerCase()) ? name : null;
+};
+
+// "https://instagram.com/madina" -> "madina"; post/reel/story havolalari va g'alati yo'llar -> null
+export function instagramUsername(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (!/(^|\.)instagram\.com$/i.test(u.hostname)) return null;
+  const parts = u.pathname.split('/').filter(Boolean);
+  return parts.length === 1 ? igName(parts[0]) : null;
+}
+
 // Ro'yxatdan o'tishda yozilgan profilni to'liq havolaga aylantiradi: "@user", "user",
 // "instagram.com/user" yoki to'liq havola. Boshqa saytning havolasi bo'lsa — null.
 export function normalizeProfile(platform, input) {
-  const raw = String(input ?? '').trim();
+  // Telefondan nusxalanganda ko'rinmas belgilar ham qo'shilib qoladi
+  const raw = String(input ?? '').replace(/[\u200B-\u200F\u2060\uFEFF]/g, '').trim();
   if (!raw || raw.length > 200 || /\s/.test(raw)) return null;
   const hosts = PLATFORM_HOSTS[platform] || [];
 
@@ -55,12 +77,18 @@ export function normalizeProfile(platform, input) {
     if (!hosts.includes(host)) return null;
     const path = url.pathname.replace(/\/+$/, '');
     if (!path || path === '/') return null;
+    // Instagram: faqat profil. "/user/reels" dan username olinadi, "/reel/..." va "/share/..." kimniki ekani noma'lum
+    if (platform === 'Instagram') {
+      const name = igName(path.split('/')[1]);
+      return name ? `https://${url.hostname.toLowerCase()}/${name}` : null;
+    }
     // Instagram ulashish havolasidagi ?igsh=... kabi qo'shimchalar kerak emas
     const keepQuery = platform === 'YouTube' && url.searchParams.has('v');
     return `https://${url.hostname.toLowerCase()}${path}${keepQuery ? url.search : ''}`;
   }
 
   // Faqat username
+  if (platform === 'Instagram' && !igName(raw)) return null;
   return profileUrl(platform, raw);
 }
 

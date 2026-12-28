@@ -280,6 +280,8 @@ const uz = {
   errCompany: 'Nom 2–80 belgidan iborat bo‘lsin. Qaytadan yozing:',
   errProfile: (platform) =>
     `Bu ${esc(platform)} havolasiga o‘xshamaydi. Havolani yoki @username ni yuboring.\n\nMasalan: ${EXAMPLE[platform] || 'https://…'}`,
+  errProfileLink:
+    'Bu profil havolasi emas: video, post yoki “ulashish” havolasidan akkauntingizni aniqlab bo‘lmaydi.\n\nInstagram’da profilingizni oching, eng tepadagi nomingizni (username) shu yerga yozing.\n\nMasalan: @dilnoza.blog',
   errPhone: 'Raqamni pastdagi tugma orqali yuboring yoki +998 90 123 45 67 ko‘rinishida yozing.',
   errContactNotOwn: 'Iltimos, o‘zingizning raqamingizni yuboring.',
   useButtons: 'Iltimos, yuqoridagi tugmalardan birini tanlang.',
@@ -870,6 +872,8 @@ const ru = {
   errCompany: 'Название должно быть от 2 до 80 символов. Напишите ещё раз:',
   errProfile: (platform) =>
     `Это не похоже на ссылку ${esc(platform)}. Отправьте ссылку или @username.\n\nНапример: ${EXAMPLE[platform] || 'https://…'}`,
+  errProfileLink:
+    'Это не ссылка на профиль: по ссылке на видео, пост или «поделиться» аккаунт не определить.\n\nОткройте свой профиль в Instagram и напишите сюда имя пользователя (username), оно вверху экрана.\n\nНапример: @dilnoza.blog',
   errPhone: 'Отправьте номер кнопкой ниже или напишите в формате +998 90 123 45 67.',
   errContactNotOwn: 'Пожалуйста, отправьте свой собственный номер.',
   useButtons: 'Пожалуйста, выберите один из вариантов выше.',

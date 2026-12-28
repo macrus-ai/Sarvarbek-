@@ -4,23 +4,13 @@
 // Holat: 'ok' — olindi, 'missing' — topilmadi (yoki Professional akkaunt emas: ikkalasini Meta farqlamaydi),
 // 'off' — kalit ulanmagan, 'unknown' — aniqlab bo'lmadi. Hech biri ro'yxatdan o'tishni to'xtatmaydi.
 
+import { instagramUsername } from './util.js';
+
 const GRAPH = 'https://graph.facebook.com/v21.0';
 // Meta: "Invalid user id" — Business Discovery shu akkauntni topa olmadi
 const NOT_FOUND_CODE = 110;
 
-// "https://instagram.com/madina" -> "madina"; post/reel/story havolalari va g'alati yo'llar -> null
-export function instagramUsername(url) {
-  let path;
-  try {
-    path = new URL(url).pathname;
-  } catch {
-    return null;
-  }
-  const parts = path.split('/').filter(Boolean);
-  if (parts.length !== 1) return null;
-  const name = parts[0].replace(/^@/, '');
-  return /^[A-Za-z0-9._]{1,30}$/.test(name) ? name : null;
-}
+export { instagramUsername };
 
 export async function fetchInstagram(env, url) {
   if (!env.META_IG_USER_ID || !env.META_ACCESS_TOKEN) return { state: 'off' };

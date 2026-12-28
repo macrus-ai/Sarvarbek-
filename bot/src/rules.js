@@ -9,7 +9,7 @@
 import { dayStart, freePeriodOpen } from './access.js';
 import { getSetting, setSetting } from './db.js';
 import { TelegramError } from './telegram.js';
-import { MANAGED_BASE, botIdOf, esc, now } from './util.js';
+import { MANAGED_BASE, botIdOf, esc, instagramUsername, now, profileUrl } from './util.js';
 
 export const RULES_NOTICE = 'business_rules_notice'; // 'go' — boshlash, {"after": ID} — davomi, 'done' — tugadi
 
@@ -397,7 +397,44 @@ export function freeOfferText(u) {
   ].join('\n');
 }
 
+// Kutayotgan blogerning Instagram havolasi profilniki emas (reel, ulashish...): agent uni topa olmaydi.
+// Bir martalik (migratsiya 0038 'go' qiladi), tugma faqat havolani so'raydi (bot.js: edit:fixlink)
+export const BAD_LINK_NOTICE = 'bad_link_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+
+export const BAD_LINK_MESSAGE = {
+  uz: [
+    'Assalomu alaykum! Bu Miqyos jamoasi.',
+    '',
+    'Arizangizni tekshira olmadik: Instagram profilingiz havolasi noto‘g‘ri yuborilgan (video, “ulashish” yoki boshqa havola).',
+    '',
+    'Pastdagi tugmani bosing, keyin Instagram’dagi nomingizni (username) yozing. Masalan: @dilnoza.blog',
+    '',
+    'Boshqa savol berilmaydi. Shundan keyin arizangiz qayta tekshiriladi.'
+  ].join('\n'),
+  ru: [
+    'Здравствуйте! Это команда Miqyos.',
+    '',
+    'Мы не смогли проверить вашу заявку: ссылка на профиль Instagram указана неверно (видео, «поделиться» или другая ссылка).',
+    '',
+    'Нажмите кнопку ниже, затем напишите своё имя пользователя (username) в Instagram. Например: @dilnoza.blog',
+    '',
+    'Других вопросов не будет. После этого мы проверим заявку ещё раз.'
+  ].join('\n')
+};
+
+export const badLink = (u) => u.platform === 'Instagram' && !instagramUsername(profileUrl(u.platform, u.profile));
+
 const AUDIENCES = {
+  badLink: {
+    key: BAD_LINK_NOTICE,
+    role: 'blogger',
+    texts: BAD_LINK_MESSAGE,
+    where: () => "AND reg_step = 'done' AND moderation = 'pending' AND platform = 'Instagram'",
+    filter: badLink,
+    keyboard: (u) => ({
+      inline_keyboard: [[{ text: u.lang === 'ru' ? '🔗 Исправить ссылку' : '🔗 Havolani tuzatish', callback_data: 'edit:fixlink' }]]
+    })
+  },
   freeOffer: {
     key: FREE_OFFER_NOTICE,
     role: 'business',
@@ -453,7 +490,7 @@ export async function approvalRules(db, user, botId) {
   return got ? null : rulesText(user.role, user.lang);
 }
 
-const targetsSql = (extra) => `SELECT tg_id, lang, name, company FROM users
+const targetsSql = (extra) => `SELECT tg_id, lang, name, company, platform, profile FROM users
   WHERE role = ?4 AND registered_at IS NOT NULL AND COALESCE(moderation, '') <> 'rejected'
     AND bot_id = ?1 AND tg_id > ?2 AND tg_id < ${MANAGED_BASE}
     ${extra}
@@ -481,7 +518,7 @@ export async function swapState(db, key, from, to) {
 // Ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormasligi uchun guruh yuborishdan OLDIN band qilinadi:
 // sozlama guruh oxiridagi id ga suriladi. Telegram "kuting" desa, yuborilmay qolganlar uchun orqaga qaytariladi.
 export async function noticeRules(ctx, kind, { limit = 10 } = {}) {
-  const { key, role, texts, text, where, notBefore } = AUDIENCES[kind];
+  const { key, role, texts, text, where, notBefore, filter, keyboard } = AUDIENCES[kind];
   if (notBefore && now() < notBefore) return null;
   const state = await getSetting(ctx.db, key);
   if (!state || state === 'done') return null;
@@ -505,8 +542,12 @@ export async function noticeRules(ctx, kind, { limit = 10 } = {}) {
   let skipped = 0;
   let stopped = false;
   for (const u of targets) {
+    if (filter && !filter(u)) {
+      after = u.tg_id;
+      continue;
+    }
     try {
-      await ctx.tg.send(u.tg_id, text ? text(u) : texts[u.lang === 'ru' ? 'ru' : 'uz']);
+      await ctx.tg.send(u.tg_id, text ? text(u) : texts[u.lang === 'ru' ? 'ru' : 'uz'], keyboard ? { reply_markup: keyboard(u) } : undefined);
       sent += 1;
     } catch (e) {
       // "Kuting" yoki tarmoq xatosi: keyingi daqiqada shu odamdan davom etamiz.
