@@ -8,7 +8,8 @@
 
   const CONFIG = Object.assign({ apiBase: '', defaultLang: 'uz' }, window.OVOZA_CONFIG || {});
   const LANG_KEY = 'ovoza-lang';
-  const ROOT = document.documentElement.dataset.root || ''; // ru/ ichidagi sahifada '../'
+  const FIXED_LANG = document.documentElement.dataset.fixedLang; // ru/ ichidagi sahifada 'ru'
+  const PAGE_TITLE = document.title;
   const API = String(CONFIG.apiBase || '').replace(/\/+$/, '');
 
   const TEXT = {
@@ -94,26 +95,6 @@
     }
   };
 
-  // Sahifadagi matnlar (keyslar.html), kalit = data-c18n
-  const STATIC = {
-    uz: {
-      eyebrow: 'Real keyslar',
-      title: 'Blogerlar bizneslar uchun qilgan reklamalar',
-      lead: 'Har bir keys haqiqiy: bloger reklamani joylagan, biznes esa natijani botda «Bajarildi» deb tasdiqlagan.',
-      home: 'Bosh sahifa',
-      start: 'Biznes sifatida boshlash',
-      privacy: 'Maxfiylik siyosati'
-    },
-    ru: {
-      eyebrow: 'Реальные кейсы',
-      title: 'Реклама, которую блогеры сделали для бизнеса',
-      lead: 'Каждый кейс настоящий: блогер опубликовал рекламу, а бизнес подтвердил результат в боте кнопкой «Выполнено».',
-      home: 'Главная',
-      start: 'Начать как бизнес',
-      privacy: 'Политика конфиденциальности'
-    }
-  };
-
   /* ---------- Yordamchilar ---------- */
   function n3(n) {
     return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -194,7 +175,7 @@
       : `<span class="case-cover case-cover-empty" aria-hidden="true">${esc(initial(b.name))}</span>`;
     const tag = L(b.sector) || L(b.category);
     const facts = [t('cases', b.cases), t('bloggers', b.bloggers), b.views ? t('views', b.views) : null].filter(Boolean);
-    return `<a class="case-card" href="${ROOT}keyslar.html?b=${encodeURIComponent(b.id)}">
+    return `<a class="case-card" href="keyslar.html?b=${encodeURIComponent(b.id)}">
       ${cover}
       <div class="case-card-body">
         <div class="case-card-top">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}<span class="case-ok">${svg('i-shield')}${esc(t('verified'))}</span></div>
@@ -320,7 +301,8 @@
 
     if (!id) {
       head.hidden = false;
-      document.title = t('pageTitle');
+      // Sahifaning o'z tilida HTML'dagi (Google uchun yozilgan) sarlavha qoladi
+      document.title = lang === (FIXED_LANG || 'uz') ? PAGE_TITLE : t('pageTitle');
       try {
         const data = await load('/public/cases');
         const list = data.businesses || [];
@@ -370,12 +352,23 @@
 
   /* ---------- Til va ishga tushirish ---------- */
   function translatePage() {
-    const dict = STATIC[lang];
-    $$('[data-c18n]').forEach((el) => {
-      if (!el._uz) el._uz = el.textContent;
-      el.textContent = lang === 'uz' ? el._uz : dict[el.dataset.c18n] ?? el._uz;
+    // Matnlar: HTML'dagi data-i18n, tarjimasi i18n.js va i18n-pages.js da (ks.*). ru/ sahifasida HTML'ning o'zi ruscha.
+    const ru = lang === 'ru' && window.OVOZA_I18N ? window.OVOZA_I18N.ru : {};
+    $$('[data-i18n]').forEach((el) => {
+      if (el._uz === undefined) el._uz = el.innerHTML;
+      el.innerHTML = ru[el.dataset.i18n] ?? el._uz;
     });
-    $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    $$('[data-i18n-aria]').forEach((el) => {
+      if (el._uzAria === undefined) el._uzAria = el.getAttribute('aria-label');
+      el.setAttribute('aria-label', ru[el.dataset.i18nAria] ?? el._uzAria);
+    });
+    // Bitta biznes ochiq bo'lsa (?b=), til tugmasi o'sha biznesning boshqa tildagi sahifasiga olib boradi
+    const biz = new URLSearchParams(window.location.search).get('b');
+    $$('a[data-lang]').forEach((a) => {
+      if (a.dataset.lang === lang) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+      a.href = a.getAttribute('href').replace(/\?.*/, '') + (biz ? `?b=${encodeURIComponent(biz)}` : '');
+    });
     document.documentElement.lang = lang;
     const bot = (window.OVOZA_CONFIG && window.OVOZA_CONFIG.botUsername) || 'miqyosbot';
     $$('[data-bot-start]').forEach((a) => { a.href = `https://t.me/${bot}?start=${a.dataset.botStart}-${lang}`; });
@@ -388,13 +381,17 @@
     const run = () => (page ? renderPage(page) : renderHomeSection(home));
 
     if (page) {
-      // keyslar.html: tilni shu skript boshqaradi (?lang=ru yoki saytda tanlangani)
+      // keyslar.html: tilni shu skript boshqaradi, ru/keyslar.html doim ruscha (?lang=ru yoki saytda tanlangani)
       const q = new URLSearchParams(window.location.search).get('lang');
-      lang = q === 'ru' || q === 'uz' ? q : storageGet(LANG_KEY) === 'ru' ? 'ru' : CONFIG.defaultLang === 'ru' ? 'ru' : 'uz';
+      lang = FIXED_LANG || (q === 'ru' || q === 'uz' ? q : storageGet(LANG_KEY) === 'ru' ? 'ru' : CONFIG.defaultLang === 'ru' ? 'ru' : 'uz');
+      storageSet(LANG_KEY, lang);
       translatePage();
-      $$('[data-lang]').forEach((b) => b.addEventListener('click', () => {
-        lang = b.dataset.lang === 'ru' ? 'ru' : 'uz';
-        storageSet(LANG_KEY, lang);
+      $$('[data-lang]').forEach((b) => b.addEventListener('click', (e) => {
+        const next = b.dataset.lang === 'ru' ? 'ru' : 'uz';
+        storageSet(LANG_KEY, next);
+        if (next !== (FIXED_LANG || 'uz')) return; // havola boshqa tildagi sahifaga olib boradi
+        e.preventDefault();
+        lang = next;
         translatePage();
         run();
       }));

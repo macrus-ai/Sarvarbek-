@@ -1,6 +1,6 @@
-/* Miqyos — biznes.html, bloger.html va barter.html sahifalarining ruscha tarjimalari (kalit = data-i18n qiymati).
+/* Miqyos — biznes.html, bloger.html, barter.html va keyslar.html sahifalarining ruscha tarjimalari (kalit = data-i18n qiymati).
    O'zbekcha matnlar sahifalarning o'zida turadi. Umumiy matnlar (kalkulyator, tarif, footer) i18n.js da.
-   bz.* — biznes sahifasi, bg.* — bloger sahifasi, br.* — barter sahifasi. */
+   bz.* — biznes sahifasi, bg.* — bloger sahifasi, br.* — barter sahifasi, ks.* — keyslar sahifasi. */
 (() => {
   Object.assign(window.OVOZA_I18N.ru, {
     'bz.swap.give': 'Вы даёте',
@@ -382,6 +382,11 @@
     'br.t.121': 'Для нового бизнеса 2 задания бесплатно: 14 дней после одобрения<span data-until="2027-02-01">, минимум до конца 31 января</span>. Затем 1 задание 49 000 сум (30 дней, до 5 блогеров) или 1 месяц 199 000 сум. Для блогеров бесплатно. Товар и доставка отдельно.',
     'br.t.122': 'Начните свой первый бартер',
     'br.t.123': 'Выберите один продукт, напишите условия и ждите откликов. Для нового бизнеса 2 задания бесплатно.',
-    'br.alt': 'Без бота: <a href="biznes.html#ariza">оставьте заявку</a>, мы сами вам позвоним.'
+    'br.alt': 'Без бота: <a href="biznes.html#ariza">оставьте заявку</a>, мы сами вам позвоним.',
+    'ks.eyebrow': 'Реальные кейсы',
+    'ks.title': 'Реклама, которую блогеры сделали для бизнеса',
+    'ks.lead': 'Каждый кейс настоящий: блогер опубликовал рекламу, а бизнес подтвердил результат в боте кнопкой «Выполнено».',
+    'ks.home': 'Главная',
+    'ks.start': 'Начать как бизнес'
   });
 })();

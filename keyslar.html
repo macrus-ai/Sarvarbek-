@@ -8,6 +8,9 @@
   <meta name="theme-color" content="#F4F1E8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0F0D22" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://miqyos.uz/keyslar.html">
+  <link rel="alternate" hreflang="uz" href="https://miqyos.uz/keyslar.html">
+  <link rel="alternate" hreflang="ru" href="https://miqyos.uz/ru/keyslar.html">
+  <link rel="alternate" hreflang="x-default" href="https://miqyos.uz/keyslar.html">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://miqyos.uz/keyslar.html">
   <meta property="og:title" content="Bloger reklamasi natijalari: real keyslar · Miqyos">
@@ -20,6 +23,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;500;600;700;800&amp;family=Sofia+Sans+Condensed:wght@700;800;900&amp;family=Unbounded:wght@700&amp;display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/config.js" defer></script>
+  <script src="assets/js/i18n.js" defer></script>
+  <script src="assets/js/i18n-pages.js" defer></script>
   <script src="assets/js/cases.js" defer></script>
 </head>
 <body>
@@ -57,10 +62,10 @@
       <span>Miqyos</span>
     </a>
     <div class="header-actions header-actions-end">
-      <a class="btn btn-outline btn-sm cases-home" href="./" data-c18n="home">Bosh sahifa</a>
-      <div class="lang" role="group" aria-label="Til / Язык">
-        <button type="button" data-lang="uz" aria-pressed="true">UZ</button>
-        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      <a class="btn btn-outline btn-sm cases-home" href="./" data-i18n="ks.home">Bosh sahifa</a>
+      <div class="lang" role="group" aria-label="Til" data-i18n-aria="lang.label">
+        <a data-lang="uz" href="keyslar.html" hreflang="uz" lang="uz" aria-current="true">UZ</a>
+        <a data-lang="ru" href="ru/keyslar.html" hreflang="ru" lang="ru">RU</a>
       </div>
     </div>
   </div>
@@ -69,13 +74,13 @@
 <main class="section cases-page" id="cases-page">
   <div class="wrap">
     <div class="section-head" id="cases-head">
-      <p class="eyebrow" data-c18n="eyebrow">Real keyslar</p>
-      <h1 class="cases-h1" data-c18n="title">Blogerlar bizneslar uchun qilgan reklamalar</h1>
-      <p class="lead" data-c18n="lead">Har bir keys haqiqiy: bloger reklamani joylagan, biznes esa natijani botda «Bajarildi» deb tasdiqlagan.</p>
+      <p class="eyebrow" data-i18n="ks.eyebrow">Real keyslar</p>
+      <h1 class="cases-h1" data-i18n="ks.title">Blogerlar bizneslar uchun qilgan reklamalar</h1>
+      <p class="lead" data-i18n="ks.lead">Har bir keys haqiqiy: bloger reklamani joylagan, biznes esa natijani botda «Bajarildi» deb tasdiqlagan.</p>
     </div>
     <div id="cases-out" aria-live="polite"></div>
     <div class="cases-cta">
-      <a class="btn btn-primary" href="https://t.me/miqyosbot?start=business-uz" data-bot-start="business" target="_blank" rel="noopener" data-c18n="start">Biznes sifatida boshlash</a>
+      <a class="btn btn-primary" href="https://t.me/miqyosbot?start=business-uz" data-bot-start="business" target="_blank" rel="noopener" data-i18n="ks.start">Biznes sifatida boshlash</a>
     </div>
   </div>
 </main>
@@ -83,40 +88,40 @@
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <div class="footer-brand">
-      <a class="logo" href="./" aria-label="Miqyos, bosh sahifa">
+      <a class="logo" href="./" aria-label="Miqyos, bosh sahifa" data-i18n-aria="logo.aria">
         <svg class="logo-mark" viewBox="7 7 86 86" aria-hidden="true"><polygon points="9,82 36,18 36,41.5 18.9,82" fill="#6A63F5"/><polygon points="18.9,82 36,41.5 36,60.7 27,82" fill="#3A33B8"/><polygon points="36,18 63,82 53.1,82 36,41.5" fill="#4F46E5"/><polygon points="36,41.5 53.1,82 45,82 36,60.7" fill="#262080"/><polygon points="55,82 63,82 59,72.5" fill="#1E1A66"/><polygon points="37,82 64,18 64,41.5 46.9,82" fill="#FF8B78"/><polygon points="46.9,82 64,41.5 64,60.7 55,82" fill="#E0533D"/><polygon points="64,18 91,82 81.1,82 64,41.5" fill="#FF6B57"/><polygon points="64,41.5 81.1,82 73,82 64,60.7" fill="#B8392A"/>
         </svg>
         <span>Miqyos</span>
       </a>
-      <p>O‘zbekistondagi bizneslar va blogerlar uchun reklama platformasi: barter yoki pul.</p>
+      <p data-i18n="footer.about">O‘zbekistondagi bizneslar va blogerlar uchun reklama platformasi: barter yoki pul.</p>
     </div>
     <div class="footer-col">
-      <h3>Platforma</h3>
+      <h3 data-i18n="footer.platform">Platforma</h3>
       <ul>
-        <li><a href="biznes.html">Biznes uchun</a></li>
-        <li><a href="bloger.html">Bloger uchun</a></li>
-        <li><a href="barter.html">Blogerlar bilan barter reklama</a></li>
-        <li><a href="./#qanday">Qanday ishlaydi</a></li>
-        <li><a href="./#elonlar">Vazifalar</a></li>
-        <li><a href="keyslar.html">Keyslar</a></li>
-        <li><a href="./#tarif">Tarif</a></li>
-        <li><a href="./#savollar">Savollar</a></li>
+        <li><a href="biznes.html" data-i18n="role.business">Biznes uchun</a></li>
+        <li><a href="bloger.html" data-i18n="role.blogger">Bloger uchun</a></li>
+        <li><a href="barter.html" data-i18n="footer.barter">Blogerlar bilan barter reklama</a></li>
+        <li><a href="./#qanday" data-i18n="nav.how">Qanday ishlaydi</a></li>
+        <li><a href="./#elonlar" data-i18n="nav.campaigns">Vazifalar</a></li>
+        <li><a href="keyslar.html" data-i18n="nav.cases">Keyslar</a></li>
+        <li><a href="./#tarif" data-i18n="nav.pricing">Tarif</a></li>
+        <li><a href="./#savollar" data-i18n="nav.faq">Savollar</a></li>
       </ul>
     </div>
     <div class="footer-col">
-      <h3>Aloqa</h3>
+      <h3 data-i18n="footer.contacts">Aloqa</h3>
       <ul>
         <li><a href="https://t.me/miqyosbot" target="_blank" rel="noopener">@miqyosbot</a></li>
-        <li><a href="https://t.me/Miqyos_menejer" target="_blank" rel="noopener"><span>Menejer</span>: @Miqyos_menejer</a></li>
+        <li><a href="https://t.me/Miqyos_menejer" target="_blank" rel="noopener"><span data-i18n="contact.manager">Menejer</span>: @Miqyos_menejer</a></li>
         <li><a href="https://www.instagram.com/miqyos.uz/" target="_blank" rel="noopener">Instagram: @miqyos.uz</a></li>
         <li><a href="tel:+998930008499">+998 93 000 84 99</a></li>
-        <li><span>Toshkent, O‘zbekiston</span></li>
+        <li><span data-i18n="footer.address">Toshkent, O‘zbekiston</span></li>
       </ul>
     </div>
   </div>
   <div class="wrap footer-bottom">
-    <span>© <span id="year">2026</span> Miqyos. <span>Barcha huquqlar himoyalangan.</span></span>
-    <span class="footer-links"><a href="privacy.html">Maxfiylik siyosati</a><a href="./">Yuqoriga</a></span>
+    <span>© <span id="year">2026</span> Miqyos. <span data-i18n="footer.rights">Barcha huquqlar himoyalangan.</span></span>
+    <span class="footer-links"><a href="privacy.html" data-i18n="footer.privacy">Maxfiylik siyosati</a><a href="#cases-page" data-i18n="footer.top">Yuqoriga</a></span>
   </div>
 </footer>
 
