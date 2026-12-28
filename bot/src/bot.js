@@ -1248,17 +1248,20 @@ ${line}`, {
     case 'mod': {
       // Profilni tasdiqlash, rad etish yoki bloklash: adminlar va moderatsiya guruhi a'zolari
       const targetId = Number(extra);
-      if (!['a', 'r', 'b', 'f'].includes(value) || !Number.isSafeInteger(targetId)) return stale();
+      if (!['a', 'u', 'r', 'b', 'f'].includes(value) || !Number.isSafeInteger(targetId)) return stale();
       if (!(await canModerate(ctx, user.tg_id, chatId))) return ack(T.modNoRights, true);
       const TM = cq.message.chat.type === 'private' ? T : tr('uz');
+      // 'u' — tasdiqlash, lekin faqat UGC video uchun
+      const ugcOnly = value === 'u';
+      const action = ugcOnly ? 'a' : value;
       let line;
       try {
         if (value === 'f') {
           if (!(await openFullAccess(ctx, targetId))) throw new AppError('already', 409);
           line = TM.modFullOpened(user.name || user.first_name || '');
         } else {
-          await moderate(ctx, user.tg_id, targetId, value, { chatId, messageId });
-          line = decisionLine(TM, value, user.name || user.first_name || '');
+          await moderate(ctx, user.tg_id, targetId, action, { chatId, messageId }, { ugcOnly });
+          line = decisionLine(TM, action, user.name || user.first_name || '', ugcOnly);
         }
         await ack();
       } catch (e) {
@@ -1268,7 +1271,7 @@ ${line}`, {
         // Eski kartada tugmalar qolib ketgan: kim qaror qilgani yoziladi va tugmalar olinadi
         const target = await getUser(ctx.db, targetId);
         const by = target?.moderated_by ? await getUser(ctx.db, target.moderated_by) : null;
-        line = decisionLine(TM, value, by?.name || by?.first_name || '');
+        line = decisionLine(TM, action, by?.name || by?.first_name || '', target?.ugc_only);
       }
       // Qaror tugmalari olib tashlanadi, profil havolasi qoladi
       const keep = (cq.message.reply_markup?.inline_keyboard || []).map((row) => row.filter(keepButton)).filter((row) => row.length);

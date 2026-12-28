@@ -151,6 +151,7 @@ function userOut(u) {
     registered: u.reg_step === 'done',
     step: u.reg_step || null,
     moderation: u.moderation || null,
+    ugcOnly: Boolean(u.ugc_only),
     registeredAt: u.registered_at || null,
     createdAt: u.created_at,
     company: business ? u.company || '' : null,
@@ -736,9 +737,9 @@ async function route(ctx, admin, method, path, url, request) {
     if (m[2]) {
       if (method !== 'POST') throw new AppError('not_found', 404);
       const { action } = await readJson(request);
-      const code = { approve: 'a', reject: 'r', block: 'b' }[action];
+      const code = { approve: 'a', approve_ugc: 'a', reject: 'r', block: 'b' }[action];
       if (!code) throw new AppError('invalid', 400);
-      await moderate(ctx, admin.id, id, code);
+      await moderate(ctx, admin.id, id, code, null, { ugcOnly: action === 'approve_ugc' });
     } else if (method === 'DELETE') {
       if (!(await getUser(db, id))) throw new AppError('not_found', 404);
       await deleteUserData(db, id);

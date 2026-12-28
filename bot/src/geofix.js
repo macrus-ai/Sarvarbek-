@@ -55,6 +55,53 @@ async function nextApps(db, after, limit) {
   return r.results || [];
 }
 
+// Bir martalik ish: moderatsiyada kutayotgan blogerlarning eski kartalariga «🎬 UGC uchun» tugmasini qo'shadi.
+// Holat (settings.ugc_buttons_fix): 'go' → oxirgi karta raqami → 'done'. Matn o'zgarmaydi, faqat tugmalar.
+export const UGC_FIX = 'ugc_buttons_fix';
+
+export async function addUgcButtons(ctx, { limit = 8 } = {}) {
+  const state = await getSetting(ctx.db, UGC_FIX);
+  if (!state || state === 'done') return null;
+  const start = state === 'go' ? 0 : Number(state);
+  if (!Number.isSafeInteger(start)) return null;
+  const res = await ctx.db
+    .prepare(
+      `SELECT m.rowid AS rid, m.chat_id, m.message_id, m.user_id, m.mode, m.lang FROM mod_cards m
+       JOIN users u ON u.tg_id = m.user_id
+       WHERE m.rowid > ?1 AND m.mode != 'updated' AND u.role = 'blogger' AND u.reg_step = 'done' AND u.moderation = 'pending'
+       ORDER BY m.rowid LIMIT ?2`
+    )
+    .bind(start, limit)
+    .all();
+  const rows = res.results || [];
+  const claimed = rows.length === limit ? String(rows[rows.length - 1].rid) : 'done';
+  // Ikki cron ustma-ust ishlasa, bir guruhni faqat bittasi oladi
+  if (!(await swapState(ctx.db, UGC_FIX, state, claimed))) return null;
+
+  let fixed = 0;
+  let skipped = 0;
+  let after = start;
+  for (const row of rows) {
+    try {
+      // Jamoa shu orada qaror qilgan bo'lsa, cardKeyboard qaror tugmalarini qaytarmaydi
+      const u = await getUser(ctx.db, row.user_id);
+      if (u) {
+        await ctx.tg.editMarkup(row.chat_id, row.message_id, cardKeyboard(row, u));
+        fixed += 1;
+      } else skipped += 1;
+    } catch (e) {
+      if (isTemporary(e) && !(e instanceof TelegramError && e.code === 400)) {
+        // Keyingi daqiqada shu kartadan davom etadi
+        await swapState(ctx.db, UGC_FIX, claimed, String(after));
+        return { fixed, skipped, done: false };
+      }
+      skipped += 1;
+    }
+    after = row.rid;
+  }
+  return { fixed, skipped, done: claimed === 'done' };
+}
+
 // Bitta ishga tushish. Qaytaradi: { phase, fixed, skipped, done } yoki null (ish yo'q yoki navbatni boshqasi oldi).
 // Har bir xabar: 1–2 ta D1 so'rovi va 1 ta Telegram so'rovi — limit 10 Cloudflare'ning 50 tasidan ancha kam.
 export async function fixGeoButtons(ctx, { limit = 10 } = {}) {

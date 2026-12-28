@@ -379,10 +379,19 @@ export function moderationKeyboard(T, u, mode) {
   const rows =
     mode === 'updated'
       ? [[{ text: T.modBlock, callback_data: `mod:b:${u.tg_id}` }]]
-      : [[
-          { text: T.modApprove, callback_data: `mod:a:${u.tg_id}` },
-          { text: T.modReject, callback_data: `mod:r:${u.tg_id}` }
-        ]];
+      : u.role === 'blogger'
+        ? [
+            // Obunachisi kam bloger: jamoa uni faqat UGC video uchun qabul qiladi (users.ugc_only)
+            [
+              { text: T.modApprove, callback_data: `mod:a:${u.tg_id}` },
+              { text: T.modApproveUgc, callback_data: `mod:u:${u.tg_id}` }
+            ],
+            [{ text: T.modReject, callback_data: `mod:r:${u.tg_id}` }]
+          ]
+        : [[
+            { text: T.modApprove, callback_data: `mod:a:${u.tg_id}` },
+            { text: T.modReject, callback_data: `mod:r:${u.tg_id}` }
+          ]];
   if (mode === 'updated' && u.ugc_only) rows.unshift([{ text: T.modFullAccess, callback_data: `mod:f:${u.tg_id}` }]);
   const url = u.role === 'blogger' ? profileUrl(u.platform, u.profile) : null;
   if (url) rows.push([{ text: T.modProfile, url }]);
@@ -463,9 +472,11 @@ async function deleteCards(ctx, cards) {
 export const decidedKeyboard = (markup) =>
   (markup?.inline_keyboard || []).map((row) => row.filter((b) => b.url || String(b.callback_data || '').startsWith('geo:'))).filter((row) => row.length);
 
-// Qaror satri: kim tasdiqladi, rad etdi yoki blokladi
-export const decisionLine = (T, action, who) =>
-  action === 'a' ? T.modApproved(who) : action === 'b' ? T.modBlocked(who) : T.modRejected(who);
+// Qaror satri: kim tasdiqladi (ugcOnly — faqat UGC uchun), rad etdi yoki blokladi
+export const decisionLine = (T, action, who, ugcOnly = false) =>
+  action === 'a'
+    ? `${T.modApproved(who)}${ugcOnly ? ` · ${T.ugcOnlyTag}` : ''}`
+    : action === 'b' ? T.modBlocked(who) : T.modRejected(who);
 
 // Qaror boshqa kartada yoki admin panelda qabul qilindi: qolgan kartalarda ham natija yoziladi, tugmalar olinadi.
 // pressed — tugmasi bosilgan karta ({ chatId, messageId }), uni bot.js o'zi tahrirlaydi.
@@ -482,7 +493,7 @@ async function closeCards(ctx, target, action, moderatorId, pressed, label) {
       const { text, extra } = moderationMessage(T, target, c.mode);
       const keyboard = decidedKeyboard(extra.reply_markup);
       try {
-        await editMessage(ctx, c.chat_id, c.message_id, `${text}\n\n${decisionLine(T, action, who)}${target.ugc_only && action === 'a' ? ` · ${T.ugcOnlyTag}` : ''}`, {
+        await editMessage(ctx, c.chat_id, c.message_id, `${text}\n\n${decisionLine(T, action, who, target.ugc_only)}`, {
           reply_markup: { inline_keyboard: keyboard }
         });
       } catch (e) {
@@ -501,6 +512,7 @@ export async function moderate(ctx, moderatorId, targetId, action, pressed = nul
   const status = action === 'a' ? 'approved' : 'rejected';
   const target = await getUser(ctx.db, targetId);
   if (!target || !isRegistered(target)) throw new AppError('gone', 404);
+  if (ugcOnly && target.role !== 'blogger') throw new AppError('invalid', 400);
   if (!(await setModeration(ctx.db, targetId, status, moderatorId, ugcOnly))) throw new AppError('already', 409);
   // Rad etilgan biznesning vazifalari blogerlarga ko'rinmasin
   if (status === 'rejected' && target.role === 'business') await closeBusinessCampaigns(ctx.db, targetId);
