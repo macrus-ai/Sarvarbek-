@@ -43,7 +43,8 @@ for (const f of ['i18n.js', 'i18n-pages.js']) vm.runInContext(read(`assets/js/${
 const RU = ctx.window.OVOZA_I18N.ru;
 
 const attr = (s) => s.replace(/&(?!\w+;|#)/g, '&amp;').replace(/"/g, '&quot;');
-const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+// Google uchun matnda muddatli qism (data-until) yozilmaydi: u vaqti o'tgach o'zi yo'qolmaydi
+const plain = (s) => s.replace(/<span data-until=[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 function ruText(key, page) {
   if (RU[key] == null) throw new Error(`${page}: "${key}" kalitining ruschasi yo'q`);

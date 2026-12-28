@@ -6,7 +6,7 @@
 // Jamoa kiritgan bizneslar (managed.js, Telegrami yo'q) o'tkazib yuboriladi.
 // Matn manbasi: Loyiha/Muloqot shablonlari/{Bizneslar,Blogerlar}/qoidalar-xabari.md
 
-import { dayStart } from './access.js';
+import { dayStart, freePeriodOpen } from './access.js';
 import { getSetting, setSetting } from './db.js';
 import { TelegramError } from './telegram.js';
 import { MANAGED_BASE, botIdOf, esc, now } from './util.js';
@@ -15,7 +15,16 @@ export const RULES_NOTICE = 'business_rules_notice'; // 'go' — boshlash, {"aft
 
 const CONTACT = '@Miqyos_menejer · +998 93 000 84 99';
 
+// 18-bandning FREE_UNTIL gacha turadigan qismi, keyin matndan tushib qoladi
+const FREE_PART = { uz: ', kamida 2027-yil 31-yanvar oxirigacha', ru: ', минимум до конца 31 января 2027 года' };
+const businessRules = (lang) => (freePeriodOpen() ? RULES_TEXT[lang] : RULES_TEXT[lang].replace(FREE_PART[lang], ''));
+
 export const BUSINESS_RULES = {
+  get uz() { return businessRules('uz'); },
+  get ru() { return businessRules('ru'); }
+};
+
+const RULES_TEXT = {
   uz: [
     '📋 <b>Miqyos: biznes egalari uchun qoidalar</b>',
     '',
@@ -45,7 +54,7 @@ export const BUSINESS_RULES = {
     '',
     '<b>Umumiy</b>',
     '17. Blogerlar bilan hurmat bilan muloqot qiling. Qoidani qayta-qayta buzgan biznes akkaunti bloklanishi mumkin.',
-    '18. Yangi biznes uchun 2 ta vazifa bepul: 2027-yil 31-yanvar oxirigacha yoki tasdiqlangandan 14 kun (qaysi kech bo‘lsa). Ikkinchi bepul vazifa birinchisidagi so‘rovlarga javob berilib, natija belgilangach tasdiqlanadi. Keyin: 1 ta vazifa 49 000 so‘m (30 kun, 5 tagacha bloger) yoki 1 oy 199 000 so‘m (bitta brend uchun, bir vaqtda 5 tagacha faol vazifa, har birida 10 tagacha bloger). Muddat tugaganda vazifalar yangi so‘rovlarga yopiladi, qabul qilingan blogerlar bilan ish davom etadi. Kafolat (pullik ta’rifda): vazifa 7 kun ochiq turib, 5 tadan kam so‘rov kelsa, uni bir marta bepul qayta joylaymiz. Shart: hudud Toshkent yoki butun O‘zbekiston, obunachi talabi 5 000 gacha, ko‘rish talabi yo‘q, o‘rinlar to‘lmagan va vazifa muddatidan oldin yopilmagan.',
+    `18. Yangi biznes uchun 2 ta vazifa bepul: tasdiqlangandan keyin 14 kun${FREE_PART.uz}. Ikkinchi bepul vazifa birinchisidagi so‘rovlarga javob berilib, natija belgilangach tasdiqlanadi. Keyin: 1 ta vazifa 49 000 so‘m (30 kun, 5 tagacha bloger) yoki 1 oy 199 000 so‘m (bitta brend uchun, bir vaqtda 5 tagacha faol vazifa, har birida 10 tagacha bloger). Muddat tugaganda vazifalar yangi so‘rovlarga yopiladi, qabul qilingan blogerlar bilan ish davom etadi. Kafolat (pullik ta’rifda): vazifa 7 kun ochiq turib, 5 tadan kam so‘rov kelsa, uni bir marta bepul qayta joylaymiz. Shart: hudud Toshkent yoki butun O‘zbekiston, obunachi talabi 5 000 gacha, ko‘rish talabi yo‘q, o‘rinlar to‘lmagan va vazifa muddatidan oldin yopilmagan.`,
     '',
     '<b>UGC video</b>',
     '19. UGC vazifada bloger videoni sizga topshiradi va o‘z sahifasiga joylamaydi. Videoni faqat vazifada yozilgan muddat ichida ishlatasiz. Pullik reklamada (target) ishlatish faqat vazifada ruxsat yozilgan bo‘lsa mumkin.',
@@ -84,7 +93,7 @@ export const BUSINESS_RULES = {
     '',
     '<b>Общее</b>',
     '17. Общайтесь с блогерами уважительно. Аккаунт бизнеса, неоднократно нарушающего правила, может быть заблокирован.',
-    '18. Для нового бизнеса 2 задания бесплатны: до конца 31 января 2027 года или 14 дней после одобрения (что позже). Второе бесплатное задание одобряется после ответов на заявки первого и отметки результата. Дальше: 1 задание 49 000 сум (30 дней, до 5 блогеров) или 1 месяц 199 000 сум (для одного бренда, одновременно до 5 активных заданий, в каждом до 10 блогеров). Когда срок заканчивается, задания закрываются для новых заявок, работа с принятыми блогерами продолжается. Гарантия (на платном тарифе): если задание открыто 7 дней и пришло меньше 5 заявок, мы один раз бесплатно разместим его снова. Условия: регион Ташкент или весь Узбекистан, требование до 5 000 подписчиков, без требования по просмотрам, места не заполнены и задание не закрыто раньше срока.',
+    `18. Для нового бизнеса 2 задания бесплатны: 14 дней после одобрения${FREE_PART.ru}. Второе бесплатное задание одобряется после ответов на заявки первого и отметки результата. Дальше: 1 задание 49 000 сум (30 дней, до 5 блогеров) или 1 месяц 199 000 сум (для одного бренда, одновременно до 5 активных заданий, в каждом до 10 блогеров). Когда срок заканчивается, задания закрываются для новых заявок, работа с принятыми блогерами продолжается. Гарантия (на платном тарифе): если задание открыто 7 дней и пришло меньше 5 заявок, мы один раз бесплатно разместим его снова. Условия: регион Ташкент или весь Узбекистан, требование до 5 000 подписчиков, без требования по просмотрам, места не заполнены и задание не закрыто раньше срока.`,
     '',
     '<b>UGC-видео</b>',
     '19. В UGC-задании блогер передаёт видео вам и не публикует у себя. Использовать видео можно только в указанный в задании срок. В платной рекламе (таргет) его можно использовать, только если разрешение указано в задании.',
