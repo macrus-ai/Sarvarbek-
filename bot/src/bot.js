@@ -21,6 +21,7 @@ import { queueReview, reviewEnabled } from './review.js';
 import { accepts, classifyScreenshot } from './statscheck.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
+import { freePeriodOpen } from './access.js';
 import { rulesText } from './rules.js';
 import { TelegramError } from './telegram.js';
 import { hasMedia, pickVideo, receiveMedia, requestVideo, resendVideo } from './ugcvideo.js';
@@ -608,7 +609,11 @@ async function onMessage(msg, ctx) {
     if (cmd === 'app') return isRegistered(user) ? sendHome(ctx, user) : ctx.tg.send(id, T.notRegistered);
     if (cmd === 'xabarlar' || cmd === 'notify') return notifySettings(ctx, user);
     if (cmd === 'video') return sendGuideVideo(ctx, id, T);
-    if (cmd === 'taklif') return ctx.tg.document(id, `${ctx.origin}/Miqyos-tijorat-taklifi.pdf`, T.taklifCaption);
+    if (cmd === 'taklif') {
+      // Bepul davr sanasi PDF ichida yozilgan: sana o'tgach sanasiz nusxasi yuboriladi
+      const file = freePeriodOpen() ? 'Miqyos-tijorat-taklifi.pdf' : 'Miqyos-tijorat-taklifi-2027-02.pdf';
+      return ctx.tg.document(id, `${ctx.origin}/${file}`, T.taklifCaption);
+    }
     if (cmd === 'qoidalar' || cmd === 'rules') return sendRules(ctx, user);
     // AI savol-javob sinovi (ai.js): hozircha faqat adminlar
     if (cmd === 'ai' && isAdmin(id, ctx.env)) return aiCommand(ctx, id, text);

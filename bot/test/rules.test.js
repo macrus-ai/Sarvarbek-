@@ -1,5 +1,6 @@
 // Bizneslarga qoidalar haqida bir martalik xabar (src/rules.js)
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { afterEach, beforeEach, test } from 'node:test';
 import { FREE_OFFER_FROM, freeOfferText, BLOGGER_RULES, BLOGGER_WAIT_MESSAGE, BUSINESS_RULES, CLOSED_ADS_MESSAGE, NOT_SHOP_MESSAGE, TARIFF_MESSAGE, TARIFF_REMINDER_MESSAGE } from '../src/rules.js';
 import { createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
@@ -296,4 +297,24 @@ test('bepul vazifa taklifida ism va biznes nomi: xato yozilganlari ishlatilmaydi
   assert.match(head('Nazira', 'https://t.me/abc'), /Nazira! .* Biznesingiz uchun/);
   assert.match(head('A<b>', 'X & Y'), /A&lt;b&gt;! .* X &amp; Y uchun/);
   assert.match(head('Анна', 'Dom', 'ru'), /^Здравствуйте, Анна! .*для «Dom»/);
+});
+
+test('bepul davr sanasi 1-fevraldan qoidalardan va /taklif PDF’idan o‘zi tushib qoladi', async (t) => {
+  await registerBusiness(env, tgUser(961));
+  const at = async (iso) => {
+    t.mock.timers.reset();
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse(iso) });
+    await say(env, tgUser(961), '/taklif');
+    return { ...BUSINESS_RULES, pdf: String(tg.last('sendDocument').body.document) };
+  };
+  const before = await at('2027-01-31T23:59:00+05:00');
+  assert.match(before.uz, /18\. .*tasdiqlangandan keyin 14 kun, kamida 2027-yil 31-yanvar oxirigacha\. Ikkinchi/);
+  assert.match(before.ru, /18\. .*14 дней после одобрения, минимум до конца 31 января 2027 года\. Второе/);
+  assert.match(before.pdf, /\/Miqyos-tijorat-taklifi\.pdf$/);
+  const after = await at('2027-02-01T00:00:00+05:00');
+  assert.match(after.uz, /18\. .*tasdiqlangandan keyin 14 kun\. Ikkinchi/);
+  assert.match(after.ru, /18\. .*14 дней после одобрения\. Второе/);
+  assert.doesNotMatch(after.uz + after.ru, /31-yanvar|31 января/);
+  assert.match(after.pdf, /\/Miqyos-tijorat-taklifi-2027-02\.pdf$/);
+  assert.ok(existsSync(new URL('../public/Miqyos-tijorat-taklifi-2027-02.pdf', import.meta.url)));
 });

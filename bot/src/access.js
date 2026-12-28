@@ -18,6 +18,9 @@ export const TRIAL_DAYS = 14;
 export const TRIAL_ADS = 2;
 export const FREE_UNTIL = '2027-02-01'; // shu kun 00:00 (Toshkent) gacha hamma yangi biznesga bepul
 
+// Sana o'tgach undan darak beruvchi matnlar (rules.js, ai.js, /taklif PDF'i, saytdagi data-until) o'zi almashadi
+export const freePeriodOpen = (at = now()) => at < dayStart(FREE_UNTIL);
+
 // slots: bitta vazifada qabul qilinadigan blogerlar; active: bir vaqtdagi faol vazifalar
 const PLAN_LIMITS = {
   trial: { slots: 5, active: 2, ads: TRIAL_ADS },

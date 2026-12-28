@@ -56,6 +56,13 @@
     $$('[data-i18n-aria]').forEach((el) => { el._uzAria = el.getAttribute('aria-label') || ''; });
   }
 
+  // Muddatli matn: <span data-until="YYYY-MM-DD"> shu kun 00:00 dan (Toshkent) olib tashlanadi
+  function dropExpired() {
+    $$('[data-until]').forEach((el) => {
+      if (Date.now() >= Date.parse(`${el.dataset.until}T00:00:00+05:00`)) el.remove();
+    });
+  }
+
   function translateStatic() {
     const ru = lang === 'ru' ? I18N.ru : null;
     $$('[data-i18n]').forEach((el) => {
@@ -76,6 +83,7 @@
     lang = next === 'ru' ? 'ru' : 'uz';
     document.documentElement.lang = lang;
     translateStatic();
+    dropExpired();
     fitMarks();
     $$('[data-lang]').forEach((b) => {
       const on = b.dataset.lang === lang;
