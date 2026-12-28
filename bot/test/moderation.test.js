@@ -71,8 +71,9 @@ test('yangi bloger moderatsiyada: ilova yopiq, admin tasdiqlagach ochiladi', asy
   assert.match(card.body.text, /\+998 93 555 66 77/);
   assert.match(card.body.text, /⏳ Moderatsiyada/);
   const keyboard = card.body.reply_markup.inline_keyboard;
-  assert.deepEqual(keyboard[0].map((b) => b.callback_data), ['mod:a:700', 'mod:r:700']);
-  assert.equal(keyboard[1][0].url, 'https://instagram.com/dilnoza.blog');
+  assert.deepEqual(keyboard[0].map((b) => b.callback_data), ['mod:a:700', 'mod:u:700']);
+  assert.deepEqual(keyboard[1].map((b) => b.callback_data), ['mod:r:700']);
+  assert.equal(keyboard[2][0].url, 'https://instagram.com/dilnoza.blog');
 
   // /start: hali moderatsiyada
   await say(env, blogger, '/start');

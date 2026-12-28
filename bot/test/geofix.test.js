@@ -29,6 +29,8 @@ const ctxOf = () => ({ db: env.DB, env, tg: createTelegram(TOKEN), origin: ORIGI
 
 test('migratsiya ishni boshlaydi, cron kartalarni yangilab "done" qo‘yadi', async () => {
   assert.equal(await state(), 'go');
+  // Shu cron'dagi boshqa bir martalik ish (UGC tugmasi) hisobni buzmasin: uning testi ugc-only.test.js da
+  await env.DB.prepare("UPDATE settings SET value = 'done' WHERE key = 'ugc_buttons_fix'").run();
   const pending = tgUser(510);
   const approved = tgUser(511);
   const noGeo = tgUser(512);

@@ -384,6 +384,7 @@ const uz = {
       '✅ Tasdiqlangan profil. Ma’lumotlar mos kelmasa, bloklang.'
     ].join('\n'),
   modApprove: '✅ Tasdiqlash',
+  modApproveUgc: '🎬 UGC uchun',
   modReject: '❌ Rad etish',
   modBlock: '🚫 Bloklash',
   modProfile: '🔗 Profilni ochish',
@@ -970,6 +971,7 @@ const ru = {
       '✅ Профиль одобрен. Если данные не подходят, заблокируйте.'
     ].join('\n'),
   modApprove: '✅ Одобрить',
+  modApproveUgc: '🎬 Только UGC',
   modReject: '❌ Отклонить',
   modBlock: '🚫 Заблокировать',
   modProfile: '🔗 Открыть профиль',

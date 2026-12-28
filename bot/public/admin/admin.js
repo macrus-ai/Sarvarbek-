@@ -695,6 +695,7 @@
       const { user: u, campaigns, applications } = await api(`/api/admin/users/${id}`);
       const actions = [];
       if (u.registered && u.moderation !== 'approved') actions.push(`<button type="button" class="btn btn-ok" data-act="user-mod" data-id="${u.id}" data-action="approve">Tasdiqlash</button>`);
+      if (u.registered && u.role === 'blogger' && u.moderation !== 'approved') actions.push(`<button type="button" class="btn btn-soft" data-act="user-mod" data-id="${u.id}" data-action="approve_ugc">Faqat UGC uchun</button>`);
       if (u.registered && u.moderation === 'pending') actions.push(`<button type="button" class="btn btn-danger" data-act="user-mod" data-id="${u.id}" data-action="reject">Rad etish</button>`);
       if (u.registered && u.moderation === 'approved') actions.push(`<button type="button" class="btn btn-danger" data-act="user-mod" data-id="${u.id}" data-action="block">Bloklash</button>`);
       if (u.role === 'business' && u.registered && u.moderation === 'approved') {
@@ -1379,6 +1380,7 @@
 
   const MOD_TEXT = {
     approve: ['', 'Tasdiqlandi. Foydalanuvchiga botda xabar bordi.'],
+    approve_ugc: ['', 'Faqat UGC uchun tasdiqlandi. Blogerga botda xabar bordi.'],
     reject: ['Profil rad etilsinmi? Foydalanuvchiga xabar boradi.', 'Rad etildi'],
     block: ['Foydalanuvchi bloklansinmi? U ilovadan foydalana olmaydi, biznes bo‘lsa vazifalari yopiladi.', 'Bloklandi']
   };
