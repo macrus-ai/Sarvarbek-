@@ -325,3 +325,41 @@ test('UGC blogeridan ham yaroqsiz skrinshotni almashtirish so‘raladi', async (
   assert.equal(await moderation(env, 735), 'approved');
   assert.equal(asked(735).length, 1);
 });
+
+test('sabablar bazaga yoziladi; "jim" qayta tekshirishda takroriy xabar bormaydi, mos bo‘lsa tasdiqlanadi', async () => {
+  const env = full();
+  answer = { ...GOOD, screenshot: 'mismatch', screenshot_note: 'Qamrov kam.' };
+  instagram = () => Response.json(profile({ media_count: 3 }));
+  await check(env, 736);
+  const review = () => env.DB.prepare('SELECT * FROM blogger_reviews WHERE user_id = 736').first();
+  assert.deepEqual(JSON.parse((await review()).reasons), [
+    { state: 'doubt', text: 'Postlar atigi 3 ta' },
+    { state: 'doubt', text: 'Skrinshot: Qamrov kam.' }
+  ]);
+  assert.equal(asked(736).length, 1);
+
+  const quiet = () =>
+    env.DB.prepare('UPDATE blogger_reviews SET reviewed_at = NULL, verdict = NULL, reasons = NULL, attempts = 0, locked_until = 0, quiet = 1 WHERE user_id = 736').run();
+  await quiet();
+  tg.clear();
+  await runCron(env);
+  assert.equal((await review()).verdict, 'doubt');
+  assert.equal(JSON.parse((await review()).reasons).length, 2);
+  assert.equal(reviews().length, 0);
+  assert.equal(tg.sent(736).length, 0);
+
+  answer = { ...GOOD, banned: 'gambling', banned_evidence: 'Kazino.' };
+  await quiet();
+  await runCron(env);
+  assert.match(reviews().at(-1).body.text, /Mos emas[\s\S]*qimor/);
+  assert.equal(reviews().length, 1);
+  tg.clear();
+
+  answer = GOOD;
+  instagram = () => Response.json(profile());
+  await quiet();
+  await runCron(env);
+  assert.equal(await moderation(env, 736), 'approved');
+  assert.equal((await review()).reasons, '[]');
+  assert.equal(reviews().length, 1);
+});
