@@ -27,7 +27,7 @@ import { TelegramError } from './telegram.js';
 import { hasMedia, pickVideo, receiveMedia, requestVideo, resendVideo } from './ugcvideo.js';
 import { addToSheet } from './sheets.js';
 import { aiCommand } from './ai.js';
-import { botIdOf, esc, guessLang, isAdmin, isManagedId, isRegistered, normalizePhone, normalizeProfile, now, privacyUrl } from './util.js';
+import { botIdOf, esc, guessLang, instagramUsername, isAdmin, isManagedId, isRegistered, normalizePhone, normalizeProfile, now, privacyUrl, profileUrl } from './util.js';
 
 // Ro'yxatdan o'tish qadamlari.
 // Bloger ko'rishlari: Instagram — reels, postlar, istoriya (reach), qamrov (accounts); boshqalar — faqat reach.
@@ -217,6 +217,7 @@ const EDIT_GROUPS = {
   stats: STAT_STEPS,
   photo: ['stats', 'stats_geo'],
   link: ['platform', 'profile', ...STAT_STEPS], // yangi akkauntning statistikasi ham so'raladi
+  fixlink: ['profile'], // shu akkauntning xato havolasini tuzatish (rules.js: badLink xabari)
   name: ['name'],
   niche: ['niche'],
   region: ['region'],
@@ -274,8 +275,10 @@ async function saveEdit(ctx, view, fields) {
     changes = { ...fields, platform: view.platform, ...(view.platform === 'Instagram' ? {} : NOT_INSTAGRAM) };
   }
   const newAccount = step === 'profile' && (changes.profile !== user.profile || changes.platform !== user.platform);
+  // Eski havola profilniki bo'lmagan (reel, ulashish): akkaunt almashmadi, havola tuzatildi
+  const fixed = group === 'fixlink' && !instagramUsername(profileUrl(user.platform, user.profile));
   // Eski akkauntning skrinshoti (va "Tasdiqlangan" belgisi) yangisiga o'tmaydi
-  if (newAccount) changes = { ...changes, stats_file_id: null, stats_key: null, stats2_file_id: null, stats2_key: null, stats_hidden: 0 };
+  if (newAccount && !fixed) changes = { ...changes, stats_file_id: null, stats_key: null, stats2_file_id: null, stats2_key: null, stats_hidden: 0 };
   const merged = { ...user, ...changes };
   const next = steps.slice(steps.indexOf(step) + 1).find((s) => stepApplies(s, merged)) || null;
 
@@ -301,7 +304,7 @@ async function finishEdit(ctx, user, group) {
     await ctx.tg.send(user.tg_id, text, { reply_markup: homeKeyboard(T, ctx, user.role, user) });
     await sendModerationCard(ctx, user, 'updated');
     // Statistika o'zgardi: agent tekshiradi ("faqat UGC" bo'lsa, 500+ da to'liq kirishni ochadi)
-    if (['stats', 'photo', 'link'].includes(group)) await queueReview(ctx, user, { late: true });
+    if (['stats', 'photo', 'link', 'fixlink'].includes(group)) await queueReview(ctx, user, { late: true });
     return undefined;
   }
   if (user.moderation === 'rejected') return showEditMenu(ctx, user, `${text}\n\n${T.editResubmitHint}`);
@@ -694,7 +697,10 @@ async function onMessage(msg, ctx) {
     case 'profile': {
       // Havola platformaga tegishli bo'lishi kerak; "@user" ham to'liq havolaga aylanadi
       const url = text.startsWith('/') ? null : normalizeProfile(answering.platform, text);
-      if (!url) return ctx.tg.send(id, T.errProfile(answering.platform));
+      if (!url) {
+        const instagram = answering.platform === 'Instagram' && /instagram\.com/i.test(text);
+        return ctx.tg.send(id, instagram ? T.errProfileLink : T.errProfile(answering.platform));
+      }
       return advance(ctx, answering, { profile: url });
     }
     case 'stats':
