@@ -425,7 +425,7 @@ export const BAD_LINK_MESSAGE = {
 export const badLink = (u) => u.platform === 'Instagram' && !instagramUsername(profileUrl(u.platform, u.profile));
 
 // Username to'g'ri yozilgan, lekin Meta akkauntni topmadi: nomi xato yoki akkaunt Professional emas (Meta farqlamaydi).
-// Bir martalik (migratsiya 0040 'go' qiladi). Tugmalar: nomni tuzatish (edit:fixlink) yoki qayta tekshirtirish (edit:recheck)
+// Bir martalik (migratsiya 0041 'go' qiladi). Tugmalar: nomni tuzatish (edit:fixlink) yoki qayta tekshirtirish (edit:recheck)
 export const NOT_FOUND_NOTICE = 'not_found_notice';
 
 export function notFoundText(u) {
@@ -438,7 +438,7 @@ export function notFoundText(u) {
       '',
       '1. <b>Ошибка в имени.</b> Сравните его с именем вверху вашего профиля. Если отличается, нажмите «Исправить имя».',
       '',
-      '2. <b>Аккаунт личный, не профессиональный.</b> В Instagram откройте: Настройки → «Тип аккаунта и инструменты» → «Переключиться на профессиональный аккаунт» → «Автор». Это бесплатно. Закрытый профиль станет открытым. Затем нажмите «Готово, проверьте».'
+      '2. <b>Аккаунт личный, не профессиональный.</b> Так бывает, даже если вы видите панель статистики. В Instagram откройте: Настройки → «Тип аккаунта и инструменты» → «Переключиться на профессиональный аккаунт» → «Автор». Это бесплатно. Закрытый профиль станет открытым. Затем нажмите «Готово, проверьте».'
     ].join('\n');
   }
   return [
@@ -448,7 +448,7 @@ export function notFoundText(u) {
     '',
     '1. <b>Nomi xato yozilgan.</b> Uni Instagram profilingiz tepasidagi nom bilan solishtiring. Farq qilsa, “Nomni tuzatish” tugmasini bosing.',
     '',
-    '2. <b>Akkaunt shaxsiy, Professional emas.</b> Instagram’da oching: Sozlamalar (Настройки) → “Akkaunt turi va vositalar” (Тип аккаунта и инструменты) → “Professional akkauntga o‘tish” (Переключиться на профессиональный аккаунт) → “Muallif” (Автор). Bu bepul. Yopiq profil ochiq bo‘ladi. Keyin “Tayyor, tekshiring” tugmasini bosing.'
+    '2. <b>Akkaunt shaxsiy, Professional emas.</b> Statistika paneli ko‘rinsa ham shunday bo‘lishi mumkin. Instagram’da oching: Sozlamalar (Настройки) → “Akkaunt turi va vositalar” (Тип аккаунта и инструменты) → “Professional akkauntga o‘tish” (Переключиться на профессиональный аккаунт) → “Muallif” (Автор). Bu bepul. Yopiq profil ochiq bo‘ladi. Keyin “Tayyor, tekshiring” tugmasini bosing.'
   ].join('\n');
 }
 
