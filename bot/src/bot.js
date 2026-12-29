@@ -22,7 +22,7 @@ import { accepts, classifyScreenshot } from './statscheck.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
 import { freePeriodOpen } from './access.js';
-import { rulesText } from './rules.js';
+import { previewVideoStyle, rulesText } from './rules.js';
 import { TelegramError } from './telegram.js';
 import { hasMedia, pickVideo, receiveMedia, requestVideo, resendVideo } from './ugcvideo.js';
 import { addToSheet } from './sheets.js';
@@ -628,6 +628,8 @@ async function onMessage(msg, ctx) {
     if (cmd === 'qoidalar' || cmd === 'rules') return sendRules(ctx, user);
     // AI savol-javob sinovi (ai.js): hozircha faqat adminlar
     if (cmd === 'ai' && isAdmin(id, ctx.env)) return aiCommand(ctx, id, text);
+    // Eski blogerlarga video uslubi savolining namunasi (rules.js): faqat shu adminga keladi
+    if (cmd === 'videosavol' && isAdmin(id, ctx.env)) return previewVideoStyle(ctx, id);
     if (cmd === 'stats' && isAdmin(id, ctx.env)) return ctx.tg.send(id, T.stats(await getStats(ctx.db)));
     if (cmd === 'moderatsiya' && isAdmin(id, ctx.env)) return sendPendingList(ctx, id, user.lang);
     if (cmd === 'korishlar' && isAdmin(id, ctx.env)) return viewsCommand(ctx, id, text.split(/\s+/).slice(1));
@@ -1009,6 +1011,20 @@ async function onCallback(cq, ctx) {
       await ack();
       await markChosen(step === 'niche' ? nicheLabel(value, user.lang) : catLabel(value, user.lang));
       return advance(ctx, user, { [step]: value });
+    }
+    // Bir martalik savol xabaridagi javob (rules.js: videoStyle). Jamoaga karta yuborilmaydi: ko'p bloger birdan javob beradi.
+    // Uslub allaqachon belgilangan bo'lsa (bloger yoki moderator), eski xabar uni o'zgartirmaydi.
+    case 'vsq': {
+      const style = findVideoStyle(value);
+      if (!style) return stale();
+      const label = style[user.lang === 'ru' ? 'ru' : 'uz'];
+      if (extra === 't') return ack(`Namuna: «${label}» tanlandi, hech narsa saqlanmadi.`, true);
+      if (user.role !== 'blogger' || !isRegistered(user)) return stale();
+      if (user.video_style) return ack(T.videoStyleAlready, true);
+      await updateUser(ctx.db, user.tg_id, { video_style: value });
+      await ack();
+      await markChosen(label);
+      return ctx.tg.send(user.tg_id, T.videoStyleThanks);
     }
     case 'vst': {
       const style = findVideoStyle(value);

@@ -7,6 +7,7 @@
 // Matn manbasi: Loyiha/Muloqot shablonlari/{Bizneslar,Blogerlar}/qoidalar-xabari.md
 
 import { dayStart, freePeriodOpen } from './access.js';
+import { VIDEO_STYLES } from './constants.js';
 import { getSetting, setSetting } from './db.js';
 import { TelegramError } from './telegram.js';
 import { MANAGED_BASE, NOT_FOUND_REASON, botIdOf, esc, instagramUsername, now, profileUrl } from './util.js';
@@ -460,7 +461,67 @@ export const notFoundKeyboard = (u) => ({
   ]
 });
 
+// Tasdiqlangan, video uslubini hali ko'rsatmagan (users.video_style NULL) blogerlarga savol, bir martalik.
+// Yuborish: settings.video_style_notice = 'go' (egasining ruxsatidan keyin). Namunasi: admin botga /videosavol yozadi.
+// Tugma "vsq:" (bot.js) javobni moderatsiya guruhiga karta yubormasdan saqlaydi.
+export const VIDEO_STYLE_NOTICE = 'video_style_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+
+export const VIDEO_STYLE_MESSAGE = {
+  uz: [
+    'Assalomu alaykum! Bu Miqyos jamoasi.',
+    '',
+    '🎬 <b>Videolaringizni qanday tayyorlaysiz?</b>',
+    '',
+    'Bizneslar o‘ziga mos blogerni oson topishi uchun profilga shu ma’lumotni qo‘shyapmiz. Pastdagi tugmalardan birini bosing.',
+    '',
+    '• Tasvir yoki qahramon AI bilan yaratilgan bo‘lsa: «AI yordamida»',
+    '• AI faqat montaj, subtitr yoki ovozni tozalash uchun bo‘lsa: «O‘zim suratga olaman»',
+    '',
+    'AI bilan ishlasangiz ham vazifalarga avvalgidek so‘rov yuborasiz. Biznes so‘rovingizda «AI video» belgisini ko‘radi.'
+  ].join('\n'),
+  ru: [
+    'Здравствуйте! Это команда Miqyos.',
+    '',
+    '🎬 <b>Как вы создаёте видео?</b>',
+    '',
+    'Мы добавляем это в профиль, чтобы бизнесу было проще найти подходящего блогера. Нажмите одну из кнопок ниже.',
+    '',
+    '• Картинка или герой созданы с помощью AI: «С помощью AI»',
+    '• AI нужен только для монтажа, субтитров или очистки звука: «Снимаю вживую»',
+    '',
+    'Если вы работаете с AI, вы можете откликаться на задания как раньше. Бизнес увидит в отклике метку «AI-видео».'
+  ].join('\n')
+};
+
+// preview — admin ko'radigan namuna: tugmasi hech narsa saqlamaydi
+export const videoStyleKeyboard = (u, preview = false) => ({
+  inline_keyboard: VIDEO_STYLES.map((v) => [{ text: v[u.lang === 'ru' ? 'ru' : 'uz'], callback_data: `vsq:${v.id}${preview ? ':t' : ''}` }])
+});
+
+const videoStyleWhere = () => "AND reg_step = 'done' AND moderation = 'approved' AND video_style IS NULL";
+
+// /videosavol: xabarning ikkala tildagi namunasi faqat shu adminga, oxirida nechta blogerga borishi
+export async function previewVideoStyle(ctx, chatId) {
+  for (const lang of ['uz', 'ru']) {
+    await ctx.tg.send(chatId, VIDEO_STYLE_MESSAGE[lang], { reply_markup: videoStyleKeyboard({ lang }, true) });
+  }
+  const targets = await rulesTargets(ctx.db, 'blogger', botIdOf(ctx.env.BOT_TOKEN), 0, 1000000, videoStyleWhere());
+  const ru = targets.filter((u) => u.lang === 'ru').length;
+  const state = await getSetting(ctx.db, VIDEO_STYLE_NOTICE);
+  return ctx.tg.send(
+    chatId,
+    `👆 Bu namuna, faqat sizga keldi. Tugmalari hech narsa saqlamaydi.\n\nJavob bermagan tasdiqlangan blogerlar: <b>${targets.length}</b> (o‘zbekcha ${targets.length - ru}, ruscha ${ru}).\nBlogerlarga yuborish: ${!state ? 'boshlanmagan' : state === 'done' ? 'tugagan' : 'ketmoqda'}.`
+  );
+}
+
 const AUDIENCES = {
+  videoStyle: {
+    key: VIDEO_STYLE_NOTICE,
+    role: 'blogger',
+    texts: VIDEO_STYLE_MESSAGE,
+    where: videoStyleWhere,
+    keyboard: (u) => videoStyleKeyboard(u)
+  },
   notFound: {
     key: NOT_FOUND_NOTICE,
     role: 'blogger',
