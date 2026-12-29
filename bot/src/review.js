@@ -18,6 +18,7 @@ import { getUser, listModCards } from './db.js';
 import { tr } from './i18n.js';
 import { fetchInstagram } from './igcheck.js';
 import { statsImageUrl } from './images.js';
+import { badLink, notFoundKeyboard, notFoundText } from './rules.js';
 import { moderate, notifyAdmins, openFullAccess } from './services.js';
 import { NOT_FOUND_REASON, esc, fmtNum, now, profileUrl } from './util.js';
 
@@ -276,6 +277,15 @@ async function askRetake(ctx, user) {
   }
 }
 
+// Oldingi tekshiruvda ham topilmagan akkaunt yana topilmadi: bloger javobsiz kutib qolmasin
+async function tellNotFound(ctx, user) {
+  try {
+    await ctx.tg.send(user.tg_id, notFoundText(user, true), { reply_markup: notFoundKeyboard(user) });
+  } catch (e) {
+    console.warn('not found notice failed:', e.message);
+  }
+}
+
 export function aiChecks(answer, ig) {
   if (!answer) return [doubt('AI tekshiruvi ishlamadi: skrinshot va profil matnini o‘zingiz ko‘ring')];
   const note = String(answer.screenshot_note || '').slice(0, 200);
@@ -434,6 +444,8 @@ export async function runReviews(ctx) {
     console.warn('auto approve failed:', e.message);
   }
   if (retake) await askRetake(ctx, fresh);
+  const stillMissing = ig.state === 'missing' && row.reasons?.includes(NOT_FOUND_REASON);
+  if (stillMissing && !row.quiet && fresh.moderation === 'pending' && !badLink(user)) await tellNotFound(ctx, user);
   // after_approval = 2: eski rasmlarni ommaviy qayta tekshirish — guruhga faqat muammoli rasm boradi
   if (row.after_approval === 2 && outcome === 'late' && shot !== 'bad') return { reviewed: 1, verdict };
   // quiet: yana "Shubhali" bo'lsa, guruhga takror yozilmaydi; rad yoki tasdiqlab bo'lmagani yoziladi
