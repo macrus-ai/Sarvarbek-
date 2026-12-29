@@ -428,13 +428,14 @@ export const badLink = (u) => u.platform === 'Instagram' && !instagramUsername(p
 // Bir martalik (migratsiya 0041 'go' qiladi). Tugmalar: nomni tuzatish (edit:fixlink) yoki qayta tekshirtirish (edit:recheck)
 export const NOT_FOUND_NOTICE = 'not_found_notice';
 
-export function notFoundText(u) {
+// again — bloger qayta tekshirtirdi, lekin akkaunt yana topilmadi (review.js)
+export function notFoundText(u, again = false) {
   const name = esc(instagramUsername(profileUrl(u.platform, u.profile)) || '');
   if (u.lang === 'ru') {
     return [
-      'Здравствуйте! Это команда Miqyos.',
-      '',
-      `Мы не смогли проверить вашу заявку: аккаунт <b>@${name}</b> не найден в Instagram. Обычно причина одна из двух:`,
+      ...(again
+        ? [`Проверили ещё раз: аккаунт <b>@${name}</b> пока не найден в Instagram. Причина одна из двух:`]
+        : ['Здравствуйте! Это команда Miqyos.', '', `Мы не смогли проверить вашу заявку: аккаунт <b>@${name}</b> не найден в Instagram. Обычно причина одна из двух:`]),
       '',
       '1. <b>Ошибка в имени.</b> Сравните его с именем вверху вашего профиля. Если отличается, нажмите «Исправить имя».',
       '',
@@ -442,9 +443,9 @@ export function notFoundText(u) {
     ].join('\n');
   }
   return [
-    'Assalomu alaykum! Bu Miqyos jamoasi.',
-    '',
-    `Arizangizni tekshira olmadik: Instagram’da <b>@${name}</b> akkaunti topilmadi. Odatda sababi ikkitadan biri:`,
+    ...(again
+      ? [`Qayta tekshirdik: Instagram’da <b>@${name}</b> akkaunti hali ham topilmadi. Sababi ikkitadan biri:`]
+      : ['Assalomu alaykum! Bu Miqyos jamoasi.', '', `Arizangizni tekshira olmadik: Instagram’da <b>@${name}</b> akkaunti topilmadi. Odatda sababi ikkitadan biri:`]),
     '',
     '1. <b>Nomi xato yozilgan.</b> Uni Instagram profilingiz tepasidagi nom bilan solishtiring. Farq qilsa, “Nomni tuzatish” tugmasini bosing.',
     '',
@@ -452,20 +453,22 @@ export function notFoundText(u) {
   ].join('\n');
 }
 
+export const notFoundKeyboard = (u) => ({
+  inline_keyboard: [
+    [{ text: u.lang === 'ru' ? '✏️ Исправить имя' : '✏️ Nomni tuzatish', callback_data: 'edit:fixlink' }],
+    [{ text: u.lang === 'ru' ? '✅ Готово, проверьте' : '✅ Tayyor, tekshiring', callback_data: 'edit:recheck' }]
+  ]
+});
+
 const AUDIENCES = {
   notFound: {
     key: NOT_FOUND_NOTICE,
     role: 'blogger',
-    text: notFoundText,
+    text: (u) => notFoundText(u),
     where: () => `AND reg_step = 'done' AND moderation = 'pending' AND platform = 'Instagram'
       AND tg_id IN (SELECT user_id FROM blogger_reviews WHERE reviewed_at IS NOT NULL AND reasons LIKE '%${NOT_FOUND_REASON}%')`,
     filter: (u) => !badLink(u), // xato havolalilarga badLink xabari borgan
-    keyboard: (u) => ({
-      inline_keyboard: [
-        [{ text: u.lang === 'ru' ? '✏️ Исправить имя' : '✏️ Nomni tuzatish', callback_data: 'edit:fixlink' }],
-        [{ text: u.lang === 'ru' ? '✅ Готово, проверьте' : '✅ Tayyor, tekshiring', callback_data: 'edit:recheck' }]
-      ]
-    })
+    keyboard: notFoundKeyboard
   },
   badLink: {
     key: BAD_LINK_NOTICE,
