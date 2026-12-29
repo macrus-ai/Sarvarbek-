@@ -1,7 +1,7 @@
 // Bloger video uslubi: ro'yxatdan o'tishdagi savol, tahrir, biznesga "AI video" belgisi, moderator tuzatishi
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { ORIGIN, api, createCampaign, createEnv, fakeTelegram, press, registerBlogger, registerBusiness, say, tgUser } from './helpers.js';
+import { ORIGIN, api, createCampaign, createEnv, fakeTelegram, press, registerBlogger, registerBusiness, runCron, say, tgUser } from './helpers.js';
 import worker from '../src/index.js';
 
 let tg;
@@ -96,4 +96,47 @@ test('moderator admin panelda uslubni tuzatadi: faqat bloger va to‘g‘ri qiym
   assert.equal((await row(920)).video_style, 'ai');
   assert.equal((await set(920, null)).status, 200);
   assert.equal((await row(920)).video_style, null);
+});
+
+const clearStyle = (id) => env.DB.prepare('UPDATE users SET video_style = NULL WHERE tg_id = ?1').bind(id).run();
+const go = () => env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('video_style_notice', 'go', 0)").run();
+const asked = (id) => tg.sent(id).filter((c) => /Videolaringizni qanday|Как вы создаёте/.test(c.body.text || '')).length;
+
+test('/videosavol: namuna faqat adminga, soni bilan; tugmasi saqlamaydi va cron hech kimga yubormaydi', async () => {
+  await registerBlogger(env, tgUser(930));
+  await registerBlogger(env, tgUser(931), { lang: 'ru' });
+  await clearStyle(930);
+  await clearStyle(931);
+  tg.clear();
+  await say(env, tgUser(930), '/videosavol'); // admin emas
+  assert.equal(asked(930), 0);
+  await say(env, tgUser(999), '/videosavol');
+  assert.equal(asked(999), 2);
+  assert.match(lastText(999), /blogerlar: <b>2<\/b> \(o‘zbekcha 1, ruscha 1\)[\s\S]*boshlanmagan/);
+  await press(env, tgUser(930), 'vsq:ai:t');
+  assert.equal((await row(930)).video_style, null);
+  await runCron(env);
+  assert.deepEqual([asked(930), asked(931)], [0, 0]);
+});
+
+test('savol yoqilsa: faqat javobsiz tasdiqlangan blogerga, o‘z tilida, bir marta; javob kartasiz saqlanadi', async () => {
+  await registerBlogger(env, tgUser(940));
+  await registerBlogger(env, tgUser(941), { lang: 'ru' });
+  await registerBlogger(env, tgUser(942)); // javob bergan
+  await registerBlogger(env, tgUser(943), { approve: false });
+  for (const id of [940, 941, 943]) await clearStyle(id);
+  tg.clear();
+  await go();
+  await runCron(env);
+  await runCron(env);
+  assert.deepEqual([940, 941, 942, 943].map(asked), [1, 1, 0, 0]);
+  assert.match(tg.sent(941).at(-1).body.text, /Как вы создаёте/);
+
+  tg.clear();
+  await press(env, tgUser(940), 'vsq:ai');
+  assert.equal((await row(940)).video_style, 'ai');
+  assert.match(lastText(940), /saqlandi/);
+  assert.equal(tg.sent(999).length, 0); // jamoaga karta yo'q
+  await press(env, tgUser(940), 'vsq:self'); // eski xabar belgilangan uslubni o'zgartirmaydi
+  assert.equal((await row(940)).video_style, 'ai');
 });
