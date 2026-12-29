@@ -48,6 +48,7 @@ async function registerOther(user, platform, profile, { lang = 'uz', approve = t
   await press(env, user, 'rch:1000-3000');
   await press(env, user, 'stats:skip');
   await press(env, user, 'niche:news');
+  await press(env, user, 'vst:self');
   await press(env, user, 'rgn:bukhara');
   await shareContact(env, user, '+998935556677');
   if (approve) await press(env, tgUser(ADMIN), `mod:a:${user.id}`);
@@ -163,6 +164,7 @@ test('ruscha: Instagram savollari va ko‘rsatkichlar nomi', async () => {
   await press(env, user, 'stats:skip');
   await press(env, user, 'stats:skip'); // hududlar skrinshoti
   await press(env, user, 'niche:beauty');
+  await press(env, user, 'vst:self');
   await press(env, user, 'rgn:samarkand');
   await shareContact(env, user, '+998935556677');
   assert.match(

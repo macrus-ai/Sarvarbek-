@@ -46,8 +46,8 @@ async function seed() {
   await registerBlogger(env, users[201], { followers: '5000-10000' });
   await registerBlogger(env, users[202], { followers: '50000-100000', lang: 'ru' });
   // Bloger ismlari va profillari har xil bo'lsin
-  await env.DB.prepare("UPDATE users SET name = 'Jasur Karimov', profile = 'jasur.eats' WHERE tg_id = 201").run();
-  await env.DB.prepare("UPDATE users SET name = 'Sevara Aliyeva', profile = 'sevara.life' WHERE tg_id = 202").run();
+  await env.DB.prepare("UPDATE users SET name = 'Jasur Karimov', profile = 'jasur.eats', video_style = 'ai' WHERE tg_id = 201").run();
+  await env.DB.prepare("UPDATE users SET name = 'Sevara Aliyeva', profile = 'sevara.life', video_style = 'both' WHERE tg_id = 202").run();
 
   const c1 = (await createCampaign(env, users[100], {
     title: 'Ikki kishilik nonushta', category: 'cafe', value: 160000, format: '1 Reels + 2 Stories', slots: 3,

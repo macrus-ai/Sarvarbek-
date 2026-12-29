@@ -269,6 +269,8 @@
       stats: 'Statistika',
       statsGeo: 'Hududlar',
       verified: 'Tasdiqlangan',
+      videoAi: 'AI video',
+      videoBoth: 'Jonli va AI video',
       historyDone: (n) => `Miqyosda ${n} ta ish bajargan`,
       contactHidden: 'Telegram va telefon raqami so‘rovni qabul qilgach ko‘rinadi.',
       close: 'Yopish',
@@ -653,6 +655,8 @@
       stats: 'Статистика',
       statsGeo: 'Города',
       verified: 'Подтверждён',
+      videoAi: 'AI-видео',
+      videoBoth: 'Живое и AI-видео',
       historyDone: (n) => `Выполнено работ в Miqyos: ${n}`,
       contactHidden: 'Telegram и телефон будут видны после того, как вы примете отклик.',
       close: 'Закрыть',
@@ -1526,6 +1530,8 @@
           ? `<p class="muted small">🔒 ${esc(t('contactHidden'))}</p>`
           : '';
     const reach = viewsHTML(b);
+    // Bloger videolarini AI bilan tayyorlasa (o'zi aytgan yoki moderator belgilagan)
+    const video = { ai: 'videoAi', both: 'videoBoth' }[b.videoStyle];
     // Statistika skrinshotlari: umumiy va (Instagram) hududlar bo'yicha
     const thumb = (src, label) =>
       src
@@ -1540,7 +1546,7 @@
     return `<article class="card">
       <div class="row"><span class="muted">${esc(r.campaign.title)}</span>${statusPill(r.status)}</div>
       <div class="person"><span class="ava">${esc(initial(b.name))}</span>
-        <div><strong>${esc(b.name)}</strong>${b.verified ? `<span class="pill pill-accepted">✅ ${esc(t('verified'))}</span>` : ''}${b.username ? `<span class="muted">@${esc(b.username)}</span>` : ''}</div>
+        <div><strong>${esc(b.name)}</strong>${b.verified ? `<span class="pill pill-accepted">✅ ${esc(t('verified'))}</span>` : ''}${video ? `<span class="pill pill-video">✨ ${esc(t(video))}</span>` : ''}${b.username ? `<span class="muted">@${esc(b.username)}</span>` : ''}</div>
       </div>
       <div class="facts"><span>${esc(b.platform)} · ${esc(followersLabel(b.followers))}</span>${reach}<span>${esc(nicheName(b.niche))}</span>${b.region ? `<span>${icon('pin')}${esc(t('audience'))}: ${esc(regionName(b.region))}</span>` : ''}</div>
       ${b.done ? `<p class="small">🤝 ${esc(t('historyDone', b.done))}${b.rating ? ` · ★ ${b.rating}` : ''}</p>` : ''}

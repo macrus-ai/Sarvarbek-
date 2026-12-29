@@ -322,6 +322,15 @@ export const BRAND = 'Miqyos';
 // Maxfiylik siyosati (saytda). wrangler.toml dagi PRIVACY_URL bilan almashtirish mumkin.
 export const DEFAULT_PRIVACY_URL = 'https://miqyos.uz/privacy.html';
 
+// Bloger videolarini qanday tayyorlaydi (users.video_style). uz/ru — blogerga tugma, fact — jamoaga va profilda,
+// badge — biznesga belgi ("self" va javobsiz blogerda belgi yo'q).
+export const VIDEO_STYLES = [
+  { id: 'self', uz: '🎥 O‘zim suratga olaman', ru: '🎥 Снимаю вживую', fact: { uz: 'jonli suratga oladi', ru: 'снимает вживую' }, badge: null },
+  { id: 'ai', uz: '✨ AI yordamida', ru: '✨ С помощью AI', fact: { uz: 'AI yordamida', ru: 'с помощью AI' }, badge: { uz: 'AI video', ru: 'AI-видео' } },
+  { id: 'both', uz: '🎥✨ Ikkalasi ham', ru: '🎥✨ И так, и так', fact: { uz: 'jonli va AI', ru: 'вживую и AI' }, badge: { uz: 'Jonli va AI video', ru: 'Живое и AI-видео' } }
+];
+export const findVideoStyle = (id) => VIDEO_STYLES.find((v) => v.id === id) || null;
+
 export const isCategory = (id) => CATEGORIES.some((c) => c.id === id);
 export const isNiche = (id) => NICHES.some((n) => n.id === id);
 export const isRegion = (id) => REGIONS.some((r) => r.id === id);

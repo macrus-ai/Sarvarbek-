@@ -392,6 +392,8 @@ h1, h2, h3, p { margin: 0; }
 .pill-pending { background: var(--warn-soft); color: var(--warn); }
 .pill-accepted, .pill-active { background: var(--ok-soft); color: var(--ok); }
 .pill-rejected { background: var(--danger-soft); color: var(--danger); }
+.pill-video { display: inline-block; margin: 2px 6px 2px 0; background: var(--field); color: var(--text); }
+.pill + .pill-video { margin-left: 6px; }
 .pill-muted, .pill-closed { background: var(--field); color: var(--hint); }
 
 .pending-note {

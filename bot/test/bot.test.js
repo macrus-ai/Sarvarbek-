@@ -107,6 +107,8 @@ test('bloger ruscha ro‘yxatdan o‘tadi, telefonni qo‘lda yozadi', async () 
   assert.match(lastText(20), /отправьте скриншот как фото/);
   await press(env, user, 'stats:skip');
   await press(env, user, 'cat:food');
+  assert.match(lastText(20), /Как вы создаёте видео/);
+  await press(env, user, 'vst:self');
   assert.match(lastText(20), /В каком регионе ваша аудитория/);
   await say(env, user, 'Самарканд'); // matn emas, tugma kerak
   assert.match(lastText(20), /выберите один из вариантов/);
@@ -149,6 +151,7 @@ test('bloger yo‘nalishi: 20 ta yo‘nalish va "Boshqa", biznes toifalari alohi
   assert.equal(new Set(buttons.map((b) => b.callback_data)).size, 21);
 
   await press(env, user, 'niche:travel');
+  await press(env, user, 'vst:self');
   const regions = tg.last('sendMessage').body.reply_markup.inline_keyboard.flat().filter((b) => !b.callback_data.startsWith('back:'));
   assert.equal(regions.length, 14);
   assert.deepEqual(regions[0], { text: 'Toshkent shahri', callback_data: 'rgn:tashkent_city' });

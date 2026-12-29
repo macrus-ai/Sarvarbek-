@@ -376,6 +376,8 @@
     <div class="chips"><span class="chip">${icon('clock')}Moderatsiyada</span>${tag ? `<span class="chip">${esc(tag)}</span>` : ''}</div>
     ${price ? `<span class="chip price">${esc(price)}</span>` : ''}</div>`;
 
+  const VIDEO_STYLE = { self: 'jonli suratga oladi', ai: 'AI yordamida', both: 'jonli va AI' };
+
   function userFacts(u) {
     if (u.role === 'business') {
       return [
@@ -394,6 +396,7 @@
       fact('Obunachilar', esc(u.followers)),
       ...(u.views || []).map((v) => fact(v.label, v.value ? esc(v.value) : '<span class="muted">kiritilmagan</span>')),
       fact('Yo‘nalish', esc(u.niche)),
+      fact('Video', VIDEO_STYLE[u.videoStyle] || '<span class="muted">ko‘rsatilmagan</span>'),
       fact('Auditoriya', esc(u.region)),
       fact('Telegram', tgLink(u)),
       fact('Telefon', esc(u.phone)),
@@ -717,6 +720,7 @@
         ${u.managed ? '<p class="notice">Bu biznesni jamoa boshqaradi: blogerlarning so‘rovlari vazifalar guruhiga va “So‘rovlar” bo‘limiga keladi.</p>' : ''}
         <section class="card"><dl class="facts">${userFacts(u)}${fact('Til', u.lang === 'ru' ? 'Ruscha' : 'O‘zbekcha')}</dl></section>
         ${u.role === 'business' && u.moderation === 'approved' ? accessCard(u) : ''}
+        ${u.role === 'blogger' ? videoStyleCard(u) : ''}
         ${photo(u.statsImage, 'Statistika')}
         ${photo(u.statsImage2, 'Hududlar')}
         <div class="btn-row">${actions.join('')}</div>
@@ -1042,6 +1046,16 @@
     return d.toISOString().slice(0, 10);
   };
 
+  // Bloger videosi: moderator profilni ko'rib tuzatadi. Biznes "AI video" yoki "Jonli va AI video" belgisini ko'radi
+  const videoStyleCard = (u) => `<section class="card"><h3 class="section-title" style="margin:0 0 8px">Video uslubi</h3>
+      <select class="control" id="video-style" aria-label="Video uslubi">
+        <option value="">Ko‘rsatilmagan</option>
+        ${Object.entries(VIDEO_STYLE).map(([id, label]) => `<option value="${id}"${u.videoStyle === id ? ' selected' : ''}>${esc(label)}</option>`).join('')}
+      </select>
+      <p class="muted small">AI tanlansa, biznes so‘rovda “AI video” belgisini ko‘radi. Blogerga xabar bormaydi.</p>
+      <div class="btn-row"><button type="button" class="btn btn-soft" data-act="video-style" data-id="${u.id}">Saqlash</button></div>
+    </section>`;
+
   function accessCard(u) {
     const a = u.access;
     const status = !a ? pill('muted', 'Belgilanmagan') : a.active ? pill('active', `Ochiq · ${a.daysLeft} kun qoldi`) : pill('rejected', 'Yopilgan');
@@ -1171,6 +1185,7 @@
         ['Ko‘rishlar (Telegram, YouTube)', (r) => r.views, 18],
         ['Reels va postlar (eski)', (r) => r.legacy, 16],
         ['Yo‘nalish', (r) => r.niche, 22],
+        ['Video uslubi', (r) => r.videoStyle, 18],
         ['Auditoriya hududi', (r) => r.region, 20],
         ['Statistika skrinshoti', (r) => yesNo(r.stats, 'bor', 'yo‘q'), 12],
         ['Holat', (r) => MODERATION[r.moderation] || r.moderation, 14],
@@ -1420,6 +1435,11 @@
         const [question, done] = MOD_TEXT[el.dataset.action];
         if (question && !window.confirm(question)) return;
         act(el, () => api(`/api/admin/users/${id}/moderation`, { method: 'POST', body: { action: el.dataset.action } }), done);
+        break;
+      }
+      case 'video-style': {
+        const style = document.getElementById('video-style').value || null;
+        act(el, () => api(`/api/admin/users/${id}/video-style`, { method: 'POST', body: { style } }), 'Video uslubi saqlandi');
         break;
       }
       case 'user-delete':

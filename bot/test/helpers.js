@@ -361,6 +361,7 @@ export async function registerBlogger(
     followers = '10000-50000',
     lang = 'uz',
     niche = 'beauty',
+    video = 'self', // video uslubi: self | ai | both
     region = 'tashkent_city',
     reels = '5000-20000', // Instagram: reels o'rtacha ko'rishlari
     posts = '3000-10000', // Instagram: postlar
@@ -390,6 +391,7 @@ export async function registerBlogger(
     await press(env, user, 'stats:skip');
   }
   await press(env, user, `niche:${niche}`);
+  await press(env, user, `vst:${video}`);
   await press(env, user, `rgn:${region}`);
   await shareContact(env, user, '+998935556677');
   if (approved) await approve(env, user);

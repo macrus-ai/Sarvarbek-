@@ -5,7 +5,7 @@ import { now } from './util.js';
 
 const USER_FIELDS = [
   'first_name', 'username', 'lang', 'role', 'reg_step', 'name', 'phone', 'company',
-  'category', 'platform', 'profile', 'followers', 'niche', 'region', 'registered_at',
+  'category', 'platform', 'profile', 'followers', 'niche', 'video_style', 'region', 'registered_at',
   'moderation', 'moderated_by', 'moderated_at', 'reach', 'reels_reach', 'reels_views', 'posts_views',
   'accounts_reached', 'stats_file_id', 'stats_key', 'stats2_file_id', 'stats2_key', 'stats_hidden', 'notify_ads', 'ref', 'ugc_wait_app', 'ugc_wait_at', 'ugc_only', 'edit_step'
 ];
@@ -305,7 +305,7 @@ export function getApplicationFull(db, id) {
          (SELECT ROUND(AVG(h.rating), 1) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS avg_rating,
          b.name AS business_contact, b.company, b.phone AS business_phone, b.username AS business_username, b.lang AS business_lang,
          g.name AS blogger_name, g.phone AS blogger_phone, g.username AS blogger_username, g.lang AS blogger_lang,
-         g.platform, g.profile, g.followers, g.niche, g.region, g.reach, g.reels_reach, g.reels_views, g.posts_views,
+         g.platform, g.profile, g.followers, g.niche, g.video_style, g.region, g.reach, g.reels_reach, g.reels_views, g.posts_views,
          g.accounts_reached,
          CASE WHEN g.stats_hidden = 0 THEN g.stats_file_id END AS stats_file_id,
          CASE WHEN g.stats_hidden = 0 THEN g.stats2_file_id END AS stats2_file_id,
@@ -601,7 +601,7 @@ export async function listBusinessRequests(db, businessId) {
          c.id AS campaign_id, c.title, c.content_mode,
          (SELECT COUNT(*) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS done_count,
          (SELECT ROUND(AVG(h.rating), 1) FROM applications h WHERE h.blogger_id = a.blogger_id AND h.result_status = 'confirmed' AND h.case_hidden = 0) AS avg_rating,
-         g.tg_id AS blogger_id, g.name, g.platform, g.profile, g.followers, g.niche, g.region,
+         g.tg_id AS blogger_id, g.name, g.platform, g.profile, g.followers, g.niche, g.video_style, g.region,
          g.reach, g.reels_reach, g.reels_views, g.posts_views, g.accounts_reached,
          CASE WHEN g.stats_hidden = 0 AND g.stats_file_id IS NOT NULL THEN g.stats_key END AS stats_key,
          CASE WHEN g.stats_hidden = 0 AND g.stats2_file_id IS NOT NULL THEN g.stats2_key END AS stats2_key,
