@@ -14,7 +14,8 @@ export { instagramUsername };
 
 export async function fetchInstagram(env, url) {
   if (!env.META_IG_USER_ID || !env.META_ACCESS_TOKEN) return { state: 'off' };
-  const username = instagramUsername(url);
+  // Instagram nomlari kichik harfda; katta harf bilan so‘ralsa, Meta akkauntni topmaydi
+  const username = instagramUsername(url)?.toLowerCase();
   if (!username) return { state: 'missing' };
 
   const query = new URLSearchParams({
