@@ -5,12 +5,12 @@
 
 import { accessOut, assertCanPost, ensureAccess, planLimits, setAccess } from './access.js';
 import { readImage, uploadImage, validateCampaign } from './api.js';
-import { contentModeOf, dealTypeOf, videoSpecOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers, isRegion } from './constants.js';
+import { contentModeOf, dealTypeOf, videoSpecOf, ALL_REGIONS, LIMITS, PLATFORMS, REGIONS, SECTORS, findFollowers, findVideoStyle, isRegion } from './constants.js';
 import {
   closeCampaignByAdmin, countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, getSetting, getStats, getUser,
-  setCampaignImage, setSetting, updateCampaignByAdmin
+  setCampaignImage, setSetting, updateCampaignByAdmin, updateUser
 } from './db.js';
-import { catLabel, followersLabel, nicheLabel, regionLabel, tr, viewsFacts } from './i18n.js';
+import { catLabel, followersLabel, nicheLabel, regionLabel, tr, videoStyleLabel, viewsFacts } from './i18n.js';
 import { forgetImage, imageOut, statsImageUrl } from './images.js';
 import {
   createClaim, createManagedBusiness, decideForManaged, decideResultForManaged, getManaged, updateManagedBusiness
@@ -163,6 +163,7 @@ function userOut(u) {
     // Ko'rishlar va qamrov, ko'rsatish tartibida. value: null — kiritilmagan (Instagramda panel shunday yozadi).
     views: business ? null : bloggerViews(u),
     niche: business ? null : nicheLabel(u.niche, UZ) || null,
+    videoStyle: business ? null : u.video_style || null,
     region: u.region ? regionLabel(u.region, UZ) : null,
     statsImage: u.stats_file_id ? statsImageUrl(u.tg_id, u.stats_key) : null,
     statsImage2: u.stats2_file_id ? statsImageUrl(u.tg_id, u.stats2_key) : null,
@@ -411,6 +412,7 @@ function userExportOut(u) {
     views: views.reach || '',
     legacy: views.legacy || '',
     niche: business ? '' : nicheLabel(u.niche, UZ) || '',
+    videoStyle: business ? '' : videoStyleLabel(u.video_style, UZ),
     region: u.region ? regionLabel(u.region, UZ) : '',
     stats: Boolean(u.stats_file_id),
     notifyAds: Number(u.notify_ads) !== 0,
@@ -729,6 +731,16 @@ async function route(ctx, admin, method, path, url, request) {
     if (!business || business.role !== 'business') throw new AppError('not_found', 404);
     await setAccess(ctx, admin.id, business, await readJson(request));
     return json({ access: await accessOut(db, await getUser(db, business.tg_id)) });
+  }
+
+  // Bloger videosi (jonli / AI): moderator profilni ko'rib, javobni tuzatadi yoki eski blogerga qo'yadi
+  if (method === 'POST' && (m = path.match(/^\/api\/admin\/users\/(\d+)\/video-style$/))) {
+    const blogger = await getUser(db, Number(m[1]));
+    if (!blogger || blogger.role !== 'blogger') throw new AppError('not_found', 404);
+    const { style } = await readJson(request);
+    if (style !== null && !findVideoStyle(style)) throw new AppError('invalid', 400);
+    await updateUser(db, blogger.tg_id, { video_style: style });
+    return json({ videoStyle: style });
   }
 
   // Foydalanuvchi: batafsil, moderatsiya qarori, o'chirish

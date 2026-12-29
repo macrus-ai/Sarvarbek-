@@ -77,6 +77,7 @@ test('bloger: Instagram havolasi, to‘rtta ko‘rsatkich va statistika skrinsho
   assert.match(lastText(800), /qaysi shahardan/);
   await sendPhoto(env, blogger, 'geo-800');
   await press(env, blogger, 'niche:lifestyle');
+  await press(env, blogger, 'vst:self');
   await press(env, blogger, 'rgn:samarkand');
   await say(env, blogger, '+998935556677');
 

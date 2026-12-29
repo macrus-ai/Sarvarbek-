@@ -1,8 +1,8 @@
 // Telegram xabarlari: ro'yxatdan o'tish, buyruqlar va tugmalar
 
 import {
-  ACCOUNTS_REACHED, FOLLOWERS, NICHES, PLATFORMS, REACH, REELS_REACH, REGIONS, SECTORS, findAccountsReached,
-  findFollowers, findSector, findReach, findReelsReach, isCategory, isNiche, isPlatform, isRegion, isUgc
+  ACCOUNTS_REACHED, FOLLOWERS, NICHES, PLATFORMS, REACH, REELS_REACH, REGIONS, SECTORS, VIDEO_STYLES, findAccountsReached,
+  findFollowers, findSector, findReach, findReelsReach, findVideoStyle, isCategory, isNiche, isPlatform, isRegion, isUgc
 } from './constants.js';
 import {
   addModCards, closeBusinessCampaigns, closeCampaignByAdmin, deleteUserData, getApplicationFull, getRefStats, getSetting, getStats, getUser, listPendingCampaigns, listRefUsers,
@@ -34,11 +34,11 @@ import { botIdOf, esc, guessLang, instagramUsername, isAdmin, isManagedId, isReg
 const FLOW = {
   business: ['name', 'company', 'category', 'region', 'phone'],
   blogger: [
-    'name', 'platform', 'profile', 'followers', 'reels', 'posts', 'reach', 'accounts', 'stats', 'stats_geo', 'niche', 'region', 'phone'
+    'name', 'platform', 'profile', 'followers', 'reels', 'posts', 'reach', 'accounts', 'stats', 'stats_geo', 'niche', 'video_style', 'region', 'phone'
   ]
 };
 const BUTTON_STEPS = new Set([
-  'lang', 'role', 'category', 'platform', 'followers', 'reels', 'posts', 'reach', 'accounts', 'niche', 'region'
+  'lang', 'role', 'category', 'platform', 'followers', 'reels', 'posts', 'reach', 'accounts', 'niche', 'video_style', 'region'
 ]);
 
 // Reels, postlar va qamrov savollari faqat Instagram blogerlari uchun
@@ -172,6 +172,10 @@ async function ask(ctx, user, step) {
       return send(id, T.askCategory, { reply_markup: categoryButtons() });
     case 'niche':
       return send(id, T.askNiche, { reply_markup: nicheButtons() });
+    case 'video_style':
+      return send(id, T.askVideoStyle, {
+        reply_markup: { inline_keyboard: VIDEO_STYLES.map((v) => [{ text: v[lang], callback_data: `vst:${v.id}` }]) }
+      });
     case 'region':
       return send(id, user.role === 'business' ? T.askBizRegion : T.askRegion, {
         reply_markup: { inline_keyboard: rows(REGIONS.map((r) => ({ text: r[lang], callback_data: `rgn:${r.id}` })), 2) }
@@ -220,6 +224,7 @@ const EDIT_GROUPS = {
   fixlink: ['profile'], // shu akkauntning xato havolasini tuzatish (rules.js: badLink xabari)
   name: ['name'],
   niche: ['niche'],
+  video: ['video_style'],
   region: ['region'],
   phone: ['phone']
 };
@@ -244,6 +249,7 @@ async function showEditMenu(ctx, user, text) {
         button(user.stats_file_id ? T.editPhotoReplace : T.sendPhotoButton, 'photo'),
         button(T.editLink, 'link'),
         [...button(T.editName, 'name'), ...button(T.editNiche, 'niche')],
+        button(T.editVideoStyle, 'video'),
         [...button(T.editRegion, 'region'), ...button(T.editPhone, 'phone')],
         ...(user.moderation === 'rejected' ? [button(T.resubmit, 'resubmit')] : []),
         button(T.editCancel, 'cancel')
@@ -818,7 +824,7 @@ async function goBack(ctx, user, { remove = false } = {}) {
 // Qarordan keyin xabarda qoladigan tugmalar: post havolasi va "Videoni qayta yuborish" (UGC video fayli)
 const keepButton = (b) => Boolean(b.url) || /^(uv:g|geo):/.test(String(b.callback_data || ''));
 
-const ANSWER_KINDS = new Set(['cat', 'niche', 'rgn', 'rls', 'pst', 'acc', 'rch', 'stats', 'plat', 'fol', 'back']);
+const ANSWER_KINDS = new Set(['cat', 'niche', 'vst', 'rgn', 'rls', 'pst', 'acc', 'rch', 'stats', 'plat', 'fol', 'back']);
 
 async function onCallback(cq, ctx) {
   // Tugma bosilganini Telegramga bildirish. Bu bezak: xato bo'lsa ham javob saqlanaveradi.
@@ -1003,6 +1009,13 @@ async function onCallback(cq, ctx) {
       await ack();
       await markChosen(step === 'niche' ? nicheLabel(value, user.lang) : catLabel(value, user.lang));
       return advance(ctx, user, { [step]: value });
+    }
+    case 'vst': {
+      const style = findVideoStyle(value);
+      if (user.reg_step !== 'video_style' || !style) return stale();
+      await ack();
+      await markChosen(style[user.lang === 'ru' ? 'ru' : 'uz']);
+      return advance(ctx, user, { video_style: value });
     }
     case 'rgn': {
       if (user.reg_step !== 'region' || !isRegion(value)) return stale();

@@ -149,6 +149,7 @@ function requestOut(r) {
       done: r.done_count || 0,
       rating: r.avg_rating ?? null,
       niche: r.niche,
+      videoStyle: r.video_style || null,
       region: r.region || null,
       phone: r.status === 'accepted' && r.phone ? formatPhone(r.phone) : null
     }

@@ -1,7 +1,7 @@
 // Bot matnlari (o'zbekcha va ruscha)
 
 import {
-  ALL_REGIONS, CATEGORIES, NICHES, REGIONS, findAccountsReached, findFollowers, findReach, findReelsReach, splitRegions, videoSpecOf
+  ALL_REGIONS, CATEGORIES, NICHES, REGIONS, findAccountsReached, findFollowers, findReach, findReelsReach, findVideoStyle, splitRegions, videoSpecOf
 } from './constants.js';
 import { esc, fmtNum, formatPhone, isManagedId, profileDisplay, profileUrl } from './util.js';
 
@@ -9,6 +9,14 @@ export const catLabel = (id, lang) => CATEGORIES.find((c) => c.id === id)?.[lang
 // Bloger yo'nalishi. Eski profillarda biznes toifasi (masalan, "services") bo'lishi mumkin.
 export const nicheLabel = (id, lang) =>
   NICHES.find((n) => n.id === id)?.[lang === 'ru' ? 'ru' : 'uz'] ?? catLabel(id, lang);
+
+// Bloger videosi: "🎬 Video: AI yordamida" (javob bermagan bo'lsa bo'sh) va biznesga belgi: " · ✨ AI video"
+export const videoStyleLabel = (id, lang) => findVideoStyle(id)?.fact[lang === 'ru' ? 'ru' : 'uz'] ?? '';
+const videoStyleLine = (id, lang) => (videoStyleLabel(id, lang) ? `🎬 ${lang === 'ru' ? 'Видео' : 'Video'}: ${videoStyleLabel(id, lang)}` : '');
+const videoStyleTag = (id, lang) => {
+  const badge = findVideoStyle(id)?.badge;
+  return badge ? ` · ✨ ${badge[lang === 'ru' ? 'ru' : 'uz']}` : '';
+};
 
 // Hudud nomi. Vazifalarda 'all' (butun O'zbekiston) yoki bir nechta hudud bo'lishi mumkin: "Andijon, Namangan"
 export function regionLabel(id, lang) {
@@ -166,6 +174,7 @@ function profileLines(u, lang) {
     `👥 ${followersLabel(u.followers, lang)} ${ru ? 'подписчиков' : 'obunachi'}`,
     ...viewsLines(u, lang, { all: true }),
     `🏷 ${esc(nicheLabel(u.niche, lang))}`,
+    videoStyleLine(u.video_style, lang) || (ru ? '🎬 Видео: не указано' : '🎬 Video: ko‘rsatilmagan'),
     audienceLine(u.region, lang),
     stats,
     geo,
@@ -269,6 +278,7 @@ const uz = {
     '📎 Rasm fayl (hujjat) bo‘lib keldi, uni saqlay olmaymiz. Skrinshotni galereyadan oddiy rasm qilib yuboring: “Fayl” emas, “Galereya” / “Rasm” orqali, “siqmasdan yuborish” belgisini olib tashlang.',
   askFollowers: 'Obunachilaringiz soni qancha?',
   askNiche: 'Blogingiz yo‘nalishini tanlang:',
+  askVideoStyle: '🎬 <b>Videolaringizni qanday tayyorlaysiz?</b>\n\nTasvir yoki qahramon AI bilan yaratilgan bo‘lsa, «AI yordamida»ni tanlang. AI’dan faqat montaj, subtitr yoki ovozni tozalashda foydalansangiz, bu «O‘zim suratga olaman» hisoblanadi.\n\nBiznes buni so‘rovingizda ko‘radi.',
   askBizRegion: '📍 Biznesingiz qaysi hududda joylashgan?',
   askRegion:
     '📍 Auditoriyangiz (obunachilaringizning asosiy qismi) qaysi hududda?\n\nBizneslar o‘z hududidagi auditoriyaga reklama qiladi. Masalan, Samarqanddagi kafe Samarqand auditoriyasiga ega blogerni qidiradi.',
@@ -327,6 +337,7 @@ const uz = {
   editLink: '🔗 Platforma va profil havolasi',
   editName: '👤 Ism',
   editNiche: '🎯 Yo‘nalish',
+  editVideoStyle: '🎬 Video uslubi (jonli yoki AI)',
   editRegion: '📍 Hudud',
   editPhone: '📱 Telefon',
   editCancel: '⬅️ Bekor qilish',
@@ -504,7 +515,7 @@ const uz = {
       `Reklama vazifasi: «${esc(a.title)}»`,
       '',
       ...[
-        `👤 ${esc(a.blogger_name)}${a.stats_file_id ? ' · ✅ Tasdiqlangan' : ''}`,
+        `👤 ${esc(a.blogger_name)}${a.stats_file_id ? ' · ✅ Tasdiqlangan' : ''}${videoStyleTag(a.video_style, 'uz')}`,
         a.done_count ? `🤝 Miqyosda ${a.done_count} ta ish bajargan${a.avg_rating ? ` · ★ ${a.avg_rating}` : ''}` : '',
         profileLine(a.platform, a.profile),
         `👥 ${followersLabel(a.followers)} obunachi`,
@@ -737,6 +748,7 @@ const uz = {
       `👥 ${followersLabel(u.followers)} obunachi`,
       ...viewsLines(u, 'uz'),
       `🏷 ${esc(nicheLabel(u.niche, 'uz'))}`,
+      videoStyleLine(u.video_style, 'uz'),
       audienceLine(u.region, 'uz'),
       `📊 Statistika: ${u.stats_file_id ? 'yuborildi ✅' : 'yuborilmadi'}`,
       u.platform === 'Instagram' ? `📍 Hududlar rasmi: ${u.stats2_file_id ? 'yuborildi ✅' : 'yuborilmadi'}` : '',
@@ -863,6 +875,7 @@ const ru = {
     '📎 Картинка пришла файлом (документом), такой мы сохранить не можем. Отправьте скриншот обычным фото из галереи: не через «Файл», и снимите галочку «Отправить без сжатия».',
   askFollowers: 'Сколько у вас подписчиков?',
   askNiche: 'Выберите тематику блога:',
+  askVideoStyle: '🎬 <b>Как вы создаёте видео?</b>\n\nЕсли картинка или герой созданы с помощью AI, выберите «С помощью AI». Если AI нужен только для монтажа, субтитров или очистки звука, это «Снимаю вживую».\n\nБизнес увидит это в вашем отклике.',
   askBizRegion: '📍 В каком регионе находится ваш бизнес?',
   askRegion:
     '📍 В каком регионе ваша аудитория (большая часть подписчиков)?\n\nБизнес рекламируется для аудитории своего региона. Например, кафе в Самарканде ищет блогера с самаркандской аудиторией.',
@@ -921,6 +934,7 @@ const ru = {
   editLink: '🔗 Платформа и ссылка на профиль',
   editName: '👤 Имя',
   editNiche: '🎯 Тематика',
+  editVideoStyle: '🎬 Как снимаю видео (вживую или AI)',
   editRegion: '📍 Регион',
   editPhone: '📱 Телефон',
   editCancel: '⬅️ Отмена',
@@ -1092,7 +1106,7 @@ const ru = {
       `Задание: «${esc(a.title)}»`,
       '',
       ...[
-        `👤 ${esc(a.blogger_name)}${a.stats_file_id ? ' · ✅ Подтверждён' : ''}`,
+        `👤 ${esc(a.blogger_name)}${a.stats_file_id ? ' · ✅ Подтверждён' : ''}${videoStyleTag(a.video_style, 'ru')}`,
         a.done_count ? `🤝 Выполнено работ в Miqyos: ${a.done_count}${a.avg_rating ? ` · ★ ${a.avg_rating}` : ''}` : '',
         profileLine(a.platform, a.profile),
         `👥 ${followersLabel(a.followers, 'ru')} подписчиков`,
@@ -1322,6 +1336,7 @@ const ru = {
       `👥 ${followersLabel(u.followers, 'ru')} подписчиков`,
       ...viewsLines(u, 'ru'),
       `🏷 ${esc(nicheLabel(u.niche, 'ru'))}`,
+      videoStyleLine(u.video_style, 'ru'),
       audienceLine(u.region, 'ru'),
       `📊 Статистика: ${u.stats_file_id ? 'отправлена ✅' : 'не отправлена'}`,
       u.platform === 'Instagram' ? `📍 Скриншот городов: ${u.stats2_file_id ? 'отправлен ✅' : 'не отправлен'}` : '',
