@@ -120,3 +120,19 @@ test('Instagram bo‘lmagan platformalar uchun Meta chaqirilmaydi', async () => 
   await say(env, user, '@madina_kanal');
   assert.equal(graphCalls.length, 0);
 });
+
+test('fetchInstagram: katta harfli nom Meta’ga kichik harfda yuboriladi', async () => {
+  const original = globalThis.fetch;
+  let asked = '';
+  globalThis.fetch = async (u) => {
+    asked = new URL(String(u)).searchParams.get('fields');
+    return Response.json({ business_discovery: { username: 'nazokat_blog', followers_count: 1 } });
+  };
+  try {
+    const r = await fetchInstagram({ META_IG_USER_ID: '1', META_ACCESS_TOKEN: 't' }, 'https://www.instagram.com/Nazokat_Blog');
+    assert.equal(r.state, 'ok');
+    assert.ok(asked.startsWith('business_discovery.username(nazokat_blog)'), asked);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
