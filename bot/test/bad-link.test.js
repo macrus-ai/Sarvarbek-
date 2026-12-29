@@ -106,4 +106,15 @@ test('Meta topmagan blogerga bitta xabar; "Tayyor" navbatga qaytaradi, nom tuzat
   const after = await row(912);
   assert.deepEqual([after.profile, after.stats_file_id], ['https://instagram.com/togri_nom', before.stats_file_id]);
   assert.equal((await review(912)).reviewed_at, null);
+  // Navbatda turganda yana tuzatsa ham skrinshot o'chmaydi: nom qayta xato yozilgan yoki avval "Tayyor" bosilgan
+  await press(env, tgUser(912), 'edit:fixlink');
+  await say(env, tgUser(912), '@togri_nom2');
+  assert.equal((await row(912)).stats_file_id, before.stats_file_id);
+  await env.DB.prepare('UPDATE blogger_reviews SET reviewed_at = NULL WHERE user_id = 911').run();
+  const shot = (await row(911)).stats_file_id;
+  await press(env, tgUser(911), 'edit:recheck');
+  await press(env, tgUser(911), 'edit:fixlink');
+  await say(env, tgUser(911), '@boshqa_nom');
+  assert.ok(shot);
+  assert.equal((await row(911)).stats_file_id, shot);
 });

@@ -448,7 +448,7 @@ export function notFoundText(u) {
     '',
     '1. <b>Nomi xato yozilgan.</b> Uni Instagram profilingiz tepasidagi nom bilan solishtiring. Farq qilsa, “Nomni tuzatish” tugmasini bosing.',
     '',
-    '2. <b>Akkaunt shaxsiy, Professional emas.</b> Instagram’da oching: Sozlamalar → “Akkaunt turi va vositalar” (Тип аккаунта и инструменты) → “Professional akkauntga o‘tish” → “Muallif” (Автор). Bu bepul. Yopiq profil ochiq bo‘ladi. Keyin “Tayyor, tekshiring” tugmasini bosing.'
+    '2. <b>Akkaunt shaxsiy, Professional emas.</b> Instagram’da oching: Sozlamalar (Настройки) → “Akkaunt turi va vositalar” (Тип аккаунта и инструменты) → “Professional akkauntga o‘tish” (Переключиться на профессиональный аккаунт) → “Muallif” (Автор). Bu bepul. Yopiq profil ochiq bo‘ladi. Keyin “Tayyor, tekshiring” tugmasini bosing.'
   ].join('\n');
 }
 

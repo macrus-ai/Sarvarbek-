@@ -38,6 +38,7 @@ const TIMEOUT_MS = 60000;
 
 export const reviewEnabled = (env) => Boolean(env.ANTHROPIC_API_KEY);
 
+// reasons o'chirilmaydi: havola tuzatilayotganda oldingi sabab kerak (wasNotFound), keyingi tekshiruv uni yangilaydi.
 // Ro'yxatdan o'tgan Instagram blogerini navbatga qo'yadi. Xato bo'lsa ham ro'yxatdan o'tish to'xtamaydi.
 export async function queueReview(ctx, user, { late = false } = {}) {
   if (!reviewEnabled(ctx.env) || user.role !== 'blogger' || user.platform !== 'Instagram') return;
@@ -46,7 +47,7 @@ export async function queueReview(ctx, user, { late = false } = {}) {
       .prepare(
         `INSERT INTO blogger_reviews (user_id, queued_at, after_approval) VALUES (?1, ?2, ?3)
          ON CONFLICT (user_id) DO UPDATE SET queued_at = ?2, after_approval = ?3, locked_until = 0, attempts = 0,
-           verdict = NULL, reviewed_at = NULL, reasons = NULL, quiet = 0`
+           verdict = NULL, reviewed_at = NULL, quiet = 0`
       )
       .bind(user.tg_id, now(), late ? 1 : 0)
       .run();
