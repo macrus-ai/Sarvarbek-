@@ -44,6 +44,9 @@ const igName = (part) => {
   return /^[A-Za-z0-9._]{1,30}$/.test(name) && !/^\d+$/.test(name) && !NOT_USERNAME.has(name.toLowerCase()) ? name : null;
 };
 
+// Tekshiruvchi agent sababi (blogger_reviews.reasons): Meta akkauntni topmadi. rules.js va bot.js shu matn bo'yicha qidiradi
+export const NOT_FOUND_REASON = 'Instagramdan topilmadi';
+
 // "https://instagram.com/madina" -> "madina"; post/reel/story havolalari va g'alati yo'llar -> null
 export function instagramUsername(url) {
   let u;
