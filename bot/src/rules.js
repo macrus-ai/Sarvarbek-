@@ -9,7 +9,7 @@
 import { dayStart, freePeriodOpen } from './access.js';
 import { getSetting, setSetting } from './db.js';
 import { TelegramError } from './telegram.js';
-import { MANAGED_BASE, botIdOf, esc, instagramUsername, now, profileUrl } from './util.js';
+import { MANAGED_BASE, NOT_FOUND_REASON, botIdOf, esc, instagramUsername, now, profileUrl } from './util.js';
 
 export const RULES_NOTICE = 'business_rules_notice'; // 'go' — boshlash, {"after": ID} — davomi, 'done' — tugadi
 
@@ -424,7 +424,49 @@ export const BAD_LINK_MESSAGE = {
 
 export const badLink = (u) => u.platform === 'Instagram' && !instagramUsername(profileUrl(u.platform, u.profile));
 
+// Username to'g'ri yozilgan, lekin Meta akkauntni topmadi: nomi xato yoki akkaunt Professional emas (Meta farqlamaydi).
+// Bir martalik (migratsiya 0041 'go' qiladi). Tugmalar: nomni tuzatish (edit:fixlink) yoki qayta tekshirtirish (edit:recheck)
+export const NOT_FOUND_NOTICE = 'not_found_notice';
+
+export function notFoundText(u) {
+  const name = esc(instagramUsername(profileUrl(u.platform, u.profile)) || '');
+  if (u.lang === 'ru') {
+    return [
+      'Здравствуйте! Это команда Miqyos.',
+      '',
+      `Мы не смогли проверить вашу заявку: аккаунт <b>@${name}</b> не найден в Instagram. Обычно причина одна из двух:`,
+      '',
+      '1. <b>Ошибка в имени.</b> Сравните его с именем вверху вашего профиля. Если отличается, нажмите «Исправить имя».',
+      '',
+      '2. <b>Аккаунт личный, не профессиональный.</b> Так бывает, даже если вы видите панель статистики. В Instagram откройте: Настройки → «Тип аккаунта и инструменты» → «Переключиться на профессиональный аккаунт» → «Автор». Это бесплатно. Закрытый профиль станет открытым. Затем нажмите «Готово, проверьте».'
+    ].join('\n');
+  }
+  return [
+    'Assalomu alaykum! Bu Miqyos jamoasi.',
+    '',
+    `Arizangizni tekshira olmadik: Instagram’da <b>@${name}</b> akkaunti topilmadi. Odatda sababi ikkitadan biri:`,
+    '',
+    '1. <b>Nomi xato yozilgan.</b> Uni Instagram profilingiz tepasidagi nom bilan solishtiring. Farq qilsa, “Nomni tuzatish” tugmasini bosing.',
+    '',
+    '2. <b>Akkaunt shaxsiy, Professional emas.</b> Statistika paneli ko‘rinsa ham shunday bo‘lishi mumkin. Instagram’da oching: Sozlamalar (Настройки) → “Akkaunt turi va vositalar” (Тип аккаунта и инструменты) → “Professional akkauntga o‘tish” (Переключиться на профессиональный аккаунт) → “Muallif” (Автор). Bu bepul. Yopiq profil ochiq bo‘ladi. Keyin “Tayyor, tekshiring” tugmasini bosing.'
+  ].join('\n');
+}
+
 const AUDIENCES = {
+  notFound: {
+    key: NOT_FOUND_NOTICE,
+    role: 'blogger',
+    text: notFoundText,
+    where: () => `AND reg_step = 'done' AND moderation = 'pending' AND platform = 'Instagram'
+      AND tg_id IN (SELECT user_id FROM blogger_reviews WHERE reviewed_at IS NOT NULL AND reasons LIKE '%${NOT_FOUND_REASON}%')`,
+    filter: (u) => !badLink(u), // xato havolalilarga badLink xabari borgan
+    keyboard: (u) => ({
+      inline_keyboard: [
+        [{ text: u.lang === 'ru' ? '✏️ Исправить имя' : '✏️ Nomni tuzatish', callback_data: 'edit:fixlink' }],
+        [{ text: u.lang === 'ru' ? '✅ Готово, проверьте' : '✅ Tayyor, tekshiring', callback_data: 'edit:recheck' }]
+      ]
+    })
+  },
   badLink: {
     key: BAD_LINK_NOTICE,
     role: 'blogger',

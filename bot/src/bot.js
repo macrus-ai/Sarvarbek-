@@ -17,7 +17,7 @@ import {
   sendModerationCardTo, sendOpenAds, openFullAccess
 } from './services.js';
 import { getLead, leadCard, markLeadContacted } from './lead.js';
-import { queueReview, reviewEnabled } from './review.js';
+import { queueReview, requestRecheck, reviewEnabled, wasNotFound } from './review.js';
 import { accepts, classifyScreenshot } from './statscheck.js';
 import { caseKeyboard, decideResultBy, hideCase, viewsCommand } from './results.js';
 import { CLAIM_TOKEN_RE, acceptClaim, decideForManaged, decideResultForManaged, previewClaim } from './managed.js';
@@ -275,8 +275,10 @@ async function saveEdit(ctx, view, fields) {
     changes = { ...fields, platform: view.platform, ...(view.platform === 'Instagram' ? {} : NOT_INSTAGRAM) };
   }
   const newAccount = step === 'profile' && (changes.profile !== user.profile || changes.platform !== user.platform);
-  // Eski havola profilniki bo'lmagan (reel, ulashish): akkaunt almashmadi, havola tuzatildi
-  const fixed = group === 'fixlink' && !instagramUsername(profileUrl(user.platform, user.profile));
+  // Eski havola profilniki bo'lmagan (reel, ulashish) yoki Meta uni topmagan (nomi xato): akkaunt almashmadi, havola
+  // tuzatildi. Skrinshot baribir yangi profil bilan solishtiriladi (review.js: screenshotChecks)
+  const fixed = group === 'fixlink' &&
+    (!instagramUsername(profileUrl(user.platform, user.profile)) || (user.moderation === 'pending' && (await wasNotFound(ctx.db, user.tg_id))));
   // Eski akkauntning skrinshoti (va "Tasdiqlangan" belgisi) yangisiga o'tmaydi
   if (newAccount && !fixed) changes = { ...changes, stats_file_id: null, stats_key: null, stats2_file_id: null, stats2_key: null, stats_hidden: 0 };
   const merged = { ...user, ...changes };
@@ -943,6 +945,11 @@ async function onCallback(cq, ctx) {
         await ctx.tg.send(user.tg_id, T.donePending(T.summaryBlogger(saved)), { reply_markup: pendingKeyboard(T, saved) });
         await sendModerationCard(ctx, saved, 'resubmitted');
         return queueReview(ctx, saved);
+      }
+      if (value === 'recheck') {
+        if (user.moderation !== 'pending') return undefined;
+        await stopEdit(ctx, user);
+        return ctx.tg.send(user.tg_id, (await requestRecheck(ctx, user)) ? T.recheckQueued : T.recheckWait);
       }
       return Object.hasOwn(EDIT_GROUPS, value) ? startEdit(ctx, user, value) : undefined;
     }

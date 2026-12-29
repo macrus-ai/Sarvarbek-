@@ -68,3 +68,53 @@ test('fixlink bilan boshqa akkauntga o‘tsa eski skrinshot o‘chadi', async ()
   await say(env, tgUser(906), '@boshqa_akkaunt');
   assert.equal((await row(906)).stats_file_id, null);
 });
+
+test('Meta topmagan blogerga bitta xabar; "Tayyor" navbatga qaytaradi, nom tuzatilsa skrinshot qoladi', async () => {
+  const MISSING = JSON.stringify([{ state: 'doubt', text: 'Instagramdan topilmadi: havola xato' }]);
+  const ids = [911, 912, 913, 914, 915];
+  for (const id of ids) await registerBlogger(env, tgUser(id), { approve: id === 914, stats: true });
+  await set(912, "lang = 'ru'");
+  await set(915, `profile = '${REEL}'`); // unga badLink xabari borgan
+  await env.DB.prepare("INSERT OR IGNORE INTO blogger_reviews (user_id, queued_at) VALUES (914, 1)").run();
+  await env.DB.prepare("UPDATE blogger_reviews SET queued_at = 1, reviewed_at = 1, verdict = 'doubt', reasons = ?1").bind(MISSING).run();
+  await env.DB.prepare(`UPDATE blogger_reviews SET reasons = '[{"state":"doubt","text":"Qiziqish juda past"}]' WHERE user_id = 913`).run();
+  await env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('not_found_notice', 'go', 0) ON CONFLICT (key) DO UPDATE SET value = 'go'").run();
+  const review = (id) => env.DB.prepare('SELECT reviewed_at, queued_at FROM blogger_reviews WHERE user_id = ?1').bind(id).first();
+  const got = (id) => tg.sent(id).filter((c) => /akkaunti topilmadi|не найден в Instagram/.test(c.body.text));
+  await runCron(env);
+  await runCron(env);
+  assert.deepEqual(ids.map((id) => got(id).length), [1, 1, 0, 0, 0]);
+  assert.ok(got(911)[0].body.text.includes(`<b>@${instagramUsername((await row(911)).profile)}</b>`));
+  assert.match(got(912)[0].body.text, /профессиональный/);
+  assert.deepEqual(got(911)[0].body.reply_markup.inline_keyboard.flat().map((b) => b.callback_data), ['edit:fixlink', 'edit:recheck']);
+
+  await press(env, tgUser(911), 'edit:recheck');
+  assert.match(tg.sent(911).at(-1).body.text, /Qabul qildik/);
+  const first = await review(911);
+  assert.equal(first.reviewed_at, null);
+  await press(env, tgUser(911), 'edit:recheck');
+  assert.match(tg.sent(911).at(-1).body.text, /navbatda/);
+  await env.DB.prepare('UPDATE blogger_reviews SET reviewed_at = queued_at WHERE user_id = 911').run();
+  await press(env, tgUser(911), 'edit:recheck');
+  assert.ok((await review(911)).reviewed_at, 'hozirgina tekshirilgan: qayta navbatga qo‘yilmaydi');
+  await press(env, tgUser(914), 'edit:recheck');
+  assert.ok((await review(914)).reviewed_at, 'tasdiqlangan bloger navbatga qo‘yilmaydi');
+
+  const before = await row(912);
+  await press(env, tgUser(912), 'edit:fixlink');
+  await say(env, tgUser(912), '@togri_nom');
+  const after = await row(912);
+  assert.deepEqual([after.profile, after.stats_file_id], ['https://instagram.com/togri_nom', before.stats_file_id]);
+  assert.equal((await review(912)).reviewed_at, null);
+  // Navbatda turganda yana tuzatsa ham skrinshot o'chmaydi: nom qayta xato yozilgan yoki avval "Tayyor" bosilgan
+  await press(env, tgUser(912), 'edit:fixlink');
+  await say(env, tgUser(912), '@togri_nom2');
+  assert.equal((await row(912)).stats_file_id, before.stats_file_id);
+  await env.DB.prepare('UPDATE blogger_reviews SET reviewed_at = NULL WHERE user_id = 911').run();
+  const shot = (await row(911)).stats_file_id;
+  await press(env, tgUser(911), 'edit:recheck');
+  await press(env, tgUser(911), 'edit:fixlink');
+  await say(env, tgUser(911), '@boshqa_nom');
+  assert.ok(shot);
+  assert.equal((await row(911)).stats_file_id, shot);
+});

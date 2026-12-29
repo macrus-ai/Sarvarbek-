@@ -164,8 +164,8 @@ export default {
     } catch (e) {
       console.error('ugc buttons failed:', e);
     }
-    // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice / tariff_notice / tariff_reminder_notice / closed_ads_notice / blogger_wait_notice / free_offer_notice / bad_link_notice = 'go' bo'lsa)
-    for (const role of ['business', 'blogger', 'notShop', 'tariff', 'tariffReminder', 'closedAds', 'bloggerWait', 'freeOffer', 'badLink']) {
+    // Bir martalik xabarlar (settings: business_rules_notice / blogger_rules_notice / not_shop_notice / tariff_notice / tariff_reminder_notice / closed_ads_notice / blogger_wait_notice / free_offer_notice / bad_link_notice / not_found_notice = 'go' bo'lsa)
+    for (const role of ['business', 'blogger', 'notShop', 'tariff', 'tariffReminder', 'closedAds', 'bloggerWait', 'freeOffer', 'badLink', 'notFound']) {
       try {
         const r = await noticeRules(ctx, role);
         if (r) console.log(`${role} notice:`, JSON.stringify(r));

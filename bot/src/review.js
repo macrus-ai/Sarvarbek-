@@ -19,7 +19,7 @@ import { tr } from './i18n.js';
 import { fetchInstagram } from './igcheck.js';
 import { statsImageUrl } from './images.js';
 import { moderate, notifyAdmins, openFullAccess } from './services.js';
-import { esc, fmtNum, now, profileUrl } from './util.js';
+import { NOT_FOUND_REASON, esc, fmtNum, now, profileUrl } from './util.js';
 
 // Talablar (jamoa 2026-12-08 da tasdiqlagan). O'zgarsa, agentlar/Miqyos/ dagi tavsif ham yangilanadi.
 export const RULES = {
@@ -38,6 +38,7 @@ const TIMEOUT_MS = 60000;
 
 export const reviewEnabled = (env) => Boolean(env.ANTHROPIC_API_KEY);
 
+// reasons o'chirilmaydi: havola tuzatilayotganda oldingi sabab kerak (wasNotFound), keyingi tekshiruv uni yangilaydi.
 // Ro'yxatdan o'tgan Instagram blogerini navbatga qo'yadi. Xato bo'lsa ham ro'yxatdan o'tish to'xtamaydi.
 export async function queueReview(ctx, user, { late = false } = {}) {
   if (!reviewEnabled(ctx.env) || user.role !== 'blogger' || user.platform !== 'Instagram') return;
@@ -46,13 +47,28 @@ export async function queueReview(ctx, user, { late = false } = {}) {
       .prepare(
         `INSERT INTO blogger_reviews (user_id, queued_at, after_approval) VALUES (?1, ?2, ?3)
          ON CONFLICT (user_id) DO UPDATE SET queued_at = ?2, after_approval = ?3, locked_until = 0, attempts = 0,
-           verdict = NULL, reviewed_at = NULL, reasons = NULL, quiet = 0`
+           verdict = NULL, reviewed_at = NULL, quiet = 0`
       )
       .bind(user.tg_id, now(), late ? 1 : 0)
       .run();
   } catch (e) {
     console.warn('queue blogger review failed:', e.message);
   }
+}
+
+// Bloger "Tayyor, tekshiring"ni bosdi. false — navbatda turibdi yoki hozirgina tekshirilgan (ketma-ket bosish AI so'rovini ko'paytirmasin)
+const RECHECK_PAUSE = 600;
+export async function requestRecheck(ctx, user) {
+  const row = await ctx.db.prepare('SELECT queued_at, reviewed_at FROM blogger_reviews WHERE user_id = ?1').bind(user.tg_id).first();
+  if (row && (!row.reviewed_at || row.queued_at > now() - RECHECK_PAUSE)) return false;
+  await queueReview(ctx, user);
+  return true;
+}
+
+// Meta oxirgi tekshiruvda akkauntni topmaganmi (nomi xato bo'lgan bo'lishi mumkin)
+export async function wasNotFound(db, userId) {
+  const reasons = await db.prepare('SELECT reasons FROM blogger_reviews WHERE user_id = ?1').bind(userId).first('reasons');
+  return Boolean(reasons?.includes(NOT_FOUND_REASON));
 }
 
 // Tekshiruv natijasi: { state: 'pass' | 'doubt' | 'fail', text }
@@ -64,7 +80,7 @@ const info = (text) => ({ state: 'info', text }); // xulosaga ta'sir qilmaydi
 // Instagram ma'lumoti bo'yicha talablar
 export function accountChecks(user, ig, at = now()) {
   if (ig.state === 'off') return [doubt('Instagram tekshirilmadi: Meta kaliti hali ulanmagan')];
-  if (ig.state === 'missing') return [doubt('Instagramdan topilmadi: havola xato yoki akkaunt shaxsiy (yopiq) bo‘lishi mumkin')];
+  if (ig.state === 'missing') return [doubt(`${NOT_FOUND_REASON}: havola xato yoki akkaunt shaxsiy (yopiq) bo‘lishi mumkin`)];
   if (ig.state !== 'ok') {
     return [doubt(`Instagram ma’lumotini avtomatik olib bo‘lmadi (Meta xizmati xatosi${ig.error ? `: ${ig.error}` : ''}). Profil havolasini o‘zingiz ochib ko‘ring`)];
   }

@@ -332,6 +332,8 @@ const uz = {
   editCancel: '⬅️ Bekor qilish',
   editSaved: (summary) => `✅ <b>Saqlandi.</b>\n\n${summary}`,
   editRecheck: 'Profil havolasi o‘zgardi, shuning uchun jamoa uni qayta tekshiradi. Natijasini shu yerga yozamiz.',
+  recheckQueued: '✅ Qabul qildik. Akkauntingiz qayta tekshiriladi, tasdiqlansa, shu yerga yozamiz.',
+  recheckWait: 'Akkauntingiz navbatda yoki hozirgina tekshirildi. Professional akkauntga endi o‘tgan bo‘lsangiz, 10 daqiqadan keyin tugmani yana bosing.',
   editResubmitHint: 'Tayyor bo‘lsa, «Qayta yuborish» tugmasini bosing.',
   rejectedNotice:
     'Afsuski, profilingiz tasdiqlanmadi.\n\nMa’lumotlaringizni tekshirib (masalan, profil havolasi to‘g‘ri va ochiq ekanini), qayta yuborishingiz mumkin.',
@@ -924,6 +926,8 @@ const ru = {
   editCancel: '⬅️ Отмена',
   editSaved: (summary) => `✅ <b>Сохранено.</b>\n\n${summary}`,
   editRecheck: 'Ссылка на профиль изменилась, поэтому команда проверит его заново. Результат напишем сюда.',
+  recheckQueued: '✅ Приняли. Проверим аккаунт ещё раз и, если одобрим, напишем сюда.',
+  recheckWait: 'Ваш аккаунт в очереди или только что проверен. Если вы только что перешли на профессиональный аккаунт, нажмите кнопку ещё раз через 10 минут.',
   editResubmitHint: 'Когда будете готовы, нажмите «Отправить повторно».',
   rejectedNotice:
     'К сожалению, ваш профиль не одобрен.\n\nПроверьте данные (например, что ссылка на профиль верная и профиль открыт) и отправьте их повторно.',
