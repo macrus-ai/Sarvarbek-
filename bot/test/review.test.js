@@ -364,12 +364,15 @@ test('sabablar bazaga yoziladi; "jim" qayta tekshirishda takroriy xabar bormaydi
   assert.equal(reviews().length, 1);
 });
 
-test('Meta topmagan bloger: birinchi marta jim, qayta tekshiruvda ham topilmasa javob boradi', async () => {
+test('Meta topmagan bloger: darhol xabar boradi, qayta tekshiruvda ham topilmasa yana javob boradi', async () => {
   const env = full();
   instagram = () => Response.json({ error: { code: 110, message: 'Invalid user id' } }, { status: 400 });
   await check(env, 738);
   const told = () => tg.sent(738).filter((c) => /hali ham topilmadi/.test(c.body.text));
   assert.equal(told().length, 0);
+  const first = tg.sent(738).filter((c) => /Arizangizni tekshira olmadik/.test(c.body.text));
+  assert.equal(first.length, 1);
+  assert.equal(first[0].body.reply_markup.inline_keyboard.length, 2);
 
   const again = (quiet) =>
     env.DB.prepare('UPDATE blogger_reviews SET reviewed_at = NULL, verdict = NULL, attempts = 0, locked_until = 0, quiet = ?1 WHERE user_id = 738').bind(quiet).run();
