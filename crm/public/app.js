@@ -892,7 +892,7 @@
       const p = x.pay;
       const li = rowItem({
         name: shortName(x.name),
-        meta: [`Vazifasi tasdiqlandi: ${fmtDate(x.at)}`, x.counted ? null : 'muddatdan keyin, hisobga kirmagan', p && p.amount == null ? 'to‘lov summasi tasdiqlanmagan' : p?.amount ? `to‘ladi: ${fmtSum(p.amount)}` : null],
+        meta: [x.at ? `Vazifasi tasdiqlandi: ${fmtDate(x.at)}` : 'Vazifasi oldin tasdiqlangan', x.counted || !x.at ? null : 'muddatdan keyin, hisobga kirmagan', p && p.amount == null ? 'to‘lov summasi tasdiqlanmagan' : p?.amount ? `to‘ladi: ${fmtSum(p.amount)}` : null],
         side: p && isAdmin() ? h('b', null, p.amount == null ? 'Summani tasdiqlash' : 'O‘zgartirish') : null,
         onClick: () => (p && isAdmin() ? askSum(x) : x.lead_id ? openLead(x.lead_id) : null)
       });
@@ -903,6 +903,7 @@
       h('dl', { class: 'kv' },
         h('dt', null, 'Faol bizneslar'), h('dd', null, `${p.active} ta × ${fmtSum(p.bonus)} = ${fmtSum(p.active * p.bonus)}`),
         h('dt', null, 'Birinchi to‘lovlar'), h('dd', null, p.paid ? `${p.paid} ta, ${fmtSum(p.base)}dan ${p.pct}% = ${fmtSum(p.share)}` : 'Hali yo‘q'),
+        p.pay_by ? [h('dt', null, 'Qachon beriladi'), h('dd', null, `${fmtDay(p.pay_by)} gacha`)] : null,
         p.waiting ? [h('dt', null, 'Summasi tasdiqlanmagan'), h('dd', null, `${p.waiting} ta to‘lov`)] : null,
         p.late ? [h('dt', null, 'Muddatdan keyin tasdiqlangan'), h('dd', null, `${p.late} ta, hisobga kirmagan`)] : null),
       p.items.length ? fold('Bizneslar ro‘yxati', null, p.waiting > 0 && isAdmin(), h('ul', { class: 'rows' }, p.items.map(payRow))) : null,
@@ -1496,7 +1497,7 @@
         input('ends', 'Oxirgi kuni', { type: 'date', value: o?.ends || '' }, 'Bo‘sh: muddatsiz.')),
       h('div', { class: 'two' },
         input('bonus', 'Har faol biznes uchun (so‘m)', { inputmode: 'numeric', required: true, autocomplete: 'off', value: String(o ? o.bonus : 10000) }),
-        input('pay_until', 'Foiz: shu kungacha to‘lasa', { type: 'date', value: o?.pay_until || '' }, 'Bo‘sh: muddatsiz.')),
+        input('pay_until', 'Foiz: shu kungacha to‘lasa', { type: 'date', value: o?.pay_until || '' }, 'Bo‘sh: oxirgi kunigacha.')),
       h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'submit' }, o ? 'Saqlash' : 'Yoqish'),
         o ? h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm(`${u.name}: mijoz yuborish to‘xtaydi va haq hisobi yashiriladi. Davom etamizmi?`)) return send({ remove: true }, 'O‘chirildi'); } }, 'Shartni o‘chirish') : null));
       const last = o?.last_at ? `Oxirgi yuborish: ${fmtWhen(o.last_at)}, ${o.last_count} ta mijoz.` : o?.auto_leads ? 'Hali yuborilmagan.' : null;

@@ -16,6 +16,7 @@ import { assignStmts, CLAIM_TTL, OUTCOMES } from './work.js';
 
 export const MAX_AUTO = 50;
 const LATE_LOG = 2 * 3600; // vazifa qo'ng'iroq paytida joylanib, natija keyin yozilgan bo'lsa ham hisoblanadi
+const PAYOUT_DAYS = 5; // muddat tugagach haq shuncha kun ichida beriladi
 const MAX_SUM = 100_000_000;
 const PRICE = { single: 49000, paid: 199000 }; // faqat taxmin, admin tasdiqlaydi
 // Birinchi marta to'lagan bizneslar soni -> hamma birinchi to'lovlardan foiz
@@ -179,19 +180,19 @@ export async function sweepPay(env, at) {
       .run();
   }
 
-  // Tasdiqdan oldin ishlagan operatorga yoziladi, birinchi aloqa egasiga. Kartalar keyin birlashtirilsa ham topiladi
+  // Tasdiqdan (to'lovdan) oldin ishlagan operatorga yoziladi, birinchi aloqa egasiga. Kartalar keyin birlashtirilsa ham topiladi
   const { results: work } = await db
     .prepare(
-      `SELECT p.bot_tg_id, a.user_id, a.created_at
+      `SELECT p.bot_tg_id, p.kind, a.user_id, a.created_at
        FROM pay_log p JOIN leads l ON l.bot_tg_id = p.bot_tg_id JOIN activities a ON a.lead_id = l.id JOIN operators o ON o.tg_id = a.user_id
-       WHERE p.kind = 'active' AND p.user_id IS NULL AND a.outcome IN (${WORKED})
+       WHERE p.user_id IS NULL AND a.outcome IN (${WORKED})
          AND (a.created_at <= p.at OR (l.owner_id = a.user_id AND COALESCE(l.assigned_at, l.created_at) <= p.at AND a.created_at <= p.at + ${LATE_LOG}))
        ORDER BY a.created_at, a.id`
     )
     .all();
   const first = new Map();
-  for (const w of work) if (!first.has(w.bot_tg_id)) first.set(w.bot_tg_id, w);
-  if (first.size) await db.batch([...first.values()].map((w) => db.prepare("UPDATE pay_log SET user_id = ?1, contact_at = ?2 WHERE bot_tg_id = ?3 AND kind = 'active' AND user_id IS NULL").bind(w.user_id, w.created_at, w.bot_tg_id)));
+  for (const w of work) if (!first.has(`${w.kind}:${w.bot_tg_id}`)) first.set(`${w.kind}:${w.bot_tg_id}`, w);
+  if (first.size) await db.batch([...first.values()].map((w) => db.prepare("UPDATE pay_log SET user_id = ?1, contact_at = ?2 WHERE bot_tg_id = ?3 AND kind = ?4 AND user_id IS NULL").bind(w.user_id, w.created_at, w.bot_tg_id, w.kind)));
 }
 
 /* ---------- Haq hisobi ---------- */
@@ -203,36 +204,38 @@ export async function payReport(env, user) {
   if (!ops.length) return [];
   const { results } = await db
     .prepare(
-      `SELECT a.bot_tg_id, a.user_id, a.name, a.at, a.contact_at, p.at AS paid_at, p.hint, p.amount, l.id AS lead_id, l.name AS lead_name, l.owner_id, u.name AS user_name
-       FROM pay_log a LEFT JOIN pay_log p ON p.bot_tg_id = a.bot_tg_id AND p.kind = 'paid' LEFT JOIN leads l ON l.bot_tg_id = a.bot_tg_id
-       LEFT JOIN crm_users u ON u.tg_id = a.user_id
-       WHERE a.kind = 'active' ORDER BY a.at DESC`
+      `SELECT p.*, l.id AS lead_id, l.name AS lead_name, l.owner_id FROM pay_log p LEFT JOIN leads l ON l.bot_tg_id = p.bot_tg_id
+       WHERE p.user_id IS NOT NULL ORDER BY p.at DESC`
     )
     .all();
   const names = new Map((await db.prepare('SELECT tg_id, name FROM crm_users').all()).results.map((u) => [Number(u.tg_id), u.name]));
   return ops.map((o) => {
-    const mine = results.filter((r) => Number(r.user_id) === o.tg_id && Number(r.at) >= dayFrom(o.starts));
-    const items = mine.map((r) => {
-      const counted = Number(r.at) <= dayTo(o.ends);
-      // To'lov operator bilan ishlagandan keyin va muddat ichida bo'lsa
-      const pays = counted && r.paid_at && Number(r.paid_at) >= Number(r.contact_at) && Number(r.paid_at) <= dayTo(o.pay_until);
-      return {
-        bot_id: Number(r.bot_tg_id),
+    // Faol biznes va to'lov alohida sanaladi: vazifasi oldin tasdiqlangan biznes to'lasa ham foiz beriladi
+    const byBiz = new Map();
+    for (const r of results) {
+      const at = Number(r.at);
+      if (Number(r.user_id) !== o.tg_id || at < dayFrom(o.starts)) continue;
+      if (r.kind === 'paid' && at > dayTo(o.pay_until || o.ends)) continue;
+      const id = Number(r.bot_tg_id);
+      const x = byBiz.get(id) || {
+        bot_id: id,
         lead_id: r.lead_id && (admin || Number(r.owner_id) === user.tg_id) ? Number(r.lead_id) : null,
         name: r.lead_name || r.name || 'Biznes',
-        at: Number(r.at),
-        counted,
-        pay: pays ? { at: Number(r.paid_at), hint: Number(r.hint) || null, amount: r.amount == null ? null : Number(r.amount) } : null
+        at: null, counted: false, pay: null
       };
-    });
+      if (r.kind === 'active') Object.assign(x, { at, counted: at <= dayTo(o.ends) });
+      else x.pay = { at, hint: Number(r.hint) || null, amount: r.amount == null ? null : Number(r.amount) };
+      byBiz.set(id, x);
+    }
+    const items = [...byBiz.values()];
     const active = items.filter((x) => x.counted).length;
     const paid = items.filter((x) => x.pay?.amount > 0);
     const base = paid.reduce((n, x) => n + x.pay.amount, 0);
     const pct = pctFor(paid.length);
     const share = Math.round((base * pct) / 100);
     return {
-      tg_id: o.tg_id, name: names.get(o.tg_id) || 'Xodim', starts: o.starts, ends: o.ends, pay_until: o.pay_until, bonus: o.bonus,
-      active, late: items.length - active, paid: paid.length, waiting: items.filter((x) => x.pay && x.pay.amount == null).length,
+      tg_id: o.tg_id, name: names.get(o.tg_id) || 'Xodim', starts: o.starts, ends: o.ends, pay_until: o.pay_until || o.ends, pay_by: o.ends ? ymdOf(dayFrom(o.ends) + PAYOUT_DAYS * DAY) : null, bonus: o.bonus,
+      active, late: items.filter((x) => x.at && !x.counted).length, paid: paid.length, waiting: items.filter((x) => x.pay && x.pay.amount == null).length,
       base, pct, share, total: active * o.bonus + share, items
     };
   });

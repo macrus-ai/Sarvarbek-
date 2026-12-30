@@ -185,7 +185,7 @@ test('birinchi to‘lov: bitta vazifa ta’rifi ham, admin tasdiqlagach; muddatd
   plan(c.bot, 'paid');
   await sweepPay(env, Date.UTC(2027, 2, 1) / 1000); // 1-mart: muddatdan keyin
   let [p] = await pay();
-  assert.deepEqual([p.active, p.paid, p.waiting, p.total], [5, 0, 3, 50000]);
+  assert.deepEqual([p.active, p.paid, p.waiting, p.total, p.pay_by], [5, 0, 3, 50000, '2027-01-22']);
   assert.equal(p.items.find((x) => x.lead_id === a.id).pay.hint, 49000);
   const ok = (bot, amount, who = admin) => api(env, who, 'POST', `/pay/${bot}`, { amount });
   assert.equal((await ok(a.bot, '49 000', staff[0].cookie)).status, 403);
@@ -215,6 +215,28 @@ test('oldin tasdiqlangan biznes qayta tasdiqlansa yoki o‘chib qayta kelsa, fao
   await sweepPay(env, T + DAY);
   assert.deepEqual((await pay())[0].items.map((x) => x.lead_id), [merged.id]);
   assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM pay_log WHERE kind = 'active' AND user_id IS NULL").get().n, 2);
+});
+
+test('to‘lov: vazifasi oldin tasdiqlangan biznesdan ham foiz bor; foiz muddati bo‘sh bo‘lsa oxirgi kungacha; yangi davr noldan', async () => {
+  const { env, biz, talk, plan, pay, admin, set } = await setup({ terms: { pay_until: '' } });
+  const T = MON + 2 * DAY;
+  const [old, late, cold, noAnswer] = [await biz(), await biz(), await biz(), await biz()];
+  for (const b of [old, late, cold, noAnswer]) addBotCampaign(env, b.bot, { moderated_at: MON - 5 * DAY });
+  await sweepPay(env, MON);
+  for (const b of [old, late]) talk(b.id, T);
+  talk(noAnswer.id, T, 'no_answer');
+  for (const b of [old, cold, noAnswer]) plan(b.bot, 'paid');
+  await sweepPay(env, T + H);
+  talk(cold.id, T + 9 * H); // to'lagandan keyin gaplashgan
+  plan(late.bot, 'paid');
+  await sweepPay(env, MON + 14 * DAY); // oxirgi kundan keyin
+  await api(env, admin, 'POST', `/pay/${old.bot}`, { amount: 199000 });
+  let [p] = await pay();
+  assert.deepEqual(p.items.map((x) => [x.lead_id, x.at]), [[old.id, null]]);
+  assert.deepEqual([p.active, p.late, p.paid, p.total], [0, 0, 1, 19900]);
+  await set({ starts: '2027-01-18', ends: '2027-01-31', pay_until: '' });
+  [p] = await pay();
+  assert.deepEqual([p.items.map((x) => x.lead_id), p.total], [[late.id], 0]); // yangi davrdagi to'lov, summasi tasdiqlanmagan
 });
 
 test('foiz bosqichlari', () => {
