@@ -11,6 +11,7 @@
 
 import { sendDigest } from './digest.js';
 import { businessStates, newBusinesses } from './botdb.js';
+import { sweepPay } from './operator.js';
 import { effectiveStage, ingestBotBusinesses, ingestSheetRows, searchText } from './leads.js';
 import { json, now, safeEqual, sha256Hex } from './util.js';
 
@@ -175,6 +176,11 @@ export async function handleSheetSync(request, env) {
       bot = await pullBot(env, at);
     } catch (e) {
       console.warn('pullBot failed:', e.message);
+    }
+    try {
+      await sweepPay(env, at);
+    } catch (e) {
+      console.warn('sweepPay failed:', e?.message);
     }
     try {
       await sendDigest(env, at);

@@ -5,17 +5,28 @@
 //   qo'yilgan bo'lsa, kech bo'ladi). O'tkazib yuborilgani yozilmaydi, keyingi kun yana tekshiriladi.
 // - Bitta sababga bitta vazifa: robot_runs (rule, lead_id, event_key).
 // - Bir odamga kuniga ko'pi bilan DAILY_CAP ta, shoshilinchi oldin. Qolganlari keyingi kunga o'tadi.
-// - Mas'ulsiz mijozniki adminga tushadi, mas'ul belgilanmaydi. Mijoz yuborilsa, vazifa ham o'tadi (assignStmts).
+// - Operatorga avto-taqsimlash yoqilgan bo'lsa (src/operator.js), hali gaplashilmagan mas'ulsiz biznesga vazifa qo'yilmaydi:
+//   u navbati bilan operatorga boradi, vazifa ham o'shanda operatorga qo'yiladi.
+// - Qolgan mas'ulsiz mijozniki adminga tushadi, mas'ul belgilanmaydi. Mijoz yuborilsa, vazifa ham o'tadi (assignStmts).
 
-import { businessStates } from './botdb.js';
+import { businessStates, canDistribute } from './botdb.js';
 import { getSetting, setSetting } from './sync.js';
-import { bad, DAY, now, startOfDay, ymdOf } from './util.js';
+import { bad, DAY, inWorkHours, now, startOfDay, ymdOf } from './util.js';
 
 export const DAILY_CAP = 10;
-const FROM_HOUR = 9;
-const TO_HOUR = 15; // 15:00 dan keyin ishga tushmaydi: ish kuni 16:00 da tugaydi
 const FIRST_DUE = 10 * 3600;
 const STEP = 15 * 60;
+const LAST_SLOT = 23; // 15:45
+
+// Bugungi n-vazifa vaqti: 10:00 dan 15 daqiqa oraliq bilan, hozirdan kamida yarim soat keyin
+export const slotAt = (at, n) => Math.max(startOfDay(at) + FIRST_DUE, Math.ceil((at + 30 * 60) / STEP) * STEP) + Math.min(n, LAST_SLOT) * STEP;
+
+// Kimda bugunga nechta ochiq robot vazifasi bor
+export async function usedSlots(db, at) {
+  const day = startOfDay(at);
+  const { results } = await db.prepare('SELECT assignee_id, COUNT(*) AS n FROM tasks WHERE done_at IS NULL AND created_by IS NULL AND due_at >= ?1 AND due_at < ?2 GROUP BY assignee_id').bind(day, day + DAY).all();
+  return new Map(results.map((r) => [Number(r.assignee_id), Number(r.n)]));
+}
 
 const date = (ts) => ymdOf(ts).split('-').reverse().join('.');
 const trialOn = (b, at) => b?.access_plan === 'trial' && Number(b.access_until) > at;
@@ -124,7 +135,7 @@ export async function planRobots(env, at) {
   const admin = users.find((u) => u.role === 'admin');
   const { results: leads } = await db
     .prepare(
-      `SELECT l.id, l.bot_tg_id, l.owner_id, l.last_contact_at,
+      `SELECT l.id, l.bot_tg_id, l.owner_id, l.last_contact_at, l.dup_of,
          (SELECT MIN(t.due_at) FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL) AS open_due,
          (SELECT MAX(t.done_at) FROM tasks t WHERE t.lead_id = l.id) AS last_done
        FROM leads l WHERE l.in_pipeline = 1 AND l.stage != 'lost' AND (l.bot_tg_id IS NOT NULL OR l.last_contact_at IS NOT NULL)`
@@ -134,11 +145,17 @@ export async function planRobots(env, at) {
   const { results: runs } = await db.prepare('SELECT rule, lead_id, event_key FROM robot_runs').all();
   const did = new Set(runs.map((r) => `${r.rule}:${r.lead_id}:${r.event_key}`));
 
+  const sharing = await db
+    .prepare("SELECT 1 AS x FROM operators o JOIN crm_users u ON u.tg_id = o.tg_id AND u.active = 1 AND u.role = 'manager' WHERE o.auto_leads > 0 AND o.starts <= ?1 AND (o.ends IS NULL OR o.ends >= ?1)")
+    .bind(ymdOf(at))
+    .first();
+
   const found = [];
   for (const l of leads) {
     const who = active.has(Number(l.owner_id)) ? Number(l.owner_id) : admin ? Number(admin.tg_id) : null;
     if (!who) continue;
     const b = states.get(Number(l.bot_tg_id));
+    if (sharing && !l.owner_id && !l.last_contact_at && !l.dup_of && canDistribute(b)) continue;
     for (const [order, rule] of rules.entries()) {
       const m = rule.match(l, b, conf.get(rule.id).days, at);
       if (!m || did.has(`${rule.id}:${l.id}:${m.key}`)) continue;
@@ -148,21 +165,18 @@ export async function planRobots(env, at) {
   }
   found.sort((a, b) => a.order - b.order || a.sort - b.sort || a.lead - b.lead);
 
-  const first = Math.max(startOfDay(at) + FIRST_DUE, Math.ceil((at + 30 * 60) / STEP) * STEP);
-  const count = new Map();
+  const count = await usedSlots(db, at);
   return found.flatMap(({ order, sort, ...f }) => {
     const n = count.get(f.who) || 0;
     if (n >= DAILY_CAP) return [];
     count.set(f.who, n + 1);
-    return [{ ...f, due: first + n * STEP }];
+    return [{ ...f, due: slotAt(at, n) }];
   });
 }
 
 export async function runRobots(env, at = now()) {
   const db = env.DB;
-  const hour = (at - startOfDay(at)) / 3600;
-  const sunday = new Date(`${ymdOf(at)}T00:00:00Z`).getUTCDay() === 0;
-  if (sunday || hour < FROM_HOUR || hour >= TO_HOUR) return 0;
+  if (!inWorkHours(at)) return 0;
   const day = ymdOf(at);
   // Kun avval band qilinadi: ustma-ust chaqirilsa ham bir marta ishlaydi
   const claim = await db

@@ -13,6 +13,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
 import { sendDue } from '../src/push.js';
+import { distribute, sweepPay } from '../src/operator.js';
 import { runRobots } from '../src/robots.js';
 import { startOfDay } from '../src/util.js';
 import { addBotBusiness, addBotCampaign, createEnv, fakeTelegram, OWNER, sheetRow, syncSheet } from '../test/helpers.js';
@@ -126,6 +127,14 @@ async function seed() {
   env.DB.raw.prepare('UPDATE leads SET dup_of = ? WHERE id = ?').run(ids[20].id, ids[30].id);
   const did = (id, outcome, by) => env.DB.raw.prepare("INSERT INTO activities (lead_id, user_id, kind, text, outcome, created_at) VALUES (?, ?, 'call', ?, ?, ?)").run(id, by, outcome, outcome, at - 60);
   ids.slice(20, 26).forEach((x, i) => did(x.id, ['no_answer', 'interested', 'thinking', 'callback', 'refused', 'no_answer'][i], 6001));
+  // Operator shartlari va haqi: ikkita faol biznes, bittasi to'lagan (summasi tasdiqlanmagan)
+  env.DB.raw.prepare('INSERT INTO operators (tg_id, auto_leads, starts, ends, bonus, pay_until) VALUES (6001, 10, ?, ?, 10000, ?)').run(ymd(at - 10 * DAY), ymd(at + 4 * DAY), ymd(at + 40 * DAY));
+  for (const [b, plan] of [[b4, 'trial'], [b3, 'paid']]) {
+    const l = env.DB.raw.prepare('SELECT id FROM leads WHERE bot_tg_id = ?').get(b);
+    env.DB.raw.prepare("INSERT INTO activities (lead_id, user_id, kind, text, outcome, created_at) VALUES (?, 6001, 'call', 'Qiziqdi', 'interested', ?)").run(l.id, at - 2 * 3600);
+    env.DB.raw.prepare('UPDATE leads SET owner_id = 6001, assigned_at = ?, assigned_by = ?, last_contact_at = ? WHERE id = ?').run(at - DAY, OWNER, at - 2 * 3600, l.id);
+    env.BOT_DB.raw.prepare('UPDATE users SET access_plan = ? WHERE tg_id = ?').run(plan, b);
+  }
   task(bot1.id, 'Birinchi vazifani joylashga yordam berish', at + DAY);
 }
 
@@ -137,6 +146,8 @@ const server = createServer(async (req, res) => {
     const url = `http://localhost:${PORT}${req.url}`;
     if (req.url === '/dev-robots') {
       const at = startOfDay() + DAY + 9 * 3600 + 300;
+      await sweepPay(env, Math.floor(Date.now() / 1000));
+      if (!(await distribute(env, at))) await distribute(env, at + DAY);
       const n = (await runRobots(env, at)) || (await runRobots(env, at + DAY));
       res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
       return res.end(`${n} ta vazifa`);

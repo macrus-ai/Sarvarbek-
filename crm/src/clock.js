@@ -1,9 +1,10 @@
 // CRM "budilnigi": bitta Durable Object, har daqiqada sendDue ni, soat boshida guruh hisobotini,
-// har 10 daqiqada robotlarni (kuniga bir marta ishlaydi, src/robots.js) ishga tushiradi.
+// har 10 daqiqada operatorga taqsimlash va robotlarni (kuniga bir marta ishlaydi, src/operator.js, src/robots.js) ishga tushiradi.
 // Cron emas: bepul tarifda butun akkauntga 5 ta cron beriladi, ular botlarga kerak.
 // Zanjir uzilib qolsa, jadval sinxroni (har 10 daqiqa) va obuna so'rovi uni qayta yoqadi (armClock).
 
 import { sendDigest } from './digest.js';
+import { distribute } from './operator.js';
 import { sendDue } from './push.js';
 import { runRobots } from './robots.js';
 
@@ -25,6 +26,12 @@ export class Clock {
       await sendDue(this.env);
     } catch (e) {
       console.error('clock error:', e?.message);
+    }
+    try {
+      // Robotlardan oldin: vazifa yangi mas'ulga qo'yilsin
+      if (new Date().getUTCMinutes() % 10 === 1) await distribute(this.env, Math.floor(Date.now() / 1000));
+    } catch (e) {
+      console.error('distribute error:', e?.message);
     }
     try {
       if (new Date().getUTCMinutes() % 10 === 1) await runRobots(this.env);

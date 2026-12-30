@@ -8,6 +8,7 @@ import { clearFails, LOGIN_RE, normLogin } from './auth.js';
 import { adminIds, bad, clean, CRM_USER_BASE, DAY, endOfToday, hashPassword, HttpError, isManagedId, json, normSearch, now, sheetText, startOfDay } from './util.js';
 import { armClock } from './clock.js';
 import { listDevices, publicKey, pushUser, subscribe, testPush, unsubscribe } from './push.js';
+import { confirmPay, listOperators, payReport, saveOperator } from './operator.js';
 import { robotStatus, saveRobot } from './robots.js';
 import { mergeLeads, pickKept } from './merge.js';
 import { deletePerson, listPeople, parsePerson, savePerson } from './people.js';
@@ -554,6 +555,7 @@ async function removeUser(env, user, id) {
   // Ishi egasiz qolmasin: mijozlari bo'shaydi, ochiq vazifalari chiqargan adminga o'tadi
   await env.DB.batch([
     env.DB.prepare('DELETE FROM auth_tokens WHERE tg_id = ?1').bind(id),
+    env.DB.prepare('UPDATE operators SET auto_leads = 0 WHERE tg_id = ?1').bind(id), // hisoblangan haqi hisobotda qoladi
     env.DB.prepare('UPDATE leads SET owner_id = NULL WHERE owner_id = ?1').bind(id),
     env.DB.prepare('UPDATE tasks SET assignee_id = ?1, remind_ack_at = NULL WHERE assignee_id = ?2 AND done_at IS NULL').bind(user.tg_id, id)
   ]);
@@ -596,6 +598,7 @@ async function settings(env, user, body) {
   if (body.writeback !== undefined) await setSetting(env.DB, 'writeback', body.writeback ? 'on' : 'off');
   if (body.robot !== undefined) await saveRobot(env.DB, body.robot);
   if (body.plan !== undefined) await savePlan(env.DB, body.plan);
+  if (body.operator) await saveOperator(env.DB, body.operator);
   return { ok: true };
 }
 
@@ -673,7 +676,11 @@ export async function handleApi(request, env, user, url) {
       const q = await queueNext(env, user, body, at);
       return json({ stats: q.stats, card: q.id ? await card(env, user, q.id, at) : null });
     }
-    if (m === 'GET' && path === '/report') return json({ ...(await report(env, user, url, at)), ...(await salesReport(env, user, url, at)) });
+    if (m === 'GET' && path === '/report') return json({ ...(await report(env, user, url, at)), ...(await salesReport(env, user, url, at)), pay: await payReport(env, user) });
+    if (m === 'POST' && (match = path.match(/^\/pay\/(\d+)$/))) {
+      requireAdmin(user);
+      return json(await confirmPay(env.DB, Number(match[1]), body));
+    }
     if ((match = path.match(/^\/templates(?:\/(\d+))?$/)) && (m === 'POST' || (m === 'DELETE' && match[1]))) {
       requireAdmin(user);
       if (m === 'POST') return json(await saveTemplate(env, body, Number(match[1]) || null, at));
@@ -688,7 +695,7 @@ export async function handleApi(request, env, user, url) {
       return json({ duplicates: await duplicatesFor(env, user, keys) });
     }
     if (m === 'GET' && path === '/export.csv') return await exportCsv(env, user, at);
-    if (m === 'GET' && path === '/settings') return json({ sync: await syncStatus(env, at), users: await usersMap(env, user), templates: await listTemplates(env.DB), robots: isAdmin(user) ? await robotStatus(env.DB) : null });
+    if (m === 'GET' && path === '/settings') return json({ sync: await syncStatus(env, at), users: await usersMap(env, user), templates: await listTemplates(env.DB), robots: isAdmin(user) ? await robotStatus(env.DB) : null, operators: isAdmin(user) ? await listOperators(env.DB) : null });
     if (m === 'POST' && path === '/leads') return json(await createLead(env, user, body, at));
     if ((match = path.match(/^\/leads\/(\d+)$/))) {
       if (m === 'GET') return json(await card(env, user, Number(match[1]), at));

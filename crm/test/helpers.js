@@ -149,10 +149,10 @@ export function addBotCampaign(env, businessId, f = {}) {
   const at = Math.floor(Date.now() / 1000);
   env.BOT_DB.raw
     .prepare(
-      `INSERT INTO campaigns (business_id, title, category, value, platforms, format, days, slots, status, moderation, created_at, updated_at)
-       VALUES (?, 'Vazifa', 'cafe', 100000, 'instagram', 'reels', 7, 3, ?, ?, ?, ?)`
+      `INSERT INTO campaigns (business_id, title, category, value, platforms, format, days, slots, status, moderation, moderated_at, created_at, updated_at)
+       VALUES (?, 'Vazifa', 'cafe', 100000, 'instagram', 'reels', 7, 3, ?, ?, ?, ?, ?)`
     )
-    .run(businessId, f.status ?? 'active', f.moderation ?? 'approved', at, at);
+    .run(businessId, f.status ?? 'active', f.moderation ?? 'approved', 'moderated_at' in f ? f.moderated_at : at, f.created_at ?? at, at);
 }
 
 // Jadval qatori: sarlavha -> qiymat

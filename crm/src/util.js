@@ -125,4 +125,9 @@ export const ymdOf = (ts) => new Date((Number(ts) + TZ) * 1000).toISOString().sl
 export const startOfDay = (ts = now()) => Math.floor((ts + TZ) / DAY) * DAY - TZ;
 
 // Toshkent bo'yicha bugungi kun oxiri (unix)
+// CRM o'zi ish qo'yadigan vaqt: dushanba–shanba, 09:00–15:00 (ish kuni 16:00 da tugaydi)
+export const inWorkHours = (at) => {
+  const hour = (at - startOfDay(at)) / 3600;
+  return new Date(`${ymdOf(at)}T00:00:00Z`).getUTCDay() !== 0 && hour >= 9 && hour < 15;
+};
 export const endOfToday = (ts = now()) => Math.floor((ts + TZ) / DAY) * DAY + DAY - TZ - 1;
