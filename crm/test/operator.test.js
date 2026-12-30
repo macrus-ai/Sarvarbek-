@@ -63,6 +63,7 @@ test('tartib: vazifasi tasdiqlanmagan va sinovi ochiq oldin, keyin tugagani, key
   const open = await biz({ access_until: MON + 20 * DAY });
   // Bular yuborilmaydi: kutilayotgan, pullik, bitta vazifa olgan, aloqasiz
   const skip = [await biz({ moderation: 'pending', access_plan: null, access_until: null }), await biz({ access_plan: 'paid', access_until: MON + 9 * DAY }), await biz({ access_plan: 'single', access_until: MON + 9 * DAY }), await biz({ phone: null })];
+  await syncSheet(env, [sheetRow({ Sana: '2026-12-30', Nomi: 'Telefonsiz', Aloqa: '@telefonsiz_biznes', Holat: 'Yangi' })]);
   const order = [];
   for (let i = 0; i < 4; i += 1) {
     await set({ auto_leads: i + 1 });
@@ -195,6 +196,25 @@ test('birinchi to‘lov: bitta vazifa ta’rifi ham, admin tasdiqlagach; muddatd
   assert.equal((await ok(free.bot, 0)).status, 200);
   [p] = await pay();
   assert.deepEqual([p.paid, p.waiting, p.base, p.pct, p.share, p.total], [2, 0, 248000, 10, 24800, 74800]);
+});
+
+test('oldin tasdiqlangan biznes qayta tasdiqlansa yoki o‘chib qayta kelsa, faol hisoblanmaydi; keyin birlashtirilgan karta hisoblanadi', async () => {
+  const { env, raw, biz, talk, pay } = await setup();
+  const T = MON + 2 * DAY;
+  const [again, back, merged] = [await biz(), await biz(), await biz()];
+  for (const b of [again, back]) addBotCampaign(env, b.bot, { moderated_at: MON - DAY });
+  addBotCampaign(env, merged.bot, { moderated_at: T });
+  await sweepPay(env, T);
+  for (const b of [again, back]) talk(b.id, T);
+  env.BOT_DB.raw.prepare('UPDATE campaigns SET moderated_at = ? WHERE business_id = ?').run(T + DAY, again.bot);
+  env.BOT_DB.raw.prepare('DELETE FROM campaigns WHERE business_id = ?').run(back.bot);
+  addBotCampaign(env, back.bot, { moderated_at: T + DAY, created_at: T + DAY });
+  await sweepPay(env, T + DAY);
+  assert.equal((await pay())[0].items.length, 0);
+  talk(merged.id, T - H); // birlashtirishda jadval kartasidagi aloqa shu kartaga o'tadi
+  await sweepPay(env, T + DAY);
+  assert.deepEqual((await pay())[0].items.map((x) => x.lead_id), [merged.id]);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM pay_log WHERE kind = 'active' AND user_id IS NULL").get().n, 2);
 });
 
 test('foiz bosqichlari', () => {

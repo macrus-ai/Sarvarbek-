@@ -165,35 +165,33 @@ export async function sweepPay(env, at) {
     rows.push([id, 'paid', null, b.company || b.name || null, at, null, hint]);
   }
 
-  // Operator ishlagan, hali yozilmagan bizneslar. Birinchi mos kelgan aloqa egasiga yoziladi
+  // Birinchi tasdiq hamma biznesniki yoziladi: qayta tasdiqlansa yoki botdan o'chib qayta kelsa, "yangi faol biznes" bo'lib qolmasin
+  const { results: have } = await db.prepare("SELECT bot_tg_id FROM pay_log WHERE kind = 'active'").all();
+  const saved = new Set(have.map((r) => Number(r.bot_tg_id)));
+  for (const [id, ok] of await firstApprovals(env.BOT_DB)) {
+    if (!saved.has(id)) rows.push([id, 'active', null, states.get(id)?.company || states.get(id)?.name || null, ok, null, null]);
+  }
+  if (rows.length) {
+    const v = (i) => `json_extract(value, '$[${i}]')`;
+    await db
+      .prepare(`INSERT OR IGNORE INTO pay_log (bot_tg_id, kind, user_id, name, at, contact_at, hint) SELECT ${[0, 1, 2, 3, 4, 5, 6].map(v).join(', ')} FROM json_each(?1)`)
+      .bind(JSON.stringify(rows))
+      .run();
+  }
+
+  // Tasdiqdan oldin ishlagan operatorga yoziladi, birinchi aloqa egasiga. Kartalar keyin birlashtirilsa ham topiladi
   const { results: work } = await db
     .prepare(
-      `SELECT l.bot_tg_id, l.name, l.owner_id, COALESCE(l.assigned_at, l.created_at) AS since, a.user_id, a.created_at
-       FROM activities a JOIN operators o ON o.tg_id = a.user_id JOIN leads l ON l.id = a.lead_id
-       WHERE l.bot_tg_id IS NOT NULL AND a.outcome IN (${WORKED})
-         AND NOT EXISTS (SELECT 1 FROM pay_log p WHERE p.bot_tg_id = l.bot_tg_id AND p.kind = 'active')
+      `SELECT p.bot_tg_id, a.user_id, a.created_at
+       FROM pay_log p JOIN leads l ON l.bot_tg_id = p.bot_tg_id JOIN activities a ON a.lead_id = l.id JOIN operators o ON o.tg_id = a.user_id
+       WHERE p.kind = 'active' AND p.user_id IS NULL AND a.outcome IN (${WORKED})
+         AND (a.created_at <= p.at OR (l.owner_id = a.user_id AND COALESCE(l.assigned_at, l.created_at) <= p.at AND a.created_at <= p.at + ${LATE_LOG}))
        ORDER BY a.created_at, a.id`
     )
     .all();
-  if (work.length) {
-    const approved = await firstApprovals(env.BOT_DB);
-    const done = new Set();
-    for (const w of work) {
-      const id = Number(w.bot_tg_id);
-      const ok = approved.get(id);
-      if (!ok || done.has(id)) continue;
-      const lateLog = Number(w.owner_id) === Number(w.user_id) && Number(w.since) <= ok && Number(w.created_at) <= ok + LATE_LOG;
-      if (Number(w.created_at) > ok && !lateLog) continue;
-      done.add(id);
-      rows.push([id, 'active', Number(w.user_id), w.name, ok, Number(w.created_at), null]);
-    }
-  }
-  if (!rows.length) return;
-  const v = (i) => `json_extract(value, '$[${i}]')`;
-  await db
-    .prepare(`INSERT OR IGNORE INTO pay_log (bot_tg_id, kind, user_id, name, at, contact_at, hint) SELECT ${[0, 1, 2, 3, 4, 5, 6].map(v).join(', ')} FROM json_each(?1)`)
-    .bind(JSON.stringify(rows))
-    .run();
+  const first = new Map();
+  for (const w of work) if (!first.has(w.bot_tg_id)) first.set(w.bot_tg_id, w);
+  if (first.size) await db.batch([...first.values()].map((w) => db.prepare("UPDATE pay_log SET user_id = ?1, contact_at = ?2 WHERE bot_tg_id = ?3 AND kind = 'active' AND user_id IS NULL").bind(w.user_id, w.created_at, w.bot_tg_id)));
 }
 
 /* ---------- Haq hisobi ---------- */

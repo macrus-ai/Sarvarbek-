@@ -14,7 +14,8 @@ CREATE TABLE operators (
 );
 
 -- Haq asoslari bir marta yozib qo'yiladi: botda biznes o'chsa, ta'rif almashsa yoki mijoz boshqaga o'tsa ham yo'qolmaydi.
---   active: birinchi vazifasi tasdiqlangan biznes. user_id — tasdiqdan oldin gaplashgan yoki yozgan operator, contact_at — o'sha aloqa
+--   active: birinchi vazifasi tasdiqlangan biznes (hammasi yoziladi). user_id — tasdiqdan oldin gaplashgan yoki yozgan operator,
+--           contact_at — o'sha aloqa. Ikkalasi bo'sh: operator hissasi yo'q
 --   paid:   birinchi pullik ta'rif (hamma biznesniki yoziladi: keyingi to'lov "birinchi" deb olinmasin).
 --           Botda summa saqlanmaydi: hint — ta'rif bo'yicha taxmin, amount — admin tasdiqlagan summa (0: to'lov emas)
 CREATE TABLE pay_log (
