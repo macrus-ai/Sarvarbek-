@@ -109,7 +109,8 @@ Standart holatda o'chiq. Admin Sozlamalar → Operator bo'limida har xodimga alo
 
 **Haq** (`pay_log`, bot sinxroni bilan har 10 daqiqada yoziladi, Hisobot bo'limida ko'rinadi; operatorga faqat o'ziniki):
 - Faol biznes: operator gaplashgan yoki yozgan, **keyin** birinchi vazifasi tasdiqlangan. "Ko'tarmadi" va "Raqam noto'g'ri" hisoblanmaydi. Operatornikida turgan mijozda natija tasdiqdan keyin 2 soat ichida yozilsa ham o'tadi. Muddatdan keyingi tasdiq alohida ko'rinadi, summaga kirmaydi.
-- Birinchi to'lov: faol biznesda pullik ta'rif birinchi marta ochilsa. Bot summani saqlamaydi, shuning uchun admin tasdiqlaydi (0: to'lov emas). Foiz: 1–9 ta 10%, 10–19 ta 15%, 20 tadan 20%, hamma birinchi to'lovlarga.
+- Birinchi to'lov: operator gaplashgan yoki yozgan biznes keyin birinchi marta pullik ta'rif olsa, muddat ichida (foiz muddati bo'sh bo'lsa, oxirgi kungacha). Vazifasi oldin tasdiqlangan biznes ham kiradi: unga 10 000 yo'q, foiz bor. Bot summani saqlamaydi, shuning uchun admin tasdiqlaydi (0: to'lov emas). Foiz: 1–9 ta 10%, 10–19 ta 15%, 20 tadan 20%, hamma birinchi to'lovlarga.
+- Haq muddat tugagach 5 kun ichida beriladi, sana hisobotda turadi. Yangi davr uchun sanalar o'zgartirilsa, hisob noldan boshlanadi (eski sanalar qo'yilsa, eski davr qayta ko'rinadi).
 - Yozilgan asos o'chmaydi: biznes botdan o'chsa, mijoz boshqaga o'tsa yoki xodim chiqarilsa ham qoladi.
 
 ## Jadval va qo'lda tahrir
