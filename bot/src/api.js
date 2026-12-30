@@ -3,7 +3,8 @@
 import {
   CONTENT_MODES, DEAL_TYPES, USAGE_MONTHS, contentModeOf, dealTypeOf, normalizeVideoSpec, videoSpecOf,
   ALL_REGIONS, CATEGORIES, FOLLOWERS, LIMITS, NICHES, PLATFORMS, REGIONS, SECTORS, findSector, isCategory,
-  isPlatform, isRegion, normalizeRegions
+  isPlatform, isRegion, normalizeRegions,
+  VIDEO_STYLES
 } from './constants.js';
 import {
   countActiveCampaigns, createCampaign, deleteUserData, enqueueAdBroadcast, getCampaign, listActiveCampaigns, listBloggerApplications,
@@ -24,7 +25,8 @@ const META = {
   niches: NICHES,
   regions: REGIONS,
   platforms: PLATFORMS,
-  followers: FOLLOWERS
+  followers: FOLLOWERS,
+  videoStyles: VIDEO_STYLES.map(({ id, uz, ru }) => ({ id, uz, ru }))
 };
 
 /* ---------- Javob shakllari ---------- */
@@ -43,6 +45,7 @@ function userOut(u) {
     followers: u.followers || null,
     niche: u.niche || null,
     region: u.region || null,
+    videoStyle: u.video_style || null, // bloger: NULL bo'lsa, ilova so'rov yuborishda so'raydi
     moderation: u.moderation || null
   };
 }
@@ -435,7 +438,10 @@ async function route(ctx, user, method, path, url, request) {
     const body = await readBody(request);
     const message = text(body.message);
     if (message.length > LIMITS.messageMax) throw new AppError('invalid', 400, { fields: ['message'] });
-    const result = await applyToCampaign(ctx, user, Number(m[1]), message, { ugcAck: body.ugcAck === true });
+    const result = await applyToCampaign(ctx, user, Number(m[1]), message, {
+      ugcAck: body.ugcAck === true,
+      videoStyle: body.videoStyle
+    });
     return json({ application: result }, 201);
   }
 

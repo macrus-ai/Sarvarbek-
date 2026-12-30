@@ -123,6 +123,9 @@
         why: 'Siz hozir faqat UGC video uchun qabul qilingansiz. Pullik va barter reklama Instagramda 500 obunachidan ochiladi.',
         fix: 'Obunachingiz 500 dan oshganda botda “Ma’lumotlarni yangilash” orqali ma’lumotlaringizni yangilang.'
       }),
+      err_video_style: 'Avval videolaringizni qanday tayyorlashingizni tanlang.',
+      videoAskTitle: 'Videolaringizni qanday tayyorlaysiz?',
+      videoAskHint: 'Tasvir yoki qahramon AI bilan yaratilsa, «AI yordamida». AI faqat montaj, subtitr yoki ovozni tozalash uchun bo‘lsa, «O‘zim suratga olaman». Biznes javobingizni so‘rovda ko‘radi. Bir marta so‘raladi.',
       err_ugc_only: 'Siz hozir faqat UGC video vazifalariga so‘rov yubora olasiz.',
       unmet_followers: (d) => ({
         why: `Kamida ${fmt(d.min)} obunachi kerak. Profilingizda: ${d.have}.`,
@@ -504,6 +507,9 @@
         why: 'Сейчас вы приняты только для UGC-видео. Платная и бартерная реклама открывается от 500 подписчиков в Instagram.',
         fix: 'Когда наберёте 500 подписчиков, обновите данные в боте через «Обновить данные».'
       }),
+      err_video_style: 'Сначала выберите, как вы создаёте видео.',
+      videoAskTitle: 'Как вы создаёте видео?',
+      videoAskHint: 'Если видеоряд или герой созданы с помощью AI, выберите «С помощью AI». Если AI нужен только для монтажа, субтитров или очистки звука, это «Снимаю вживую». Бизнес увидит ответ в отклике. Спросим один раз.',
       err_ugc_only: 'Сейчас вы можете откликаться только на задания UGC-видео.',
       unmet_followers: (d) => ({
         why: `Нужно от ${fmt(d.min)} подписчиков. В вашем профиле: ${d.have}.`,
@@ -1592,8 +1598,19 @@
               .join('')}
           </section>`
         : '';
+    // Video uslubi hali so'ralmagan bloger: so'rov bilan birga bir marta so'raladi
+    const videoAsk =
+      canApply && !state.user?.videoStyle
+        ? `<div class="card field" id="apply-video">
+          <span class="label" id="apply-video-label">${esc(t('videoAskTitle'))}</span>
+          <div class="toggles" role="group" aria-labelledby="apply-video-label">${(state.meta?.videoStyles || [])
+            .map((v) => `<button type="button" class="chip" data-act="video-style" data-id="${v.id}" aria-pressed="${state.videoPick === v.id}">${esc(v[state.lang])}</button>`)
+            .join('')}</div>
+          <span class="hint">${esc(t('videoAskHint'))}</span>
+        </div>`
+        : '';
     const applyField = canApply
-      ? `<div class="field">
+      ? `${videoAsk}<div class="field">
           <label for="apply-msg">${esc(t('messageLabel'))}<span class="opt">${esc(t('optional'))}</span></label>
           <textarea id="apply-msg" class="control" data-keep maxlength="300" placeholder="${esc(t('messagePh'))}"></textarea>
         </div>`
@@ -2094,11 +2111,19 @@
   async function submitApply(button) {
     const c = state.detail;
     if (!c || state.busy) return;
+    const askVideo = !state.user?.videoStyle;
+    if (askVideo && !state.videoPick) {
+      haptic('error');
+      toast(t('err_video_style'));
+      document.getElementById('apply-video')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
     state.busy = true;
     button.disabled = true;
     const message = document.getElementById('apply-msg')?.value.trim() || '';
     try {
-      await api(`/api/campaigns/${c.id}/apply`, { method: 'POST', body: { message, ugcAck: true } });
+      await api(`/api/campaigns/${c.id}/apply`, { method: 'POST', body: { message, ugcAck: true, ...(askVideo && { videoStyle: state.videoPick }) } });
+      if (askVideo) state.user = { ...state.user, videoStyle: state.videoPick };
       haptic('success');
       toast(t('applySent'));
       state.detail = { ...c, myStatus: 'pending' };
@@ -2353,6 +2378,10 @@
         break;
       case 'back':
         goBack();
+        break;
+      case 'video-style':
+        state.videoPick = el.dataset.id;
+        el.parentElement.querySelectorAll('.chip').forEach((chip) => chip.setAttribute('aria-pressed', String(chip === el)));
         break;
       case 'apply':
         submitApply(el);

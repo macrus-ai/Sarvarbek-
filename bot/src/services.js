@@ -1,9 +1,9 @@
 // So'rov yuborish, so'rov bo'yicha qaror va moderatsiya: mini ilova ham, bot tugmalari ham shu funksiyalardan foydalanadi
 
-import { ALL_REGIONS, findFollowers, findReach, findReelsReach, isUgc, splitRegions } from './constants.js';
+import { ALL_REGIONS, findFollowers, findReach, findReelsReach, findVideoStyle, isUgc, splitRegions } from './constants.js';
 import {
   addModCards, closeBusinessCampaigns, closeCampaignByAdmin, closeCampaignIfFull, decideApplication, enqueueAdBroadcast, getApplicationFull, getCampaign,
-  getSetting, getUser, insertApplication, listModCards, openAdsForBlogger, removeModCards, setApplicationNotify, setCampaignModeration, setModeration
+  getSetting, getUser, insertApplication, listModCards, openAdsForBlogger, removeModCards, setApplicationNotify, setCampaignModeration, setModeration, setVideoStyleOnce
 } from './db.js';
 import { followersLabel, reachLabel, reelsLabel, regionLabel, tr } from './i18n.js';
 import { ensureAccess } from './access.js';
@@ -166,6 +166,13 @@ export async function applyToCampaign(ctx, blogger, campaignId, message, opts = 
     throw new AppError(viewsRange(blogger) ? 'views_low' : 'views_unknown', 409, { min: Number(c.min_views) || 0 });
   }
   if (!regionOk(blogger, c)) throw new AppError('region_mismatch', 409, { region: regionLabel(c.region, blogger.lang) });
+
+  // Video uslubi hali so'ralmagan bloger (eski yoki savolga javob bermagan): ilova so'rov bilan birga so'raydi,
+  // shunda biznes belgisiz AI blogerni "jonli" deb o'ylamaydi. Mavjud javob bu yerda o'zgarmaydi.
+  if (!blogger.video_style) {
+    if (!findVideoStyle(opts.videoStyle)) throw new AppError('video_style', 409);
+    await setVideoStyleOnce(ctx.db, blogger.tg_id, opts.videoStyle);
+  }
 
   const row = await insertApplication(ctx.db, c.id, blogger.tg_id, message);
   if (!row) throw new AppError('already_applied', 409);

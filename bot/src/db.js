@@ -790,3 +790,7 @@ export async function closeCampaignByAdmin(db, id) {
     .first();
   return { changed: res.meta.changes > 0, campaign: row };
 }
+
+// Video uslubini faqat hali belgilanmagan bo'lsa yozadi (moderator yoki bloger qo'ygani ustidan yozilmaydi)
+export const setVideoStyleOnce = (db, tgId, style) =>
+  db.prepare('UPDATE users SET video_style = ?1 WHERE tg_id = ?2 AND video_style IS NULL').bind(style, tgId).run();

@@ -475,9 +475,10 @@ export const VIDEO_STYLE_MESSAGE = {
     'Bizneslar o‘ziga mos blogerni oson topishi uchun profilga shu ma’lumotni qo‘shyapmiz. Pastdagi tugmalardan birini bosing.',
     '',
     '• Tasvir yoki qahramon AI bilan yaratilgan bo‘lsa: «AI yordamida»',
+    '• Ba’zi videolarni o‘zingiz suratga olib, ba’zilarini AI bilan yaratsangiz: «Ikkalasi ham»',
     '• AI faqat montaj, subtitr yoki ovozni tozalash uchun bo‘lsa: «O‘zim suratga olaman»',
     '',
-    'AI bilan ishlasangiz ham vazifalarga avvalgidek so‘rov yuborasiz. Biznes so‘rovingizda «AI video» belgisini ko‘radi.'
+    'AI bilan ishlasangiz ham vazifalarga avvalgidek so‘rov yuborasiz. Biznes so‘rovingizda «AI video» yoki «Jonli va AI video» belgisini ko‘radi. Jamoa profilingizni ko‘rib, javobni tuzatishi mumkin.'
   ].join('\n'),
   ru: [
     'Здравствуйте! Это команда Miqyos.',
@@ -486,10 +487,11 @@ export const VIDEO_STYLE_MESSAGE = {
     '',
     'Мы добавляем это в профиль, чтобы бизнесу было проще найти подходящего блогера. Нажмите одну из кнопок ниже.',
     '',
-    '• Картинка или герой созданы с помощью AI: «С помощью AI»',
+    '• Видеоряд или герой созданы с помощью AI: «С помощью AI»',
+    '• Часть видео снимаете сами, часть создаёте с помощью AI: «И так, и так»',
     '• AI нужен только для монтажа, субтитров или очистки звука: «Снимаю вживую»',
     '',
-    'Если вы работаете с AI, вы можете откликаться на задания как раньше. Бизнес увидит в отклике метку «AI-видео».'
+    'Если вы работаете с AI, вы откликаетесь на задания как раньше. Бизнес увидит в отклике метку «AI-видео» или «Живое и AI-видео». Команда может посмотреть профиль и исправить ответ.'
   ].join('\n')
 };
 
