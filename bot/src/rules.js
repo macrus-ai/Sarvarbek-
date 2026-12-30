@@ -9,6 +9,7 @@
 import { dayStart, freePeriodOpen } from './access.js';
 import { VIDEO_STYLES } from './constants.js';
 import { getSetting, setSetting } from './db.js';
+import { MAX_AGE } from './reminders.js';
 import { TelegramError } from './telegram.js';
 import { MANAGED_BASE, NOT_FOUND_REASON, botIdOf, esc, instagramUsername, now, profileUrl } from './util.js';
 
@@ -516,7 +517,47 @@ export async function previewVideoStyle(ctx, chatId) {
   );
 }
 
+// Statistika rasmi so'ralganda to'xtab qolgan (ro'yxati tugamagan) blogerlarga, bir martalik (migratsiya 0044 'go' qiladi).
+// Tugma "stats:skip" (bot.js) rasm savolini o'tkazib yuboradi. Avtomatik eslatmasi hali oldinda turganlarga bormaydi.
+export const STATS_STUCK_NOTICE = 'stats_stuck_notice'; // qiymatlari RULES_NOTICE bilan bir xil
+
+export function statsStuckText(u) {
+  const instagram = u.platform === 'Instagram'; // ulardan 2-rasm (shaharlar) ham so'raladi
+  if (u.lang === 'ru') {
+    return [
+      'Здравствуйте! Это команда Miqyos.',
+      '',
+      'Ваша регистрация остановилась на скриншоте статистики. <b>Сейчас он не обязателен</b>, его можно прислать в этот чат и потом.',
+      '',
+      'Осталось 4 коротких вопроса: ваша тематика, как вы создаёте видео, регион и номер телефона.',
+      ...(instagram ? ['', 'Если бот попросит ещё один скриншот, нажмите «Отправлю позже».'] : []),
+      '',
+      'Когда закончите, мы проверим заявку. После одобрения бот сам напишет, когда появится подходящее вам новое задание.'
+    ].join('\n');
+  }
+  return [
+    'Assalomu alaykum! Bu Miqyos jamoasi.',
+    '',
+    'Ro‘yxatdan o‘tishingiz statistika rasmida to‘xtab qolgan. <b>Rasm hozir shart emas</b>, uni keyin shu chatga yuborsangiz ham bo‘ladi.',
+    '',
+    '4 ta qisqa savol qoldi: yo‘nalishingiz, videoni qanday tayyorlashingiz, hududingiz va telefon raqamingiz.',
+    ...(instagram ? ['', 'Bot yana bitta rasm so‘rasa, «Keyinroq yuboraman» ni bosing.'] : []),
+    '',
+    'Tugatganingizdan keyin arizangizni tekshiramiz. Tasdiqlansa, sizga mos yangi vazifa chiqqanda bot o‘zi xabar beradi.'
+  ].join('\n');
+}
+
 const AUDIENCES = {
+  statsStuck: {
+    key: STATS_STUCK_NOTICE,
+    role: 'blogger',
+    text: statsStuckText,
+    unfinished: true,
+    where: () => `AND reg_step = 'stats' AND (reg_reminded2_at IS NOT NULL OR updated_at <= ${now() - MAX_AGE})`,
+    keyboard: (u) => ({
+      inline_keyboard: [[{ text: u.lang === 'ru' ? '▶️ Продолжить без скриншота' : '▶️ Rasmsiz davom etish', callback_data: 'stats:skip' }]]
+    })
+  },
   videoStyle: {
     key: VIDEO_STYLE_NOTICE,
     role: 'blogger',
@@ -598,15 +639,16 @@ export async function approvalRules(db, user, botId) {
   return got ? null : rulesText(user.role, user.lang);
 }
 
-const targetsSql = (extra) => `SELECT tg_id, lang, name, company, platform, profile FROM users
-  WHERE role = ?4 AND registered_at IS NOT NULL AND COALESCE(moderation, '') <> 'rejected'
+// unfinished — ro'yxatdan o'tishni hali tugatmaganlar (registered_at yo'q)
+const targetsSql = (extra, unfinished) => `SELECT tg_id, lang, name, company, platform, profile FROM users
+  WHERE role = ?4 AND registered_at IS ${unfinished ? '' : 'NOT '}NULL AND COALESCE(moderation, '') <> 'rejected'
     AND bot_id = ?1 AND tg_id > ?2 AND tg_id < ${MANAGED_BASE}
     ${extra}
   ORDER BY tg_id LIMIT ?3`;
 
 // Kimlarga boradi (yuborishdan oldin sonini ko'rish uchun ham)
-export async function rulesTargets(db, role, botId, after = 0, limit = 1000000, extra = '') {
-  const { results } = await db.prepare(targetsSql(extra)).bind(botId, after, limit, role).all();
+export async function rulesTargets(db, role, botId, after = 0, limit = 1000000, extra = '', unfinished = false) {
+  const { results } = await db.prepare(targetsSql(extra, unfinished)).bind(botId, after, limit, role).all();
   return results;
 }
 
@@ -626,7 +668,7 @@ export async function swapState(db, key, from, to) {
 // Ikki cron ustma-ust ishlasa ham hech kimga ikki marta bormasligi uchun guruh yuborishdan OLDIN band qilinadi:
 // sozlama guruh oxiridagi id ga suriladi. Telegram "kuting" desa, yuborilmay qolganlar uchun orqaga qaytariladi.
 export async function noticeRules(ctx, kind, { limit = 10 } = {}) {
-  const { key, role, texts, text, where, notBefore, filter, keyboard } = AUDIENCES[kind];
+  const { key, role, texts, text, where, notBefore, filter, keyboard, unfinished } = AUDIENCES[kind];
   if (notBefore && now() < notBefore) return null;
   const state = await getSetting(ctx.db, key);
   if (!state || state === 'done') return null;
@@ -640,7 +682,7 @@ export async function noticeRules(ctx, kind, { limit = 10 } = {}) {
     }
   }
 
-  const targets = await rulesTargets(ctx.db, role, botIdOf(ctx.env.BOT_TOKEN), after, limit, where?.());
+  const targets = await rulesTargets(ctx.db, role, botIdOf(ctx.env.BOT_TOKEN), after, limit, where?.(), unfinished);
   const last = targets.length ? targets[targets.length - 1].tg_id : after;
   const claimed = targets.length < limit ? 'done' : JSON.stringify({ after: last });
   if (!(await swapState(ctx.db, key, state, claimed))) return null;
