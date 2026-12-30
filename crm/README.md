@@ -94,8 +94,23 @@ CRM dushanba–shanba kuni bir marta, 09:00 dan keyin mijozlarni tekshiradi va v
 - Ochiq vazifasi bor mijozga tegilmaydi. Istisno: sinov tugayapti, vazifa esa sinovdan keyinga qo'yilgan.
 - Hali hech kim gaplashmagan mijozga "Aloqa uzilib qoldi" ishlamaydi, u "Qo'ng'iroqlar" navbatida qoladi. Botdan kelgan gaplashilmagan biznesga vazifa qo'yilsa, u navbatdan "Bugun"dagi vazifalarga o'tadi.
 - Bitta sababga bitta vazifa (`robot_runs`): o'chirilgan vazifa qayta chiqmaydi.
-- Bir odamga kuniga ko'pi bilan 10 ta, shoshilinchi oldin. Mas'ulsiz mijozniki adminga tushadi.
+- Bir odamga kuniga ko'pi bilan 10 ta, shoshilinchi oldin. Mas'ulsiz mijozniki adminga tushadi. Avto-taqsimlash yoqilgan bo'lsa, hali gaplashilmagan mas'ulsiz biznesga vazifa qo'yilmaydi: u navbati bilan operatorga boradi (pastda).
 - Budilnik (`src/clock.js`) `CRM_VAPID_JWK` bo'lgandagina ishlaydi, robotlar ham shunga bog'liq.
+
+## Operator: avto-taqsimlash va haq
+
+Standart holatda o'chiq. Admin Sozlamalar → Operator bo'limida har xodimga alohida yoqadi: kunlik mijoz soni, boshlanish va oxirgi kun, faol biznes uchun summa, foiz muddati (`operators` jadvali, `src/operator.js`).
+
+**Taqsimlash** (budilnik, robotlardan oldin; dushanba–shanba 09:00–15:00, kuniga bir marta):
+- Operatorning hali gaplashilmagan mijozlari belgilangan songacha to'ldiriladi. Kechagilari ishlanmagan bo'lsa, ustiga yig'ilmaydi.
+- Tartib: vazifasi hali tasdiqlanmagan bot bizneslari (sinovi ochig'i oldin, keyin yaqinda tugagani), vazifasi bor bot bizneslari, keyin telefoni bor sovuq baza (yangisi oldin).
+- Olinmaydi: egasi bor, gaplashilgan, yo'qotilgan, pullik (bitta vazifalik ham), kutilayotgan yoki rad etilgan, dublikat belgisi bor, navbatda band yoki odam qo'ygan ochiq vazifasi bor mijoz.
+- Mijozning eski robot vazifasi ham operatorga o'tadi va bugungi 10:00 dan keyingi vaqtga ko'chadi.
+
+**Haq** (`pay_log`, bot sinxroni bilan har 10 daqiqada yoziladi, Hisobot bo'limida ko'rinadi; operatorga faqat o'ziniki):
+- Faol biznes: operator gaplashgan yoki yozgan, **keyin** birinchi vazifasi tasdiqlangan. "Ko'tarmadi" va "Raqam noto'g'ri" hisoblanmaydi. Operatornikida turgan mijozda natija tasdiqdan keyin 2 soat ichida yozilsa ham o'tadi. Muddatdan keyingi tasdiq alohida ko'rinadi, summaga kirmaydi.
+- Birinchi to'lov: faol biznesda pullik ta'rif birinchi marta ochilsa. Bot summani saqlamaydi, shuning uchun admin tasdiqlaydi (0: to'lov emas). Foiz: 1–9 ta 10%, 10–19 ta 15%, 20 tadan 20%, hamma birinchi to'lovlarga.
+- Yozilgan asos o'chmaydi: biznes botdan o'chsa, mijoz boshqaga o'tsa yoki xodim chiqarilsa ham qoladi.
 
 ## Jadval va qo'lda tahrir
 

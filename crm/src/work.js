@@ -77,7 +77,7 @@ export function assignStmts(db, ids, owner, name, user, at) {
   return [
     db
       .prepare(`INSERT INTO activities (lead_id, user_id, kind, text, created_at) SELECT id, ?2, 'system', ?3 || CASE WHEN stage = 'lost' THEN '. Qayta ochildi' ELSE '' END, ?4 FROM leads WHERE id ${IN}`)
-      .bind(list, user.tg_id, `Mas’ul: ${name}`, at),
+      .bind(list, user.auto ? null : user.tg_id, `Mas’ul: ${name}${user.auto ? ' (avtomatik)' : ''}`, at),
     db
       .prepare(
         `UPDATE leads SET owner_id = ?2, assigned_at = ?3, assigned_by = ?4, in_pipeline = 1, updated_at = ?3,
@@ -223,19 +223,20 @@ export async function saveOutcome(env, user, l, body, at) {
 }
 
 /* ---------- Qo'ng'iroqlar navbati ---------- */
-const CLAIM_TTL = 2 * 3600; // navbatdan olib, ishlamay qo'yilgan mijoz 2 soatdan keyin bo'shaydi
+export const CLAIM_TTL = 2 * 3600; // navbatdan olib, ishlamay qo'yilgan mijoz 2 soatdan keyin bo'shaydi
 
 // Bo'sh yoki o'zimniki, telefoni bor, hali hech kim gaplashmagan va ochiq vazifasi yo'q mijozlar. ?1 = men, ?2 = band muddati, ?4 = pullik ta'rifdagilar
 const QUEUE_WHERE = `COALESCE(l.bot_tg_id, 0) NOT IN (SELECT value FROM json_each(?4)) AND l.stage != 'lost' AND l.last_contact_at IS NULL
   AND (l.owner_id IS NULL OR l.owner_id = ?1)
-  AND (l.queue_by IS NULL OR l.queue_by = ?1 OR COALESCE(l.queue_at, 0) < ?2)
-  AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL)`;
+  AND (l.queue_by IS NULL OR l.queue_by = ?1 OR COALESCE(l.queue_at, 0) < ?2)`;
+const NO_TASK = ' AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL)';
 const HAS_PHONE = " AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')";
 // Xodimga yuborilgan mijozning telefoni bo'lmasa ham chiqadi: Instagram yoki Telegramga yoziladi
 const QUEUE_SOURCE = {
-  mine: 'l.owner_id = ?1',
-  bot: `l.in_pipeline = 1 AND l.bot_tg_id IS NOT NULL${HAS_PHONE}`,
-  cold: `l.in_pipeline = 0 AND COALESCE(l.sheet_status, '') NOT IN ('Rad etdi', 'Qo''shildi', 'Qo‘shildi')${HAS_PHONE}`
+  // O'ziga yuborilganida robot vazifasi to'siq emas: u ham shu qo'ng'iroqni so'raydi, natija saqlansa yopiladi
+  mine: 'l.owner_id = ?1 AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL AND t.created_by IS NOT NULL)',
+  bot: `l.in_pipeline = 1 AND l.bot_tg_id IS NOT NULL${HAS_PHONE}${NO_TASK}`,
+  cold: `l.in_pipeline = 0 AND COALESCE(l.sheet_status, '') NOT IN ('Rad etdi', 'Qo''shildi', 'Qo‘shildi')${HAS_PHONE}${NO_TASK}`
 };
 
 // Pullik ta'rifdagi mijozga "birinchi qo'ng'iroq" kerak emas

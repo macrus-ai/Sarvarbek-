@@ -482,6 +482,7 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
 .robot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
 .form label.robot-days { display: flex; align-items: center; gap: 8px; font-weight: 400; flex: none; }
 .form .robot-days input { width: 64px; }
+.form .two { align-items: start; }
 
 /* ---------- O'lchamlar ---------- */
 @media (min-width: 761px) {

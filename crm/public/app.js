@@ -875,6 +875,38 @@
     const funnelSec = sec('Konversiya',
       h('div', { class: 'funnels' }, funnel('Biz aloqa qilganlar', d.funnels.sales), funnel('Botda ro‘yxatdan o‘tganlar', d.funnels.bot)),
       h('p', { class: 'empty under' }, 'Tanlangan davrda boshlangan mijozlar bugungacha qayergacha yetgani. Foiz: oldingi qadamdan nechtasi o‘tgani.'));
+    // Operator haqi: davr tugmalariga bog'liq emas, shartdagi sanalar bo'yicha
+    const askSum = (x) => {
+      const form = h('form', { class: 'form', onsubmit: async (e) => {
+        e.preventDefault();
+        if (!(await run(() => api('POST', `/pay/${x.bot_id}`, { amount: form.elements.namedItem('amount').value })))) return;
+        toast('Saqlandi');
+        closeDrawer();
+        return route();
+      } },
+      h('label', null, 'To‘langan summa (so‘m)', h('input', { name: 'amount', required: true, inputmode: 'numeric', autocomplete: 'off', value: String(x.pay.amount ?? x.pay.hint ?? '') }), h('span', { class: 'hint' }, 'Bot summani bilmaydi, ta’rif bo‘yicha taxmin qo‘yilgan. Tekin ochib bergan bo‘lsangiz, 0 yozing.')),
+      h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'submit' }, 'Tasdiqlash')));
+      openDrawer(h('div', { class: 'modal' }, closeBtn(), h('h2', null, x.name), h('p', null, `Pullik ta’rif ${fmtDate(x.pay.at)} kuni ochilgan. Bu biznesning birinchi to‘lovi.`), form));
+    };
+    const payRow = (x) => {
+      const p = x.pay;
+      const li = rowItem({
+        name: shortName(x.name),
+        meta: [`Vazifasi tasdiqlandi: ${fmtDate(x.at)}`, x.counted ? null : 'muddatdan keyin, hisobga kirmagan', p && p.amount == null ? 'to‘lov summasi tasdiqlanmagan' : p?.amount ? `to‘ladi: ${fmtSum(p.amount)}` : null],
+        side: p && isAdmin() ? h('b', null, p.amount == null ? 'Summani tasdiqlash' : 'O‘zgartirish') : null,
+        onClick: () => (p && isAdmin() ? askSum(x) : x.lead_id ? openLead(x.lead_id) : null)
+      });
+      return li;
+    };
+    const paySecs = d.pay.map((p) => sec(isAdmin() ? `Operator haqi: ${p.name}` : 'Mening haqim',
+      h('p', { class: 'money' }, h('b', null, fmtSum(p.total)), h('span', null, `${fmtDay(p.starts)} dan${p.ends ? ` ${fmtDay(p.ends)} gacha` : ''}`)),
+      h('dl', { class: 'kv' },
+        h('dt', null, 'Faol bizneslar'), h('dd', null, `${p.active} ta × ${fmtSum(p.bonus)} = ${fmtSum(p.active * p.bonus)}`),
+        h('dt', null, 'Birinchi to‘lovlar'), h('dd', null, p.paid ? `${p.paid} ta, ${fmtSum(p.base)}dan ${p.pct}% = ${fmtSum(p.share)}` : 'Hali yo‘q'),
+        p.waiting ? [h('dt', null, 'Summasi tasdiqlanmagan'), h('dd', null, `${p.waiting} ta to‘lov`)] : null,
+        p.late ? [h('dt', null, 'Muddatdan keyin tasdiqlangan'), h('dd', null, `${p.late} ta, hisobga kirmagan`)] : null),
+      p.items.length ? fold('Bizneslar ro‘yxati', null, p.waiting > 0 && isAdmin(), h('ul', { class: 'rows' }, p.items.map(payRow))) : null,
+      h('p', { class: 'empty under' }, `Faol biznes: ${isAdmin() ? 'operator' : 'siz'} gaplashgan yoki yozgan, keyin birinchi vazifasi tasdiqlangan biznes. “Ko‘tarmadi” hisoblanmaydi. Foiz: 1–9 ta to‘lovda 10%, 10–19 ta 15%, 20 tadan 20%${p.pay_until ? `, ${fmtDay(p.pay_until)} gacha to‘laganlardan` : ''}. 10 daqiqada yangilanadi.`)));
     const max = Math.max(1, ...d.reasons.map((r) => r.n));
     view.replaceChildren(...[
       pageHead('Hisobot', null, choice('seg', null, [['today', 'Bugun'], ['yesterday', 'Kecha'], ['week', '7 kun'], ['month', '30 kun']], d.period, (v) => { state.period = v; return route(); })),
@@ -886,6 +918,7 @@
             h('tbody', null, d.rows.map((r) => h('tr', null, h('th', { scope: 'row' }, r.name),
               cols.map(([k, t]) => h('td', { 'data-label': t, class: cls(k, r) }, cell(r, k)))))))),
         h('p', { class: 'empty under' }, 'Qo‘ng‘iroqlar “Nima bo‘ldi?” tugmalaridan sanaladi. Ochiq va muddati o‘tgan vazifalar hozirgi holat.')),
+      ...paySecs,
       moneySec,
       funnelSec,
       d.reasons.length ? sec('Nega rad etishdi', h('ul', { class: 'reasons' }, d.reasons.map((r) => {
@@ -1436,15 +1469,49 @@
           else renderSettings();
         } }), ' ta')))) : null;
     const robotSec = admin && d.robots ? sec('Avtomatik vazifalar (robotlar)',
-      h('p', null, `Har ish kuni ertalab CRM mijozlarni tekshiradi va kerak bo‘lsa vazifani o‘zi qo‘yadi. Vazifa mas’ul xodimga, mas’ul bo‘lmasa sizga tushadi. Bir odamga kuniga ko‘pi bilan ${d.robots.cap} ta.`),
+      h('p', null, `Har ish kuni ertalab CRM mijozlarni tekshiradi va kerak bo‘lsa vazifani o‘zi qo‘yadi. Vazifa mas’ul xodimga, mas’ul bo‘lmasa sizga tushadi (“Operator” yoqilgan bo‘lsa, navbati bilan operatorga). Bir odamga kuniga ko‘pi bilan ${d.robots.cap} ta.`),
       h('div', { class: 'robots' }, d.robots.rules.map((r) => h('div', { class: 'form robot' },
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: r.on ? true : null, onchange: (e) => saveRobot(r, { on: e.target.checked }) }), h('span', null, h('b', null, r.label), h('br'), h('span', { class: 'hint' }, r.hint))),
         h('label', { class: 'robot-days' }, h('input', { type: 'number', min: '1', max: String(r.max), value: String(r.days), 'aria-label': `${r.label}: necha kun`, onchange: (e) => saveRobot(r, { days: Number(e.target.value) }) }), ' kun')))),
       h('p', { class: 'empty' }, d.robots.last ? `Oxirgi tekshiruv: ${fmtWhen(d.robots.last.at)}, ${d.robots.last.count} ta vazifa qo‘yildi.` : 'Hali ishlamagan. Birinchi tekshiruv keyingi ish kuni 09:00 dan keyin.')) : null;
 
+    // Operator: har kuni mijoz avtomatik yuborilishi va haq shartlari
+    const today = new Date((nowSec() + 5 * 3600) * 1000).toISOString().slice(0, 10);
+    const operatorForm = (u) => {
+      const o = d.operators.find((x) => x.tg_id === u.tg_id);
+      const input = (name, label, attrs, hint) => h('label', null, label, h('input', { name, ...attrs }), hint ? h('span', { class: 'hint' }, hint) : null);
+      const send = async (change, msg) => {
+        if (!(await run(() => api('POST', '/settings', { operator: { tg_id: u.tg_id, ...change } })))) return;
+        toast(msg);
+        return renderSettings();
+      };
+      const form = h('form', { class: 'form', onsubmit: (e) => {
+        e.preventDefault();
+        const v = (k) => form.elements.namedItem(k).value;
+        return send({ auto_leads: Number(v('auto_leads')), starts: v('starts'), ends: v('ends'), bonus: v('bonus'), pay_until: v('pay_until') }, 'Saqlandi');
+      } },
+      input('auto_leads', 'Har ish kuni nechta mijoz', { type: 'number', min: '0', max: '50', required: true, value: String(o ? o.auto_leads : 10) }, '0: yuborilmaydi, faqat haq hisoblanadi.'),
+      h('div', { class: 'two' },
+        input('starts', 'Boshlanish kuni', { type: 'date', required: true, value: o?.starts || today }),
+        input('ends', 'Oxirgi kuni', { type: 'date', value: o?.ends || '' }, 'Bo‘sh: muddatsiz.')),
+      h('div', { class: 'two' },
+        input('bonus', 'Har faol biznes uchun (so‘m)', { inputmode: 'numeric', required: true, autocomplete: 'off', value: String(o ? o.bonus : 10000) }),
+        input('pay_until', 'Foiz: shu kungacha to‘lasa', { type: 'date', value: o?.pay_until || '' }, 'Bo‘sh: muddatsiz.')),
+      h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'submit' }, o ? 'Saqlash' : 'Yoqish'),
+        o ? h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm(`${u.name}: mijoz yuborish to‘xtaydi va haq hisobi yashiriladi. Davom etamizmi?`)) return send({ remove: true }, 'O‘chirildi'); } }, 'Shartni o‘chirish') : null));
+      const last = o?.last_at ? `Oxirgi yuborish: ${fmtWhen(o.last_at)}, ${o.last_count} ta mijoz.` : o?.auto_leads ? 'Hali yuborilmagan.' : null;
+      return fold(u.name, !o ? 'yoqilmagan' : o.auto_leads ? `kuniga ${o.auto_leads} ta mijoz` : 'faqat haq hisobi', Boolean(o), last ? h('p', { class: 'empty' }, last) : null, form);
+    };
+    const managers = d.users.filter((u) => u.active && u.role === 'manager');
+    const operatorSec = admin && d.operators ? sec('Operator',
+      h('p', null, 'Dushanba–shanba 09:00 dan keyin CRM operatorga mijozni o‘zi yuboradi: avval botda ro‘yxatdan o‘tganlar, keyin telefoni bor sovuq baza. Hali gaplashilmagan mijozlari shu songacha to‘ldiriladi, shuning uchun ishlanmaganlari ustiga yig‘ilib ketmaydi. Egasiz bizneslarning robot vazifalari ham sizga emas, mijoz bilan birga operatorga boradi.'),
+      h('p', null, 'Haqi “Hisobot” bo‘limida ko‘rinadi: operatorga faqat o‘ziniki.'),
+      managers.length ? managers.map(operatorForm) : h('p', { class: 'empty' }, 'Avval “Foydalanuvchilar” bo‘limida xodim qo‘shing.')) : null;
+
     const tabs = [
       admin && ['xodimlar', 'Foydalanuvchilar', sec('Foydalanuvchilar', h('ul', { class: 'rows' }, userRows), fold('Yangi xodim qo‘shish', null, false, userForm))],
       ['eslatma', 'Eslatmalar', sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. Bildirishnoma yoqilsa, CRM yopiq bo‘lsa ham telefon yoki kompyuterda chiqadi.'), pushBox(), h('div', { id: 'devBox' }))],
+      operatorSec && ['operator', 'Operator', operatorSec],
       planSec && ['reja', 'Kunlik reja', planSec],
       robotSec && ['robotlar', 'Avtomatik vazifalar', robotSec],
       admin && ['matnlar', 'Tayyor matnlar', tplSec],
