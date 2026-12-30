@@ -117,6 +117,8 @@ async function seed() {
   await sendVideo(env, users[202], 'DEV-UGC-VIDEO', { caption: 'Birinchi variant, 28 soniya' });
   // Jasur Gulnozaga so'rov yuborgan (kutilmoqda)
   await apply(201, c3);
+  // Dilnozadan video uslubi hali so'ralmagan: ilova uni so'rov yuborishda so'raydi
+  await env.DB.prepare('UPDATE users SET video_style = NULL WHERE tg_id = 200').run();
 }
 
 await seed();

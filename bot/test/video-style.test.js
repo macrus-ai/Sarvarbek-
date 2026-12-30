@@ -58,13 +58,14 @@ test('biznes belgini xabarda va ilovada ko‘radi; jonli va javobsiz blogerda be
   ];
   for (const [id, style, badge] of cases) {
     await registerBlogger(env, tgUser(id), { video: style || 'self' });
-    if (!style) await env.DB.prepare('UPDATE users SET video_style = NULL WHERE tg_id = ?1').bind(id).run();
     const res = await api(env, tgUser(id), `/api/campaigns/${c.id}/apply`, { method: 'POST', body: { message: 'Salom' } });
     assert.ok(res.data.application, JSON.stringify(res.data));
     const text = lastText(910);
     assert.match(text, /Yangi so‘rov/);
     if (badge) assert.ok(text.includes(badge), text);
     else assert.doesNotMatch(text, /✨|AI/);
+    // Savol qo'shilishidan oldin yuborilgan so'rov
+    if (!style) await env.DB.prepare('UPDATE users SET video_style = NULL WHERE tg_id = ?1').bind(id).run();
   }
   const { requests } = (await api(env, biz, '/api/requests')).data;
   assert.deepEqual(
@@ -139,4 +140,37 @@ test('savol yoqilsa: faqat javobsiz tasdiqlangan blogerga, o‘z tilida, bir mar
   assert.equal(tg.sent(999).length, 0); // jamoaga karta yo'q
   await press(env, tgUser(940), 'vsq:self'); // eski xabar belgilangan uslubni o'zgartirmaydi
   assert.equal((await row(940)).video_style, 'ai');
+});
+
+test('uslubi so‘ralmagan bloger so‘rovda javob beradi: saqlanadi, biznes belgini ko‘radi, keyin so‘ralmaydi', async () => {
+  const biz = tgUser(950);
+  const blogger = tgUser(951);
+  await registerBusiness(env, biz);
+  await registerBlogger(env, blogger);
+  const c1 = (await createCampaign(env, biz)).data.campaign;
+  const c2 = (await createCampaign(env, biz)).data.campaign;
+  await clearStyle(951);
+  const apply = (c, body = {}) => api(env, blogger, `/api/campaigns/${c.id}/apply`, { method: 'POST', body });
+  const me = async () => (await api(env, blogger, '/api/me')).data;
+  assert.equal((await me()).user.videoStyle, null);
+  assert.deepEqual((await me()).meta.videoStyles.map((v) => v.id), ['self', 'ai', 'both']);
+
+  tg.clear();
+  for (const body of [{}, { videoStyle: 'robot' }]) {
+    const r = await apply(c1, body);
+    assert.equal(r.status, 409);
+    assert.equal(r.data.error, 'video_style');
+  }
+  assert.equal(tg.sent(950).length, 0);
+  assert.equal((await row(951)).video_style, null);
+
+  assert.equal((await apply(c1, { videoStyle: 'both' })).status, 201);
+  assert.equal((await row(951)).video_style, 'both');
+  assert.match(lastText(950), /Jonli va AI video/);
+  assert.equal(tg.sent(999).length, 0);
+  assert.equal((await me()).user.videoStyle, 'both');
+
+  // Javob bor: qayta so'ralmaydi va so'rov uni o'zgartirmaydi
+  assert.equal((await apply(c2, { videoStyle: 'self' })).status, 201);
+  assert.equal((await row(951)).video_style, 'both');
 });
