@@ -215,7 +215,7 @@ export async function payReport(env, user) {
     for (const r of results) {
       const at = Number(r.at);
       if (Number(r.user_id) !== o.tg_id || at < dayFrom(o.starts)) continue;
-      if (r.kind === 'paid' && at > dayTo(o.pay_until || o.ends)) continue;
+      if (r.kind === 'paid' && at > dayTo(o.pay_until)) continue; // bo'sh: xodim ishlab turgan davrda
       const id = Number(r.bot_tg_id);
       const x = byBiz.get(id) || {
         bot_id: id,
@@ -234,7 +234,7 @@ export async function payReport(env, user) {
     const pct = pctFor(paid.length);
     const share = Math.round((base * pct) / 100);
     return {
-      tg_id: o.tg_id, name: names.get(o.tg_id) || 'Xodim', starts: o.starts, ends: o.ends, pay_until: o.pay_until || o.ends, pay_by: o.ends ? ymdOf(dayFrom(o.ends) + PAYOUT_DAYS * DAY) : null, bonus: o.bonus,
+      tg_id: o.tg_id, name: names.get(o.tg_id) || 'Xodim', starts: o.starts, ends: o.ends, pay_until: o.pay_until, pay_by: o.ends ? ymdOf(dayFrom(o.ends) + PAYOUT_DAYS * DAY) : null, bonus: o.bonus,
       active, late: items.filter((x) => x.at && !x.counted).length, paid: paid.length, waiting: items.filter((x) => x.pay && x.pay.amount == null).length,
       base, pct, share, total: active * o.bonus + share, items
     };

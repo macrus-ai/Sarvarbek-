@@ -5,6 +5,7 @@ import { after, test } from 'node:test';
 import { distribute, pctFor, sweepPay } from '../src/operator.js';
 import { runRobots } from '../src/robots.js';
 import { pullBot } from '../src/sync.js';
+import { now, ymdOf } from '../src/util.js';
 import { addBotBusiness, addBotCampaign, api, createEnv, fakeTelegram, login, OWNER, req, sheetRow, syncSheet } from './helpers.js';
 
 const tg = fakeTelegram();
@@ -217,8 +218,8 @@ test('oldin tasdiqlangan biznes qayta tasdiqlansa yoki o‘chib qayta kelsa, fao
   assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM pay_log WHERE kind = 'active' AND user_id IS NULL").get().n, 2);
 });
 
-test('to‘lov: vazifasi oldin tasdiqlangan biznesdan ham foiz bor; foiz muddati bo‘sh bo‘lsa oxirgi kungacha; yangi davr noldan', async () => {
-  const { env, biz, talk, plan, pay, admin, set } = await setup({ terms: { pay_until: '' } });
+test('to‘lov: vazifasi oldin tasdiqlangan biznesdan ham foiz bor; sinovdan keyin ham, ishdan ketguncha; yangi davr noldan', async () => {
+  const { env, raw, staff, biz, talk, plan, pay, admin, set } = await setup({ terms: { pay_until: '' } });
   const T = MON + 2 * DAY;
   const [old, late, cold, noAnswer] = [await biz(), await biz(), await biz(), await biz()];
   for (const b of [old, late, cold, noAnswer]) addBotCampaign(env, b.bot, { moderated_at: MON - 5 * DAY });
@@ -232,11 +233,16 @@ test('to‘lov: vazifasi oldin tasdiqlangan biznesdan ham foiz bor; foiz muddati
   await sweepPay(env, MON + 14 * DAY); // oxirgi kundan keyin
   await api(env, admin, 'POST', `/pay/${old.bot}`, { amount: 199000 });
   let [p] = await pay();
-  assert.deepEqual(p.items.map((x) => [x.lead_id, x.at]), [[old.id, null]]);
-  assert.deepEqual([p.active, p.late, p.paid, p.total], [0, 0, 1, 19900]);
+  assert.deepEqual(p.items.map((x) => [x.lead_id, x.at]), [[late.id, null], [old.id, null]]);
+  assert.deepEqual([p.active, p.late, p.paid, p.waiting, p.total], [0, 0, 1, 1, 19900]);
   await set({ starts: '2027-01-18', ends: '2027-01-31', pay_until: '' });
   [p] = await pay();
   assert.deepEqual([p.items.map((x) => x.lead_id), p.total], [[late.id], 0]); // yangi davrdagi to'lov, summasi tasdiqlanmagan
+  // Ishdan chiqarilgan kundan keyingi to'lov kirmaydi
+  await set({ pay_until: '' });
+  await api(env, admin, 'DELETE', `/users/${staff[0].id}`);
+  const until = raw.prepare('SELECT pay_until FROM operators').get().pay_until;
+  assert.equal(until, ymdOf(now()));
 });
 
 test('foiz bosqichlari', () => {
