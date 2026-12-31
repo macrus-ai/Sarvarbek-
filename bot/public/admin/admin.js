@@ -428,7 +428,7 @@
       fact('Toifa', esc(c.category)),
       fact('Hudud', esc([c.region, c.city].filter(Boolean).join(', '))),
       fact('Turi', dealName(c)),
-      fact(c.dealType === 'money' ? 'To‘lov' : 'Mahsulot qiymati', money(c.value)),
+      fact(c.dealType === 'money' ? 'To‘lov' : 'Sovg‘a qiymati', money(c.value)),
       ...(c.contentMode === 'ugc' ? [fact('UGC video', `${c.usageMonths} oy · ${c.adsAllowed ? 'pullik reklamada ham' : 'faqat o‘z sahifasida'}`)] : []),
       ...(c.contentMode === 'ugc' && c.videoSpec ? [fact('Video talablari', esc(`${c.videoSpec.seconds} soniya · ${c.videoSpec.orientation === 'vertical' ? 'vertikal 9:16' : 'gorizontal 16:9'} · yuz: ${{ any: 'farqi yo‘q', yes: 'ko‘rinadi', no: 'ko‘rinmaydi' }[c.videoSpec.face]} · til: ${{ any: 'farqi yo‘q', uz: 'o‘zbek', ru: 'rus' }[c.videoSpec.lang]}${c.videoSpec.subtitles ? ' · subtitr' : ''} · ${c.videoSpec.revisions} ta tuzatish`))] : []),
       fact('Platformalar', esc(c.platforms.join(', '))),
@@ -779,6 +779,8 @@
   const field = (name, label, control, hint = '') =>
     `<label class="field" data-field="${name}"><span>${esc(label)}</span>${control}${hint ? `<small class="muted">${esc(hint)}</small>` : ''}<em class="err" hidden></em></label>`;
   const input = (name, value, attrs = '') => `<input class="control" name="${name}" value="${esc(value ?? '')}" ${attrs}>`;
+  // Summa maydonining nomi vazifa turiga bog'liq (tur almashtirilsa, darhol o'zgaradi)
+  const valueLabel = (dealType) => (dealType === 'money' ? 'Bitta blogerga to‘lov (so‘m)' : 'Sovg‘a qiymati (so‘m)');
   const drawerError = (e) => {
     if (!e.silent) openDrawer(`${drawerHead('Xatolik', '', '')}<p>${esc(errorText(e))}</p>`);
   };
@@ -831,7 +833,7 @@
           ${field('title', 'Nomi', input('title', c.title, `maxlength="${L.titleMax}" required`))}
           ${field('category', 'Toifa', `<select class="control" name="category">${known ? '' : `<option value="${esc(c.raw.category)}" selected>${esc(c.category)}</option>`}${sectors}</select>`)}
           <div class="two">
-            ${field('value', 'Mahsulot qiymati yoki bitta blogerga to‘lov (so‘m)', input('value', c.value, 'type="number" inputmode="numeric" min="1000" step="1000"'))}
+            ${field('value', valueLabel(c.dealType), input('value', c.value, 'type="number" inputmode="numeric" min="1000" step="1000"'))}
             ${field('minFollowers', 'Kerakli obunachilar', input('minFollowers', c.minFollowers || '', 'type="number" inputmode="numeric" min="0" placeholder="Talab yo‘q"'))}
           </div>
           ${field('minViews', 'Kerakli o‘rtacha ko‘rish', input('minViews', c.minViews || '', 'type="number" inputmode="numeric" min="0" placeholder="Talab yo‘q"'))}
@@ -1224,7 +1226,7 @@
         ['Toifa', (r) => r.category, 18],
         ['Hudud', (r) => r.region, 20],
         ['Shahar', (r) => r.city, 14],
-        ['Mahsulot qiymati (so‘m)', (r) => r.value, 14],
+        ['Sovg‘a qiymati yoki to‘lov (so‘m)', (r) => r.value, 14],
         ['Platformalar', (r) => r.platforms, 18],
         ['Format', (r) => r.format, 26],
         ['Kerakli obunachilar', (r) => r.minFollowers, 12],
@@ -1566,6 +1568,10 @@
       box.closest('.checks').querySelectorAll('input[name="region"]').forEach((x) => {
         if (x !== box && (box.value === 'all' || x.value === 'all')) x.checked = false;
       });
+    }
+    if (box.name === 'dealType') {
+      const label = box.closest('form')?.querySelector('[data-field="value"] > span');
+      if (label) label.textContent = valueLabel(box.value);
     }
     const access = box.closest('form[data-access]');
     if (access && (box.name === 'package' || box.name === 'from')) applyPackage(access);
