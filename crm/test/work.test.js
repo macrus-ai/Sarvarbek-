@@ -25,6 +25,8 @@ const row = (n, extra = {}) => sheetRow({ Sana: '2026-12-10', Nomi: `Biznes ${n}
 const lead = (env, where = '1 = 1') => env.DB.raw.prepare(`SELECT * FROM leads WHERE ${where} ORDER BY id LIMIT 1`).get();
 // Xodim faqat o'z mijozini ko'radi: testda mijozlar unga biriktiriladi
 const own = (env, where = '1 = 1') => env.DB.raw.prepare(`UPDATE leads SET owner_id = ${MANAGER} WHERE ${where}`).run();
+// Xodim yopishni so'raydi, admin tasdiqlaydi
+const approve = (env, admin, id, body = { ok: true }) => api(env, admin, 'POST', `/leads/${id}/ask`, { at: lead(env, `id = ${id}`).ask_at, ...body });
 const next = (title = 'Qayta qo‘ng‘iroq', days = 1) => ({ title, due_at: now() + days * DAY });
 
 test('jadval sinxroni qo‘lda tuzatilgan maydon va qo‘shilgan telefonga tegmaydi', async () => {
@@ -108,14 +110,15 @@ test('ko‘tarmadi: sovuq mijoz voronkaga chiqmaydi, vazifa va urinish yoziladi'
 });
 
 test('rad etdi: sabab majburiy, vazifalar yopiladi, voronkaga chiqmaydi; qayta tiklanadi', async () => {
-  const { env, manager } = await setup();
+  const { env, admin, manager } = await setup();
   await syncSheet(env, [row(1)]);
   own(env);
   const { id } = lead(env);
   await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'no_answer', next: next() });
   assert.equal((await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'refused' })).status, 400);
   assert.equal((await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'refused', lost_code: 'other' })).status, 400);
-  assert.equal((await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'refused', lost_code: 'expensive', lost_note: 'keyingi yil' })).status, 200);
+  assert.equal((await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'refused', lost_code: 'expensive', lost_note: 'keyingi yil' })).data.asked, true);
+  assert.equal((await approve(env, admin, id)).data.ok, true);
   let l = lead(env);
   assert.deepEqual([l.stage, l.in_pipeline, l.lost_reason, l.lost_code], ['lost', 0, 'Qimmat: keyingi yil', 'expensive']);
   assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM tasks WHERE done_at IS NULL').get().n, 0);
@@ -128,7 +131,7 @@ test('rad etdi: sabab majburiy, vazifalar yopiladi, voronkaga chiqmaydi; qayta t
 });
 
 test('botdagi biznes bosqichi natijadan o‘zgarmaydi, faqat yo‘qotildi bo‘ladi', async () => {
-  const { env, manager } = await setup();
+  const { env, admin, manager } = await setup();
   await addBotBusiness(env, { company: 'Botdagi', access_until: now() + 6 * DAY });
   await syncSheet(env, []);
   own(env);
@@ -137,6 +140,7 @@ test('botdagi biznes bosqichi natijadan o‘zgarmaydi, faqat yo‘qotildi bo‘l
   assert.equal(lead(env).stage, 'new');
   assert.equal((await api(env, manager, 'GET', `/leads/${id}`)).data.lead.effective_stage, 'registered');
   await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'refused', lost_code: 'not_interested' });
+  await approve(env, admin, id);
   assert.equal((await api(env, manager, 'GET', `/leads/${id}`)).data.lead.effective_stage, 'lost');
 });
 
@@ -226,11 +230,13 @@ test('jadvaldagi nomi o‘zgargan qator: lid yangi qatorga ko‘chadi, qisqa ro�
 });
 
 test('yo‘qotilgan mijoz jadvalda javob bersa qaytadi', async () => {
-  const { env, manager } = await setup();
+  const { env, admin, manager } = await setup();
   await syncSheet(env, [row(1)]);
   own(env);
   const { id } = lead(env);
   await api(env, manager, 'POST', `/leads/${id}/stage`, { stage: 'lost', code: 'no_answer' });
+  await approve(env, admin, id);
+  assert.equal(lead(env).stage, 'lost');
   await syncSheet(env, [row(1, { Holat: 'Javob berdi' })]);
   assert.deepEqual([lead(env).stage, lead(env).in_pipeline], ['contact', 1]);
 });
@@ -288,12 +294,13 @@ test('login qulfi: begona manzildagi xatolar xodimni qulflamaydi', async () => {
 });
 
 test('kaliti o‘zgargan yoki CRM o‘zi yozgan "Javob berdi" yo‘qotilgan mijozni qaytarmaydi', async () => {
-  const { env, manager } = await setup();
+  const { env, admin, manager } = await setup();
   const base = [1, 2, 3, 4, 5, 6].map((n) => row(n, n === 1 ? { Holat: 'Javob berdi' } : {}));
   await syncSheet(env, base);
   own(env, "sheet_status = 'Javob berdi'");
   const { id } = lead(env, "sheet_status = 'Javob berdi'");
   await api(env, manager, 'POST', `/leads/${id}/stage`, { stage: 'lost', code: 'expensive' });
+  await approve(env, admin, id);
   await syncSheet(env, [row(1, { Holat: 'Javob berdi', Nomi: 'Boshqa nom' }), ...base.slice(1)]);
   assert.equal(lead(env, `id = ${id}`).stage, 'lost');
   const two = lead(env, "phones LIKE '%22 02%'").id;
@@ -332,4 +339,52 @@ test('5 marta ko‘tarmadi: yopilmaydi, 30 kundan keyin qayta qo‘ng‘iroq; bi
   assert.deepEqual(open.map((x) => [Number(x.due_at), Number(x.assignee_id), x.title]), [[due, MANAGER, 'Qayta qo‘ng‘iroq']]);
   assert.notEqual(lead(env).stage, 'lost');
   assert.equal(lead(env).attempts, 5);
+});
+
+test('yopish so‘rovi: xodim yopolmaydi, admin tasdiqlaydi yoki qaytaradi, ish davom etsa bekor bo‘ladi', async () => {
+  const { env, admin, manager } = await setup();
+  await syncSheet(env, [row(1)]);
+  own(env);
+  const raw = env.DB.raw;
+  const { id } = lead(env);
+  const today = async (cookie) => (await api(env, cookie, 'GET', '/today')).data;
+  const ask = () => api(env, manager, 'POST', `/leads/${id}/stage`, { stage: 'lost', code: 'expensive', reason: 'narx' });
+  const open = () => raw.prepare('SELECT * FROM tasks WHERE done_at IS NULL').all();
+  await api(env, manager, 'POST', `/leads/${id}/tasks`, { title: 'T', due_at: now() + 600 });
+
+  assert.equal((await ask()).data.asked, true);
+  assert.deepEqual([lead(env).stage, open().length], ['new', 0]);
+  let d = await today(admin);
+  assert.deepEqual([d.asks.total, d.asks.items[0].ask.reason, d.asks.items[0].ask.by, d.fresh.total + d.no_task.total], [1, 'Qimmat: narx', MANAGER, 0]);
+  d = await today(manager);
+  assert.deepEqual([d.asks.total, d.fresh.total + d.no_task.total], [0, 0]);
+  assert.equal((await api(env, admin, 'GET', '/due')).data.asks, 1);
+  assert.equal((await api(env, manager, 'GET', '/due')).data.asks, 0);
+  assert.equal((await approve(env, manager, id)).status, 403);
+  assert.equal(lead(env).stage, 'new');
+
+  // Qaytarildi: xodimga vazifa, izoh bilan
+  assert.equal((await approve(env, admin, id, { ok: false, note: 'Chegirma ayting' })).data.ok, true);
+  assert.deepEqual(open().map((t) => [t.assignee_id, t.note]), [[MANAGER, 'Chegirma ayting']]);
+  assert.equal(lead(env).ask_at, null);
+  assert.equal((await approve(env, admin, id)).status, 409);
+
+  // Xodim ishni davom ettirsa, so'rov bekor; eski so'rovga javob o'tmaydi
+  await ask();
+  const old = lead(env).ask_at;
+  await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'interested', note: 'Qayta o‘yladi', next: next() });
+  assert.equal(lead(env).ask_at, null);
+  assert.equal((await approve(env, admin, id, { ok: true, at: old })).status, 409);
+
+  // Tasdiqlandi: yopiladi, hisobotda xodimniki
+  await ask();
+  await approve(env, admin, id);
+  assert.deepEqual([lead(env).stage, lead(env).lost_code, lead(env).ask_at, open().length], ['lost', 'expensive', null, 0]);
+  assert.equal(raw.prepare("SELECT user_id FROM activities WHERE outcome = 'lost:expensive'").get().user_id, MANAGER);
+
+  // Bazaga qaytarish ham faqat admin
+  await api(env, manager, 'POST', `/leads/${id}/tasks`, { title: 'T', due_at: now() });
+  assert.equal((await api(env, manager, 'POST', `/leads/${id}/pipeline`, { on: false })).status, 403);
+  assert.equal((await api(env, admin, 'POST', `/leads/${id}/stage`, { stage: 'lost', code: 'expensive' })).data.asked, false);
+  assert.equal(lead(env).stage, 'lost');
 });

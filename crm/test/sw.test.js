@@ -60,3 +60,11 @@ test('jamlanganiga keyin kelgan bitta eslatma qo‘shiladi, ko‘rilganlari sana
   assert.deepEqual(b.tags(), ['sum']);
   assert.equal(b.shown.get('sum').title, '2 ta eslatma');
 });
+
+test('yopish so‘rovi adminga alohida bildirishnoma bo‘lib chiqadi', async () => {
+  const b = browser();
+  Object.assign(b.due, { asks: 2, ask_at: b.due.at });
+  await b.fire('push');
+  assert.deepEqual(b.tags(), ['ask']);
+  assert.match(b.shown.get('ask').body, /^2 ta biznes/);
+});

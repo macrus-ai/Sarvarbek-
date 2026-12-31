@@ -13,7 +13,7 @@ import { robotStatus, saveRobot } from './robots.js';
 import { mergeLeads, pickKept } from './merge.js';
 import { deletePerson, listPeople, parsePerson, savePerson } from './people.js';
 import { salesReport, saveDeal, savePlan, isSettled } from './sales.js';
-import { ackReminders, addTaskStmt, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, lostStmts, moveOverdue, OUTCOMES, REST, restDue, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
+import { ackReminders, addTaskStmt, answerAsk, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, closeStmts, moveOverdue, NO_ASK, OUTCOMES, REST, restDue, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
 
 const PAGE = 50;
 
@@ -40,6 +40,7 @@ function brief(l, b, at) {
     attempts: Number(l.attempts) || 0,
     amount: l.amount && !isSettled(l, b) ? Number(l.amount) : null,
     pay_date: l.pay_date || null,
+    ask: l.ask_at ? { at: Number(l.ask_at), by: Number(l.ask_by), reason: l.ask_reason } : null,
     updated_at: Number(l.updated_at)
   };
 }
@@ -110,7 +111,12 @@ async function today(env, user, url, at) {
     .bind(who, isAdmin(user) && who === user.tg_id ? 1 : 0)
     .all();
   const states = await botStates(env, pipe);
-  const items = pipe.map((l) => brief(l, states.get(Number(l.bot_tg_id)), at));
+  // Yopish so'rovi kutayotganlar ro'yxatlarga kirmaydi: endi navbat adminda
+  const items = pipe.filter((l) => !l.ask_at).map((l) => brief(l, states.get(Number(l.bot_tg_id)), at));
+  const { results: asking } = isAdmin(user)
+    ? await env.DB.prepare(`SELECT l.*, ${NEXT_TASK} FROM leads l WHERE l.ask_at IS NOT NULL AND (?1 IS NULL OR l.ask_by = ?1) ORDER BY l.ask_at`).bind(who === user.tg_id ? null : who).all()
+    : { results: [] };
+  const asks = asking.map((l) => brief(l, states.get(Number(l.bot_tg_id)), at));
   // Tugaganiga bir haftadan oshganlar "Keyingi qadamsiz"ga o'tadi, bo'lim cheksiz o'smaydi
   const ending = items.filter((l) => l.stage === 'ending' && (l.bot?.until || 0) > at - 7 * DAY).sort((a, b) => (a.bot?.until || 0) - (b.bot?.until || 0));
   // Botda yaqinda ro'yxatdan o'tgan, hali xodimga berilmagan va gaplashilmagan: admin shu yerdan yuboradi
@@ -124,7 +130,7 @@ async function today(env, user, url, at) {
   const fresh = items.filter(isFresh).sort((a, b) => b.id - a.id);
   const noTask = items.filter((l) => !l.next_task && l.stage !== 'paid' && !isFresh(l) && !inBotNew.has(l.id) && !ending.includes(l)).sort((a, b) => (a.last_contact_at || 0) - (b.last_contact_at || 0));
   const cap = (list) => ({ total: list.length, items: list.slice(0, 30) });
-  return { overdue, today: now_, upcoming, bot_new: cap(botNew), fresh: cap(fresh), ending: cap(ending), no_task: cap(noTask), due: await dueCount(env, user, at), sync: await syncStatus(env, at) };
+  return { overdue, today: now_, upcoming, asks: cap(asks), bot_new: cap(botNew), fresh: cap(fresh), ending: cap(ending), no_task: cap(noTask), due: await dueCount(env, user, at), sync: await syncStatus(env, at) };
 }
 
 async function syncStatus(env, at) {
@@ -412,12 +418,12 @@ async function setStage(env, user, id, body, at) {
   if (stage === 'lost') {
     const reason = lostReason(body.code, body.reason);
     if (l.stage === 'lost' && l.lost_reason === reason.text) return { ok: true };
-    await env.DB.batch(lostStmts(env.DB, l, reason, user.tg_id, at));
-    return { ok: true };
+    await env.DB.batch(closeStmts(env.DB, l, reason, user, at));
+    return { ok: true, asked: !isAdmin(user) && l.stage !== 'lost' };
   }
   if (l.in_pipeline && l.stage === stage) return { ok: true };
   await env.DB
-    .prepare('UPDATE leads SET stage = ?1, lost_reason = NULL, lost_code = NULL, in_pipeline = 1, updated_at = ?2 WHERE id = ?3')
+    .prepare('UPDATE leads SET stage = ?1, lost_reason = NULL, lost_code = NULL, in_pipeline = 1, updated_at = ?2, ask_at = NULL, ask_by = NULL, ask_code = NULL, ask_reason = NULL WHERE id = ?3')
     .bind(stage, at, id)
     .run();
   const from = l.in_pipeline || l.stage === 'lost' ? stageLabel(l.stage) : 'Baza';
@@ -429,6 +435,8 @@ async function setPipeline(env, user, id, body, at) {
   const l = await getLead(env, user, id);
   const on = Boolean(body.on);
   if (Boolean(l.in_pipeline) === on) return { ok: true };
+  // Bazaga qaytarilgan mijoz "Bugun"dan yo'qoladi: bu ham yopish bilan teng
+  if (!on) requireAdmin(user);
   await env.DB.prepare("UPDATE leads SET in_pipeline = ?1, updated_at = ?2, stage = CASE WHEN ?1 = 1 AND stage = 'lost' THEN 'new' ELSE stage END WHERE id = ?3").bind(on ? 1 : 0, at, id).run();
   await logActivity(env.DB, id, 'stage', on ? 'Voronkaga qo‘shildi' : 'Voronkadan bazaga qaytarildi', user.tg_id, at);
   return { ok: true };
@@ -487,7 +495,7 @@ async function addTask(env, user, id, body, at) {
   await addTaskStmt(env.DB, id, t, user, at).run();
   await giveWithTask(env.DB, l, t.assignee, user, at);
   // Yo'qotilgan mijozga vazifa qo'yilsa, u voronkaga qaytadi (aks holda vazifa "Bugun"da ko'rinmaydi)
-  await env.DB.prepare("UPDATE leads SET in_pipeline = 1, lost_reason = NULL, lost_code = NULL, stage = CASE WHEN stage = 'lost' THEN 'contact' ELSE stage END WHERE id = ?1").bind(id).run();
+  await env.DB.prepare(`UPDATE leads SET in_pipeline = 1, lost_reason = NULL, lost_code = NULL, ${NO_ASK}, stage = CASE WHEN stage = 'lost' THEN 'contact' ELSE stage END WHERE id = ?1`).bind(id).run();
   if (l.stage === 'lost') await logActivity(env.DB, id, 'stage', 'Qayta tiklandi: yangi vazifa qo‘yildi', user.tg_id, at);
   await env.DB.prepare('UPDATE leads SET updated_at = ?1 WHERE id = ?2').bind(at, id).run();
   return { ok: true };
@@ -505,6 +513,7 @@ async function doneTask(env, user, taskId, body, at) {
     if (!other && effectiveStage(l, b, at) !== 'paid') throw bad('Natijani yozing, kamida 10 ta belgi');
   }
   await env.DB.prepare('UPDATE tasks SET done_at = ?1 WHERE id = ?2').bind(undo ? null : at, taskId).run();
+  if (undo && l.ask_at) await env.DB.prepare(`UPDATE leads SET ${NO_ASK} WHERE id = ?1`).bind(t.lead_id).run();
   await logActivity(env.DB, t.lead_id, 'task', `${undo ? 'Vazifa qayta ochildi' : 'Vazifa bajarildi'}: ${t.title}${result ? `. Natija: ${result}` : ''}`, user.tg_id, at);
   return { ok: true };
 }
@@ -678,6 +687,12 @@ async function exportCsv(env, user, tur, at) {
   return csvFile(cols, results, 'miqyos-crm', at);
 }
 
+// Yopish so'rovi keldi: bildirishnoma ketmasa ham xato emas, so'rov "Bugun"da turadi
+async function pushAdmins(env, at) {
+  const { results } = await env.DB.prepare("SELECT tg_id FROM crm_users WHERE role = 'admin' AND active = 1").all();
+  await Promise.all(results.map((u) => pushUser(env, Number(u.tg_id), at).catch((e) => console.warn('push failed:', e?.name))));
+}
+
 /* ---------- Marshrutlar ---------- */
 export async function handleApi(request, env, user, url) {
   const at = now();
@@ -742,7 +757,13 @@ export async function handleApi(request, env, user, url) {
     if (m === 'POST' && (match = path.match(/^\/leads\/(\d+)\/(stage|pipeline|notes|tasks|outcome|deal|people|merge)$/))) {
       const id = Number(match[1]);
       const fn = { stage: setStage, pipeline: setPipeline, notes: addNote, tasks: addTask, merge: mergeLead, people: (e, u, i, b, a) => putPerson(e, u, i, null, b, a), deal: async (e, u, i, b, a) => saveDeal(e, await getLead(e, u, i), b, u, a), outcome: async (e, u, i, b, a) => saveOutcome(e, u, await getLead(e, u, i), b, a) }[match[2]];
-      return json(await fn(env, user, id, body, at));
+      const r = await fn(env, user, id, body, at);
+      if (r.asked) await pushAdmins(env, at);
+      return json(r);
+    }
+    if (m === 'POST' && (match = path.match(/^\/leads\/(\d+)\/ask$/))) {
+      requireAdmin(user);
+      return json(await answerAsk(env, user, await getLead(env, user, Number(match[1])), body, at));
     }
     if (m === 'POST' && path === '/tasks/overdue') {
       requireAdmin(user);

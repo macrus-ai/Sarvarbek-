@@ -192,6 +192,11 @@ kbd {
 .r-plain .side b { color: var(--link); font-weight: 600; }
 .late-list > li { box-shadow: inset 3px 0 0 var(--coral); }
 .row-call { display: none; }
+.rows > li.ask-row { flex-wrap: wrap; }
+.ask-row > .row { flex: 1; }
+.ask-row .ask-box { flex: 1 0 100%; padding: 0 14px 12px; }
+.ask-box p { margin: 0 0 8px; }
+.warnbox .ask-box { margin-top: 6px; }
 .btn-send { flex: none; align-self: center; margin: 6px 10px; }
 .sec-head .head-tool { margin-left: auto; align-self: center; }
 span.head-tool { display: inline-flex; align-items: center; gap: 8px; }
