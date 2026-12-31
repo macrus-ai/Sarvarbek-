@@ -903,11 +903,11 @@
       h('dl', { class: 'kv' },
         h('dt', null, 'Faol bizneslar'), h('dd', null, `${p.active} ta × ${fmtSum(p.bonus)} = ${fmtSum(p.active * p.bonus)}`),
         h('dt', null, 'Birinchi to‘lovlar'), h('dd', null, p.paid ? `${p.paid} ta, ${fmtSum(p.base)}dan ${p.pct}% = ${fmtSum(p.share)}` : 'Hali yo‘q'),
-        p.pay_by ? [h('dt', null, 'Qachon beriladi'), h('dd', null, `${fmtDay(p.pay_by)} gacha`)] : null,
+        p.pay_by ? [h('dt', null, 'Qachon beriladi'), h('dd', null, `${fmtDay(p.pay_by)} gacha, keyingi to‘lovlar foizi alohida`)] : null,
         p.waiting ? [h('dt', null, 'Summasi tasdiqlanmagan'), h('dd', null, `${p.waiting} ta to‘lov`)] : null,
         p.late ? [h('dt', null, 'Muddatdan keyin tasdiqlangan'), h('dd', null, `${p.late} ta, hisobga kirmagan`)] : null),
       p.items.length ? fold('Bizneslar ro‘yxati', null, p.waiting > 0 && isAdmin(), h('ul', { class: 'rows' }, p.items.map(payRow))) : null,
-      h('p', { class: 'empty under' }, `Faol biznes: ${isAdmin() ? 'operator' : 'siz'} gaplashgan yoki yozgan, keyin birinchi vazifasi tasdiqlangan biznes. “Ko‘tarmadi” hisoblanmaydi. Foiz: 1–9 ta to‘lovda 10%, 10–19 ta 15%, 20 tadan 20%${p.pay_until ? `, ${fmtDay(p.pay_until)} gacha to‘laganlardan` : ''}. 10 daqiqada yangilanadi.`)));
+      h('p', { class: 'empty under' }, `Faol biznes: ${isAdmin() ? 'operator' : 'siz'} gaplashgan yoki yozgan, keyin birinchi vazifasi tasdiqlangan biznes. “Ko‘tarmadi” hisoblanmaydi. Foiz: 1–9 ta to‘lovda 10%, 10–19 ta 15%, 20 tadan 20%${p.pay_until ? `, ${fmtDay(p.pay_until)} gacha to‘laganlardan` : ', ish davrida to‘laganlardan, sinovdan keyin ham'}. 10 daqiqada yangilanadi.`)));
     const max = Math.max(1, ...d.reasons.map((r) => r.n));
     view.replaceChildren(...[
       pageHead('Hisobot', null, choice('seg', null, [['today', 'Bugun'], ['yesterday', 'Kecha'], ['week', '7 kun'], ['month', '30 kun']], d.period, (v) => { state.period = v; return route(); })),
@@ -1497,7 +1497,7 @@
         input('ends', 'Oxirgi kuni', { type: 'date', value: o?.ends || '' }, 'Bo‘sh: muddatsiz.')),
       h('div', { class: 'two' },
         input('bonus', 'Har faol biznes uchun (so‘m)', { inputmode: 'numeric', required: true, autocomplete: 'off', value: String(o ? o.bonus : 10000) }),
-        input('pay_until', 'Foiz: shu kungacha to‘lasa', { type: 'date', value: o?.pay_until || '' }, 'Bo‘sh: oxirgi kunigacha.')),
+        input('pay_until', 'Foiz: shu kungacha to‘lasa', { type: 'date', value: o?.pay_until || '' }, 'Bo‘sh: xodim ishlab turgan davrda.')),
       h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'submit' }, o ? 'Saqlash' : 'Yoqish'),
         o ? h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm(`${u.name}: mijoz yuborish to‘xtaydi va haq hisobi yashiriladi. Davom etamizmi?`)) return send({ remove: true }, 'O‘chirildi'); } }, 'Shartni o‘chirish') : null));
       const last = o?.last_at ? `Oxirgi yuborish: ${fmtWhen(o.last_at)}, ${o.last_count} ta mijoz.` : o?.auto_leads ? 'Hali yuborilmagan.' : null;

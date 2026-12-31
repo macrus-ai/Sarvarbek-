@@ -5,7 +5,7 @@ import { fmtPhone, keysOfManual } from './keys.js';
 import { EDITABLE_FIELDS, effectiveStage, Ingest, logActivity, MANUAL_STAGES, SOURCES, STAGES, searchText, stageLabel, withManual } from './leads.js';
 import { backfillSearch, getSetting, setSetting } from './sync.js';
 import { clearFails, LOGIN_RE, normLogin } from './auth.js';
-import { adminIds, bad, clean, CRM_USER_BASE, DAY, endOfToday, hashPassword, HttpError, isManagedId, json, normSearch, now, sheetText, startOfDay } from './util.js';
+import { adminIds, bad, clean, CRM_USER_BASE, DAY, endOfToday, hashPassword, HttpError, isManagedId, json, normSearch, now, sheetText, startOfDay, ymdOf } from './util.js';
 import { armClock } from './clock.js';
 import { listDevices, publicKey, pushUser, subscribe, testPush, unsubscribe } from './push.js';
 import { confirmPay, listOperators, payReport, saveOperator } from './operator.js';
@@ -555,7 +555,8 @@ async function removeUser(env, user, id) {
   // Ishi egasiz qolmasin: mijozlari bo'shaydi, ochiq vazifalari chiqargan adminga o'tadi
   await env.DB.batch([
     env.DB.prepare('DELETE FROM auth_tokens WHERE tg_id = ?1').bind(id),
-    env.DB.prepare('UPDATE operators SET auto_leads = 0 WHERE tg_id = ?1').bind(id), // hisoblangan haqi hisobotda qoladi
+    // Hisoblangan haqi hisobotda qoladi, foiz esa faqat ishlagan davridagi to'lovlardan
+    env.DB.prepare("UPDATE operators SET auto_leads = 0, pay_until = MIN(COALESCE(pay_until, ?2), ?2) WHERE tg_id = ?1").bind(id, ymdOf(now())),
     env.DB.prepare('UPDATE leads SET owner_id = NULL WHERE owner_id = ?1').bind(id),
     env.DB.prepare('UPDATE tasks SET assignee_id = ?1, remind_ack_at = NULL WHERE assignee_id = ?2 AND done_at IS NULL').bind(user.tg_id, id)
   ]);
