@@ -388,3 +388,27 @@ test('yopish so‘rovi: xodim yopolmaydi, admin tasdiqlaydi yoki qaytaradi, ish 
   assert.equal((await api(env, admin, 'POST', `/leads/${id}/stage`, { stage: 'lost', code: 'expensive' })).data.asked, false);
   assert.equal(lead(env).stage, 'lost');
 });
+
+test('yopish so‘rovi kutayotganda biznes botda ro‘yxatdan o‘tsa yoki jadvalda javob bersa, so‘rov bekor bo‘ladi', async () => {
+  const { env, admin, manager } = await setup();
+  await syncSheet(env, [row(1), row(2)]);
+  own(env);
+  const [one, two] = env.DB.raw.prepare('SELECT id FROM leads ORDER BY id').all().map((x) => x.id);
+  for (const id of [one, two]) await api(env, manager, 'POST', `/leads/${id}/stage`, { stage: 'lost', code: 'expensive' });
+  const old = [one, two].map((id) => lead(env, `id = ${id}`).ask_at);
+  assert.ok(old.every(Boolean));
+  const { phones } = lead(env, `id = ${one}`);
+  await addBotBusiness(env, { company: 'Biznes', phone: phones.replace(/\D/g, ''), registered_at: now() + 5 });
+  await syncSheet(env, []); // bot sinxroni
+  assert.ok(lead(env, `id = ${one}`).bot_tg_id);
+  const second = lead(env, `id = ${two}`);
+  const n = /(\d)$/.exec(second.phones)[1];
+  await syncSheet(env, [row(Number(n), { Holat: 'Javob berdi' })]);
+  for (const [i, id] of [one, two].entries()) {
+    const l = lead(env, `id = ${id}`);
+    assert.equal(l.ask_at, null);
+    assert.notEqual(l.stage, 'lost');
+    assert.equal((await approve(env, admin, id, { ok: true, at: old[i] })).status, 409);
+    assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM activities WHERE lead_id = ? AND text LIKE 'Yopish so‘rovi bekor bo‘ldi%'").get(id).n, 1);
+  }
+});
