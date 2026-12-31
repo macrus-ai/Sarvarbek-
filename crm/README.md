@@ -23,6 +23,8 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 ## Bo'limlar
 
 - **Bugun**: muddati o'tgan va bugungi vazifalar, sinovi yoki ta'rifi tugayotgan bizneslar (bot ma'lumoti), hali hech kim gaplashmagan yangilar, keyingi qadamsiz qolganlar. Bugungi vazifa soati o'tsa ham kun oxirigacha "Bugungi"da turadi. Xodimda faqat o'ziniki, adminda standart "Hammasi".
+  - Faqat admin: **Botdan yangi kelganlar** (7 kun ichida ro'yxatdan o'tgan, xodimga berilmagan, gaplashilmagan). "Yuborish" bosilsa, biznes xodimga o'tadi, ochiq vazifasi bo'lmasa eng yaqin bo'sh ish vaqtiga "qo'ng'iroq qilish" vazifasi qo'yiladi va xodimga bildirishnoma boradi. CRM bularni o'zi yubormaydi (avto-taqsimlash alohida, kuniga bir marta).
+  - Faqat admin: "Muddati o'tgan" yonidagi **Bugunga ko'chirish** tanlangan odamning (yoki hammaning) kechikkan vazifalarini bo'sh ish vaqtlariga qo'yadi, sig'magani keyingi ish kunlariga. Tarixga yoziladi.
 - **Qo'ng'iroqlar**: bittadan mijoz chiqadi, natija saqlangach keyingisi o'zi keladi. Xodimga faqat o'ziga yuborilgan mijozlar chiqadi. Adminda ikki manba: "Botdan kelganlar" (pullik ta'rifdagilar kirmaydi) va "Sovuq baza".
   - Ro'yxatga telefoni bor (xodimga yuborilganlarda telefonsizi ham, Instagramga yozish uchun), hali aloqa qilinmagan, ochiq vazifasi yo'q, bo'sh yoki o'ziniki bo'lgan mijozlar tushadi.
   - Chiqqan mijoz shu xodimga band qilinadi, boshqasiga ko'rinmaydi. 2 soat ishlanmasa, bo'shaydi. "O'tkazish" uni navbat oxiriga qo'yadi.
@@ -48,7 +50,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
   - **Kutilayotgan tushum**: shu oy oxirigacha, alohida sanasi o'tgan, keyingi oylarda va sanasi yo'q. Yo'qotilgan va to'langanlar kirmaydi.
   - **Konversiya**: ikki yo'l. "Biz aloqa qilganlar" (aloqa, suhbat, qiziqdi, botda bor, to'ladi) va "Botda ro'yxatdan o'tganlar" (ro'yxat, tasdiq, vazifa, to'lov). Tanlangan davrda boshlangan mijozlarning hozirgi holati. Voronka bosqichlari bo'yicha emas: botdagi biznes birdan "Ro'yxatdan o'tdi"ga tushadi va bot bosqichlari tarixda yozilmaydi.
 - **Hisobot guruhga** (@miqyos_hisobot_bot orqali, faqat sonlar, mijoz ma'lumotisiz): dushanba–shanba 10:00 dan 16:00 gacha har soat boshida (oxirgi soat va bugun jami; ish vaqti 09:00–16:00), har kuni 19:00 da kunlik umumiy hisobot (yakshanba faqat ish bo'lgan bo'lsa). Soat boshida `src/clock.js` yuboradi, u o'tkazib yuborsa, jadval sinxroni 10 daqiqa ichida. GitHub secretlari: `MONITOR_BOT_TOKEN` va `MONITOR_CHAT_ID`; ular bo'lmasa o'chiq.
-- **Sozlamalar**: foydalanuvchilar (5 tagacha, admin yoki menejer), tayyor matnlar (admin tahrirlaydi, `{biznes}` va `{xodim}` o'rniga nom qo'yiladi), jadval sinxroni holati, jadvalga qaytib yozish, CSV eksport.
+- **Sozlamalar**: foydalanuvchilar (5 tagacha, admin yoki menejer), tayyor matnlar (admin tahrirlaydi, `{biznes}` va `{xodim}` o'rniga nom qo'yiladi), jadval sinxroni holati, jadvalga qaytib yozish, CSV eksport (faqat admin: mijozlar, tarix, vazifalar).
 
 ## Ko'rinish va tez tugmalar
 

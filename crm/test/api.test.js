@@ -286,6 +286,14 @@ test('eksport: faqat admin, formula himoyasi bilan', async () => {
   const res = await req(env, 'GET', '/api/export.csv', { cookie });
   const text = await res.text();
   assert.match(text, /"'=HYPERLINK\(""x""\)"/);
+  const id = env.DB.raw.prepare('SELECT id FROM leads').get().id;
+  await api(env, cookie, 'POST', `/leads/${id}/notes`, { text: '=1+1 dedi' });
+  await api(env, cookie, 'POST', `/leads/${id}/tasks`, { title: 'Taklif, narx', due_at: 1798700400 });
+  const get = async (tur) => (await req(env, 'GET', `/api/export.csv?tur=${tur}`, { cookie })).text();
+  const tarix = await get('tarix');
+  assert.match(tarix, /"Izoh","[^"]+","'=1\+1 dedi"/);
+  assert.match(tarix, /'=HYPERLINK/);
+  assert.match(await get('vazifalar'), /"2026-12-31 12:00",.*"Taklif, narx".*"Ochiq"/);
 });
 
 test('bot bazasiga faqat SELECT so‘rovlar boradi', async () => {

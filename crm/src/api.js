@@ -13,7 +13,7 @@ import { robotStatus, saveRobot } from './robots.js';
 import { mergeLeads, pickKept } from './merge.js';
 import { deletePerson, listPeople, parsePerson, savePerson } from './people.js';
 import { salesReport, saveDeal, savePlan, isSettled } from './sales.js';
-import { ackReminders, addTaskStmt, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, lostStmts, OUTCOMES, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
+import { ackReminders, addTaskStmt, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, lostStmts, moveOverdue, OUTCOMES, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
 
 const PAGE = 50;
 
@@ -79,10 +79,14 @@ async function usersMap(env, me) {
 /* ---------- Bugun ---------- */
 // who: 'me' (standart, menejer uchun), 'all' yoki foydalanuvchi ID. Vazifalar — bajaruvchi bo'yicha, mijozlar — mas'ul bo'yicha
 // (mas'uli yo'q mijozlar faqat adminga ko'rinadi). Xodim uchun har doim faqat o'ziniki.
+const whoId = (user, v) => {
+  const p = v || (isAdmin(user) ? 'all' : 'me');
+  return !isAdmin(user) || p === 'me' ? user.tg_id : p === 'all' ? null : Number(p) || user.tg_id;
+};
+const NEW_DAYS = 7;
 async function today(env, user, url, at) {
   await backfillSearch(env.DB);
-  const p = url.searchParams.get('who') || (user.role === 'admin' ? 'all' : 'me');
-  const who = !isAdmin(user) || p === 'me' ? user.tg_id : p === 'all' ? null : Number(p) || user.tg_id;
+  const who = whoId(user, url.searchParams.get('who'));
   const end = endOfToday(at);
   const day0 = startOfDay(at);
   const tasksOf = async (from, to, limit) => {
@@ -109,11 +113,18 @@ async function today(env, user, url, at) {
   const items = pipe.map((l) => brief(l, states.get(Number(l.bot_tg_id)), at));
   // Tugaganiga bir haftadan oshganlar "Keyingi qadamsiz"ga o'tadi, bo'lim cheksiz o'smaydi
   const ending = items.filter((l) => l.stage === 'ending' && (l.bot?.until || 0) > at - 7 * DAY).sort((a, b) => (a.bot?.until || 0) - (b.bot?.until || 0));
-  const isFresh = (l) => !l.next_task && !l.last_contact_at && ['new', 'registered'].includes(l.stage);
+  // Botda yaqinda ro'yxatdan o'tgan, hali xodimga berilmagan va gaplashilmagan: admin shu yerdan yuboradi
+  const regAt = new Map(pipe.map((l) => [Number(l.id), Number(states.get(Number(l.bot_tg_id))?.registered_at) || 0]));
+  const botNew = isAdmin(user) && (who === null || who === user.tg_id)
+    ? items.filter((l) => l.bot && !l.owner_id && !l.last_contact_at && l.stage !== 'paid' && l.bot.moderation !== 'rejected' && regAt.get(l.id) > at - NEW_DAYS * DAY)
+      .map((l) => ({ ...l, registered_at: regAt.get(l.id) })).sort((a, b) => b.registered_at - a.registered_at)
+    : [];
+  const inBotNew = new Set(botNew.map((l) => l.id));
+  const isFresh = (l) => !inBotNew.has(l.id) && !l.next_task && !l.last_contact_at && ['new', 'registered'].includes(l.stage);
   const fresh = items.filter(isFresh).sort((a, b) => b.id - a.id);
-  const noTask = items.filter((l) => !l.next_task && l.stage !== 'paid' && !isFresh(l) && !ending.includes(l)).sort((a, b) => (a.last_contact_at || 0) - (b.last_contact_at || 0));
+  const noTask = items.filter((l) => !l.next_task && l.stage !== 'paid' && !isFresh(l) && !inBotNew.has(l.id) && !ending.includes(l)).sort((a, b) => (a.last_contact_at || 0) - (b.last_contact_at || 0));
   const cap = (list) => ({ total: list.length, items: list.slice(0, 30) });
-  return { overdue, today: now_, upcoming, fresh: cap(fresh), ending: cap(ending), no_task: cap(noTask), due: await dueCount(env, user, at), sync: await syncStatus(env, at) };
+  return { overdue, today: now_, upcoming, bot_new: cap(botNew), fresh: cap(fresh), ending: cap(ending), no_task: cap(noTask), due: await dueCount(env, user, at), sync: await syncStatus(env, at) };
 }
 
 async function syncStatus(env, at) {
@@ -610,8 +621,36 @@ async function settings(env, user, body) {
 }
 
 /* ---------- Eksport (CSV, faqat admin) ---------- */
-async function exportCsv(env, user, at) {
+const localTime = (ts) => (ts ? new Date((Number(ts) + 5 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ') : '');
+const ACTIVITY_KINDS = { note: 'Izoh', call: 'Qo‘ng‘iroq', message: 'Xabar', stage: 'Bosqich', task: 'Vazifa', sheet: 'Jadval', bot: 'Bot', system: 'Tizim' };
+
+function csvFile(cols, rows, name, at) {
+  // Telefonlar ("+998 90 ...") formula emas: oldiga ' qo'yilmaydi
+  const cell = (v) => `"${(/^\+998 [\d ,+]+$/.test(String(v ?? '')) ? String(v) : sheetText(v ?? '')).replace(/"/g, '""')}"`;
+  const lines = [cols.map(([h]) => cell(h)).join(','), ...rows.map((l) => cols.map(([, f]) => cell(f(l))).join(','))];
+  return new Response(`﻿${lines.join('\r\n')}`, {
+    headers: {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="${name}-${ymdOf(at)}.csv"`,
+      'cache-control': 'no-store'
+    }
+  });
+}
+
+// tur: bo'sh — mijozlar, tarix, vazifalar
+async function exportCsv(env, user, tur, at) {
   requireAdmin(user);
+  if (tur === 'tarix' || tur === 'vazifalar') {
+    const names = new Map((await usersMap(env, user)).map((u) => [u.tg_id, u.name]));
+    const lead = [['Mijoz ID', (x) => x.lead_id], ['Mijoz', (x) => x.lead_name]];
+    if (tur === 'tarix') {
+      const { results } = await env.DB.prepare('SELECT a.*, l.name AS lead_name FROM activities a LEFT JOIN leads l ON l.id = a.lead_id ORDER BY a.created_at, a.id').all();
+      return csvFile([['Vaqti', (x) => localTime(x.created_at)], ...lead, ['Turi', (x) => ACTIVITY_KINDS[x.kind] || x.kind], ['Kim', (x) => (x.user_id ? names.get(Number(x.user_id)) || 'Xodim' : 'CRM')], ['Matn', (x) => x.text]], results, 'miqyos-crm-tarix', at);
+    }
+    const { results } = await env.DB.prepare('SELECT t.*, l.name AS lead_name FROM tasks t LEFT JOIN leads l ON l.id = t.lead_id ORDER BY t.due_at, t.id').all();
+    return csvFile([['Muddati', (x) => localTime(x.due_at)], ...lead, ['Vazifa', (x) => x.title], ['Izoh', (x) => x.note], ['Bajaruvchi', (x) => names.get(Number(x.assignee_id))],
+      ['Holati', (x) => (x.done_at ? 'Bajarildi' : 'Ochiq')], ['Bajarilgan vaqti', (x) => localTime(x.done_at)], ['Kim qo‘ydi', (x) => (x.created_by ? names.get(Number(x.created_by)) || 'Xodim' : 'Robot')], ['Qo‘yilgan vaqti', (x) => localTime(x.created_at)]], results, 'miqyos-crm-vazifalar', at);
+  }
   const { results } = await env.DB.prepare('SELECT * FROM leads ORDER BY id').all();
   const states = await botStates(env, results);
   const names = new Map((await usersMap(env, user)).map((u) => [u.tg_id, u.name]));
@@ -628,23 +667,14 @@ async function exportCsv(env, user, at) {
     ['Voronkada', (l) => (l.in_pipeline ? 'ha' : 'yo‘q')],
     ['Bosqich', (l) => (l.in_pipeline ? stageLabel(effectiveStage(l, states.get(Number(l.bot_tg_id)), at)) : '')],
     ['Mas’ul', (l) => names.get(Number(l.owner_id))],
-    ['Oxirgi aloqa', (l) => (l.last_contact_at ? new Date((Number(l.last_contact_at) + 5 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ') : '')],
+    ['Oxirgi aloqa', (l) => localTime(l.last_contact_at)],
     ['Oxirgi natija', (l) => outcome.get(l.last_outcome)],
     ['Yo‘qotish sababi', (l) => (l.stage === 'lost' ? l.lost_reason : '')],
     ['Kutilayotgan summa', (l) => l.amount], ['To‘lov sanasi', (l) => l.pay_date],
     ['Aloqa shaxslari', (l) => people.get(Number(l.id))],
     ['Havola', (l) => l.link]
   ];
-  // Telefonlar ("+998 90 ...") formula emas: oldiga ' qo'yilmaydi
-  const cell = (v) => `"${(/^\+998 [\d ,+]+$/.test(String(v ?? '')) ? String(v) : sheetText(v ?? '')).replace(/"/g, '""')}"`;
-  const lines = [cols.map(([h]) => cell(h)).join(','), ...results.map((l) => cols.map(([, f]) => cell(f(l))).join(','))];
-  return new Response(`﻿${lines.join('\r\n')}`, {
-    headers: {
-      'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="miqyos-crm-${new Date(at * 1000).toISOString().slice(0, 10)}.csv"`,
-      'cache-control': 'no-store'
-    }
-  });
+  return csvFile(cols, results, 'miqyos-crm', at);
 }
 
 /* ---------- Marshrutlar ---------- */
@@ -701,7 +731,7 @@ export async function handleApi(request, env, user, url) {
       const keys = keysOfManual({ phone: url.searchParams.get('phone'), instagram: url.searchParams.get('instagram'), telegram: url.searchParams.get('telegram') });
       return json({ duplicates: await duplicatesFor(env, user, keys) });
     }
-    if (m === 'GET' && path === '/export.csv') return await exportCsv(env, user, at);
+    if (m === 'GET' && path === '/export.csv') return await exportCsv(env, user, url.searchParams.get('tur'), at);
     if (m === 'GET' && path === '/settings') return json({ sync: await syncStatus(env, at), users: await usersMap(env, user), templates: await listTemplates(env.DB), robots: isAdmin(user) ? await robotStatus(env.DB) : null, operators: isAdmin(user) ? await listOperators(env.DB) : null });
     if (m === 'POST' && path === '/leads') return json(await createLead(env, user, body, at));
     if ((match = path.match(/^\/leads\/(\d+)$/))) {
@@ -712,6 +742,10 @@ export async function handleApi(request, env, user, url) {
       const id = Number(match[1]);
       const fn = { stage: setStage, pipeline: setPipeline, notes: addNote, tasks: addTask, merge: mergeLead, people: (e, u, i, b, a) => putPerson(e, u, i, null, b, a), deal: async (e, u, i, b, a) => saveDeal(e, await getLead(e, u, i), b, u, a), outcome: async (e, u, i, b, a) => saveOutcome(e, u, await getLead(e, u, i), b, a) }[match[2]];
       return json(await fn(env, user, id, body, at));
+    }
+    if (m === 'POST' && path === '/tasks/overdue') {
+      requireAdmin(user);
+      return json(await moveOverdue(env, user, whoId(user, String(body.who || '')), at));
     }
     if (m === 'POST' && (match = path.match(/^\/tasks\/(\d+)\/done$/))) return json(await doneTask(env, user, Number(match[1]), body, at));
     if ((match = path.match(/^\/tasks\/(\d+)$/))) {

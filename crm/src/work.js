@@ -89,25 +89,59 @@ export function assignStmts(db, ids, owner, name, user, at) {
   ];
 }
 
+// pairs: [[vazifa ID, yangi muddat], ...]. Eslatma qaytadan chiqadi
+const setDueStmt = (db, pairs) =>
+  db
+    .prepare(
+      `UPDATE tasks SET due_at = (SELECT json_extract(value, '$[1]') FROM json_each(?1) WHERE json_extract(value, '$[0]') = tasks.id), remind_ack_at = NULL
+       WHERE done_at IS NULL AND id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`
+    )
+    .bind(JSON.stringify(pairs));
+
+// Xodimning eng yaqin n ta bo'sh ish vaqti
+async function slotsFor(db, assignee, n, at) {
+  const { results } = await db.prepare('SELECT due_at FROM tasks WHERE done_at IS NULL AND assignee_id = ?1 AND due_at >= ?2').bind(assignee, at).all();
+  return freeSlots(at, n, new Set(results.map((t) => Number(t.due_at))));
+}
+
 // Muddati o'tgan robot vazifalari xodimga "kechikkan" bo'lib bormasin: uning eng yaqin bo'sh ish vaqtlariga ko'chadi.
 // Odam qo'ygan vazifa va kelajakdagi muddatlarga tegilmaydi.
-async function freshDueStmts(db, ids, owner, at) {
-  const { results: old } = await db
-    .prepare('SELECT id FROM tasks WHERE done_at IS NULL AND created_by IS NULL AND due_at < ?1 AND lead_id IN (SELECT value FROM json_each(?2)) ORDER BY due_at, id')
-    .bind(at, JSON.stringify(ids))
+// call: botdan yangi kelgan biznes yuborilganda ochiq vazifasi bo'lmasa, yaqin vaqtga "qo'ng'iroq qilish" qo'yiladi.
+async function sendTaskStmts(db, ids, owner, user, at, call) {
+  const list = JSON.stringify(ids);
+  const { results: open } = await db.prepare('SELECT id, lead_id, due_at, created_by FROM tasks WHERE done_at IS NULL AND lead_id IN (SELECT value FROM json_each(?1)) ORDER BY due_at, id').bind(list).all();
+  const old = open.filter((t) => t.created_by === null && Number(t.due_at) < at);
+  const busy = new Set(open.map((t) => Number(t.lead_id)));
+  const bare = call ? ids.filter((id) => !busy.has(id)) : [];
+  if (!old.length && !bare.length) return [];
+  const slots = await slotsFor(db, owner, old.length + bare.length, at);
+  const out = bare.map((id, i) => addTaskStmt(db, id, { title: 'Yangi biznes: qo‘ng‘iroq qilish', due: slots[i], assignee: owner, note: 'Botda yaqinda ro‘yxatdan o‘tdi. Tanishib, birinchi vazifani birga joylang.' }, user, at));
+  if (old.length) out.push(setDueStmt(db, old.map((t, i) => [Number(t.id), slots[bare.length + i]])));
+  return out;
+}
+
+// "Muddati o'tgan"larni bir bosishda ko'chirish (faqat admin): har kimniki o'zining bo'sh vaqtlariga, avval bugunga,
+// sig'magani keyingi ish kunlariga. who: null — hammaniki
+export async function moveOverdue(env, user, who, at) {
+  const db = env.DB;
+  const { results } = await db
+    .prepare("SELECT t.id, t.assignee_id FROM tasks t JOIN leads l ON l.id = t.lead_id WHERE t.done_at IS NULL AND l.stage != 'lost' AND t.due_at < ?1 AND (?2 IS NULL OR t.assignee_id = ?2) ORDER BY t.due_at, t.id LIMIT 500")
+    .bind(startOfDay(at), who)
     .all();
-  if (!old.length) return [];
-  const { results: own } = await db.prepare('SELECT due_at FROM tasks WHERE done_at IS NULL AND assignee_id = ?1 AND due_at >= ?2').bind(owner, at).all();
-  const slots = freeSlots(at, old.length, new Set(own.map((t) => Number(t.due_at))));
-  const list = JSON.stringify(old.map((t, i) => [Number(t.id), slots[i]]));
-  return [
+  if (!results.length) return { ok: true, today: 0, later: 0 };
+  const pairs = [];
+  for (const [assignee, tasks] of Map.groupBy(results, (t) => t.assignee_id)) {
+    const slots = await slotsFor(db, assignee, tasks.length, at);
+    pairs.push(...tasks.map((t, i) => [Number(t.id), slots[i]]));
+  }
+  await db.batch([
     db
-      .prepare(
-        `UPDATE tasks SET due_at = (SELECT json_extract(value, '$[1]') FROM json_each(?1) WHERE json_extract(value, '$[0]') = tasks.id), remind_ack_at = NULL
-         WHERE done_at IS NULL AND id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`
-      )
-      .bind(list)
-  ];
+      .prepare("INSERT INTO activities (lead_id, user_id, kind, text, created_at) SELECT lead_id, ?2, 'task', 'Muddati o‘tgan vazifa ko‘chirildi: ' || title, ?3 FROM tasks WHERE done_at IS NULL AND id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))")
+      .bind(JSON.stringify(pairs), user.tg_id, at),
+    setDueStmt(db, pairs)
+  ]);
+  const today = pairs.filter(([, due]) => due <= endOfToday(at)).length;
+  return { ok: true, today, later: pairs.length - today };
 }
 
 export async function assignLeads(env, user, body, at) {
@@ -125,7 +159,7 @@ export async function assignLeads(env, user, body, at) {
   if (taken && !body.force) return { ok: false, taken };
   if (move.length) {
     const moved = move.map((l) => Number(l.id));
-    await db.batch([...assignStmts(db, moved, owner, u.name, user, at), ...(await freshDueStmts(db, moved, owner, at))]);
+    await db.batch([...assignStmts(db, moved, owner, u.name, user, at), ...(await sendTaskStmts(db, moved, owner, user, at, Boolean(body.call)))]);
   }
   return { ok: true, count: move.length, name: u.name };
 }
