@@ -436,7 +436,7 @@
     dateIn.addEventListener('change', () => { if (dateIn.value) { day = Date.parse(`${dateIn.value}T00:00:00Z`) / 86400000; show(); } });
     if (ts) { dateIn.value = new Date(day * 86400000).toISOString().slice(0, 10); seg.set(day - today); } else show();
     const el = h('div', { class: 'when-pick' }, soon, seg, dateIn, time, moved);
-    return { el, value: () => { const [hh, mm] = (time.value || last).split(':').map(Number); return day * 86400 - TZ + hh * 3600 + mm * 60; }, setDays: (d) => { day = today + d; if (!ts) setTime('10:00'); show(); } };
+    return { el, value: () => { const [hh, mm] = (time.value || last).split(':').map(Number); return day * 86400 - TZ + hh * 3600 + mm * 60; }, setTs: (x) => { day = dayIndex(x); setTime(hhmm(parts(x))); show(); }, setDays: (d) => { day = today + d; if (!ts) setTime('10:00'); show(); } };
   }
   function assigneeSelect(selected) {
     return h('select', { class: 'field', name: 'assignee', 'aria-label': 'Kim bajaradi' }, state.users.filter((u) => u.active).map((u) =>
@@ -502,11 +502,14 @@
       if (mouse()) note.focus();
       else requestAnimationFrame(() => details.scrollIntoView({ block: 'nearest' }));
       if (!cur.next) return;
-      const tired = id === 'no_answer' && lead.attempts >= 2;
+      // Ko'p marta ko'tarmagan mijoz yopilmaydi: sana serverdan keladi (src/work.js restDue)
+      const rest = id === 'no_answer' && lead.rest;
+      const tired = id === 'no_answer' && !rest && lead.attempts >= 2;
       title.value = tired ? 'Instagram yoki Telegramga yozish' : cur.next.title;
-      hint.hidden = !tired;
-      hint.textContent = `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Endi yozib ko‘rish yaxshiroq.`;
-      when.setDays(tired ? 0 : cur.next.days);
+      hint.hidden = !tired && !rest;
+      hint.textContent = rest ? `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Mijoz yopilmaydi: ${rest.days} kundan keyin qayta qo‘ng‘iroq qo‘yiladi. Hozircha xabar yozib qo‘yishingiz mumkin.` : `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Endi yozib ko‘rish yaxshiroq.`;
+      if (rest) when.setTs(rest.due);
+      else when.setDays(tired ? 0 : cur.next.days);
     });
     const form = h('form', { class: 'form outcome', onsubmit: async (e) => {
       e.preventDefault();

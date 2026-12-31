@@ -301,3 +301,35 @@ test('kaliti o‘zgargan yoki CRM o‘zi yozgan "Javob berdi" yo‘qotilgan mijo
   await syncSheet(env, [base[0], row(2, { Holat: 'Javob berdi' }), ...base.slice(2)]);
   assert.equal(lead(env, `id = ${two}`).in_pipeline, 0);
 });
+
+test('5 marta ko‘tarmadi: yopilmaydi, 30 kundan keyin qayta qo‘ng‘iroq; bir kundagi urinishlar yetmaydi', async () => {
+  const { env, manager } = await setup();
+  await syncSheet(env, [row(1)]);
+  own(env);
+  const raw = env.DB.raw;
+  const { id } = lead(env);
+  const today = startOfDay(now());
+  const tries = (days) => {
+    raw.exec("DELETE FROM activities WHERE outcome IS NOT NULL");
+    for (const d of days) raw.prepare("INSERT INTO activities (lead_id, user_id, kind, text, created_at, outcome) VALUES (?, ?, 'call', 'Ko‘tarmadi', ?, 'no_answer')").run(id, MANAGER, today - d * DAY + 36000);
+    raw.prepare('UPDATE leads SET attempts = ? WHERE id = ?').run(days.length, id);
+  };
+  const rest = async () => (await api(env, manager, 'GET', `/leads/${id}`)).data.lead.rest;
+  tries([3, 2, 1]);
+  assert.equal(await rest(), null); // 4-urinish
+  tries([1, 1, 1, 1]);
+  assert.equal(await rest(), null); // atigi 2 xil kun
+  tries([9, 2, 2, 1]);
+  raw.prepare("INSERT INTO activities (lead_id, user_id, kind, text, created_at, outcome) VALUES (?, ?, 'call', 'x', ?, 'callback')").run(id, MANAGER, today - 1.5 * DAY);
+  assert.equal(await rest(), null); // suhbatdan oldingi kunlar sanalmaydi
+  tries([3, 2, 2, 1]);
+  const { due, days } = await rest();
+  assert.equal(days, 30);
+  assert.ok(due >= today + 30 * DAY + 36000 && due < today + 32 * DAY);
+  assert.notEqual(new Date((due + 5 * 3600) * 1000).getUTCDay(), 0);
+  assert.equal((await api(env, manager, 'POST', `/leads/${id}/outcome`, { outcome: 'no_answer' })).data.ok, true);
+  const open = raw.prepare('SELECT * FROM tasks WHERE done_at IS NULL').all();
+  assert.deepEqual(open.map((x) => [Number(x.due_at), Number(x.assignee_id), x.title]), [[due, MANAGER, 'Qayta qo‘ng‘iroq']]);
+  assert.notEqual(lead(env).stage, 'lost');
+  assert.equal(lead(env).attempts, 5);
+});

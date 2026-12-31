@@ -28,6 +28,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 - **Qo'ng'iroqlar**: bittadan mijoz chiqadi, natija saqlangach keyingisi o'zi keladi. Xodimga faqat o'ziga yuborilgan mijozlar chiqadi. Adminda ikki manba: "Botdan kelganlar" (pullik ta'rifdagilar kirmaydi) va "Sovuq baza".
   - Ro'yxatga telefoni bor (xodimga yuborilganlarda telefonsizi ham, Instagramga yozish uchun), hali aloqa qilinmagan, ochiq vazifasi yo'q, bo'sh yoki o'ziniki bo'lgan mijozlar tushadi.
   - Chiqqan mijoz shu xodimga band qilinadi, boshqasiga ko'rinmaydi. 2 soat ishlanmasa, bo'shaydi. "O'tkazish" uni navbat oxiriga qo'yadi.
+  - Ketma-ket 5 marta ko'tarmagan mijoz (urinishlar kamida 3 xil kunda bo'lsa) yopilmaydi: "Ko'tarmadi" bosilganda 30 kundan keyingi ish kuniga qayta qo'ng'iroq taklif qilinadi, keyingi qadam bo'sh qoldirilsa CRM o'zi qo'yadi. Keyin ham ko'tarmasa, yana 30 kunga.
 - **Voronka**: bosqichlar quyida. Kompyuterda kartani sudrab, telefonda kartadagi tugma bilan suriladi.
   - Qo'lda suriladigan bosqichlar: Yangi, Aloqa o'rnatildi, Muzokara, Yo'qotildi. "Yo'qotildi" uchun sabab majburiy: tayyor ro'yxatdan tanlanadi, "Boshqa" bo'lsa yoziladi. Yo'qotilganda ochiq vazifalar yopiladi.
   - Tepadagi sonlar bosiladi: Qadamsiz, Muddati o'tgan, Bugun, 7 kundan beri aloqa yo'q.

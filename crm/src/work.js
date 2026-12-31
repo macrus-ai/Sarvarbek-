@@ -214,6 +214,23 @@ export async function ackReminders(env, user, body, at) {
   return { ok: true };
 }
 
+/* ---------- Ko'p marta ko'tarmagan mijoz ---------- */
+// Ketma-ket 5 marta ko'tarmasa, yopilmaydi: 30 kundan keyin qayta qo'ng'iroq. Bir kunda ketma-ket terib qo'yish
+// hisobga o'tmasin: urinishlar kamida 3 xil kunda bo'lishi kerak (navbatdagi "ko'tarmadi" ham qo'shib sanaladi).
+export const REST = { tries: 5, dates: 3, days: 30 };
+export async function restDue(db, l, user, at) {
+  if (l.stage === 'lost' || Number(l.attempts) + 1 < REST.tries) return null;
+  const n = await db
+    .prepare(
+      `SELECT COUNT(DISTINCT (created_at + 18000) / 86400) AS n FROM activities WHERE lead_id = ?1 AND outcome = 'no_answer' AND created_at < ?2
+         AND created_at > COALESCE((SELECT MAX(created_at) FROM activities WHERE lead_id = ?1 AND outcome IN (SELECT value FROM json_each(?3))), 0)`
+    )
+    .bind(Number(l.id), startOfDay(at), JSON.stringify(OUTCOMES.filter((o) => o.talked).map((o) => o.id)))
+    .first('n');
+  if (Number(n) + 1 < REST.dates) return null;
+  return (await slotsFor(db, l.owner_id || user.tg_id, 1, startOfDay(at) + REST.days * DAY))[0];
+}
+
 /* ---------- Aloqa natijasi ---------- */
 // Hammasi bitta batch'da: tarix, urinishlar, bosqich, eski vazifani yopish va keyingi qadam. Yarmida qolib ketmaydi.
 export async function saveOutcome(env, user, l, body, at) {
@@ -224,7 +241,7 @@ export async function saveOutcome(env, user, l, body, at) {
   const note = String(body.note ?? '').trim().slice(0, 4000);
   const lost = o.lost ? lostReason(body.lost_code, body.lost_note) : null;
   // Admin xodimning mijozi bilan gaplashsa, keyingi qadam mas'ul xodimda qoladi
-  const next = !lost && body.next ? await parseTask(db, body.next, user, at, { fallback: l.owner_id || user.tg_id }) : null;
+  let next = !lost && body.next ? await parseTask(db, body.next, user, at, { fallback: l.owner_id || user.tg_id }) : null;
   if (next && !next.note) next.note = note.slice(0, 2000) || null; // eslatmada nima gaplashilgani ko'rinsin
 
   // Aloqa uzilib, so'rov qayta yuborilgan bo'lsa, ikkinchi marta yozilmaydi
@@ -239,6 +256,11 @@ export async function saveOutcome(env, user, l, body, at) {
   const wanted = new Set((Array.isArray(body.close_tasks) ? body.close_tasks : []).map(Number));
   const close = open.map((t) => Number(t.id)).filter((t) => wanted.has(t));
   const promoted = Boolean(o.promote) && !l.in_pipeline;
+  // Keyingi qadam o'chirib yuborilsa ham mijoz izsiz yo'qolmaydi
+  if (!next && o.id === 'no_answer' && open.length === close.length) {
+    const due = await restDue(db, l, user, at);
+    if (due) next = { title: o.next.title, due, assignee: Number(l.owner_id || user.tg_id), note: note.slice(0, 2000) || null };
+  }
   // Voronkadagi mijoz keyingi qadamsiz qolmasin
   // Navbatdan chiqqan sovuq mijoz ham ("ko'tarmadi", "keyinroq") izsiz yo'qolmasin
   const mustPlan = l.in_pipeline || promoted || o.id === 'callback' || (o.id === 'no_answer' && Number(l.attempts) < 2);
