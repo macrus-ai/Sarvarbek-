@@ -10,6 +10,7 @@ import { bad } from './util.js';
 export const CHILD_TABLES = ['contact_keys', 'sheet_rows', 'activities', 'tasks', 'lead_people', 'robot_runs'];
 const SHEET_FIELDS = ['sheet_key', 'sheet_status', 'sheet_date', 'sheet_note', 'sheet_last_contact', 'wb_status', 'wb_at'];
 const CONTACT_FIELDS = ['last_contact_at', 'last_contact_by', 'last_outcome', 'attempts'];
+const ASK_FIELDS = ['ask_at', 'ask_by', 'ask_code', 'ask_reason'];
 const RANK = ['new', 'contact', 'talks'];
 
 // Botga bog'langani qoladi, bo'lmasa eskisi
@@ -46,6 +47,9 @@ export function mergeFields(k, g, openTasks) {
   } else {
     Object.assign(f, { stage: live.map((l) => l.stage).sort((a, b) => RANK.indexOf(b) - RANK.indexOf(a))[0], lost_reason: null, lost_code: null });
   }
+  // Yopish so'rovi: yopilgan yoki ishi davom etayotgan (ochiq vazifali) kartada qolmaydi, aks holda yo'qolmaydi
+  const ask = f.stage === 'lost' || openTasks.length ? null : [k, g].find((l) => l.ask_at);
+  for (const c of ASK_FIELDS) f[c] = ask?.[c] ?? null;
   const other = [k.dup_of, g.dup_of].map(Number).find((id) => id && id !== Number(k.id) && id !== Number(g.id));
   f.dup_of = other || null;
   f.search = searchText({ ...k, ...f });

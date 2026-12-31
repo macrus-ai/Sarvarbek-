@@ -24,7 +24,8 @@ function notesFrom(d) {
         data: { lead: r.lead_id, task: r.id }
       };
     }),
-    ...(d.new_leads && d.new_at > from ? [{ title: 'Yangi mijozlar', body: `Sizga ${d.new_leads} ta mijoz yuborildi`, tag: 'new', data: {} }] : [])
+    ...(d.new_leads && d.new_at > from ? [{ title: 'Yangi mijozlar', body: `Sizga ${d.new_leads} ta mijoz yuborildi`, tag: 'new', data: {} }] : []),
+    ...(d.asks && d.ask_at > from ? [{ title: 'Yopish so‘rovi', body: `${d.asks} ta biznes tasdig‘ingizni kutmoqda`, tag: 'ask', data: {} }] : [])
   ];
   // Sinov xabari: undan keyin haqiqiy eslatma ketgan bo'lsa, o'sha ko'rsatiladi
   const later = d.test_at ? within(d.test_at - 1) : [];

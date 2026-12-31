@@ -276,6 +276,14 @@ function reviveLost(ing, l, why) {
   ing.activity(l.id, 'stage', `Yo‘qotilgan mijoz qaytdi: ${why}`);
 }
 
+// Yopish so'rovi kutayotganda biznes o'zi qaytsa, so'rov bekor: admin eski sabab bilan yopib qo'ymasin
+function dropAsk(ing, l, why) {
+  if (!l.ask_at) return;
+  l.ask_at = null;
+  ing.stmts.push(ing.db.prepare('UPDATE leads SET ask_at = NULL, ask_by = NULL, ask_code = NULL, ask_reason = NULL WHERE id = ?1').bind(l.id));
+  ing.activity(l.id, 'stage', `Yopish so‘rovi bekor bo‘ldi: ${why}`);
+}
+
 // Jadval qatorlarini qabul qiladi: rows = [{ key, hash, data: { Sarlavha: qiymat } }]
 export async function ingestSheetRows(db, rows, at = now()) {
   const rowKeys = rows.map((row) => keysOfSheetRow(row.data));
@@ -341,6 +349,7 @@ export async function ingestSheetRows(db, rows, at = now()) {
     }
     // "Yo'qotildi" lid keyin javob bergan bo'lsa, qayta tiklanadi
     if (answered && l.stage === 'lost') reviveLost(ing, l, `jadvalda "${f.sheet_status}"`);
+    if (answered) dropAsk(ing, l, `jadvalda "${f.sheet_status}"`);
     ing.touch(l);
     ing.attachKeys(l, keys);
     ing.stmts.push(
@@ -394,6 +403,7 @@ export async function ingestBotBusinesses(db, list, at = now()) {
       fill(l, 'contact', contactName);
       if (!l.in_pipeline) l.in_pipeline = 1;
       if (!wasLinked && l.stage === 'lost') reviveLost(ing, l, 'botda ro‘yxatdan o‘tdi');
+      if (!wasLinked) dropAsk(ing, l, 'botda ro‘yxatdan o‘tdi');
       ing.markDup(l, ids[1]);
       ing.touch(l);
       if (!wasLinked) ing.activity(l.id, 'bot', `Botda ro‘yxatdan o‘tdi (@miqyosbot)${u.ref ? `, belgi: ${u.ref}` : ''}`);

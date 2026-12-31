@@ -474,6 +474,7 @@
     return out;
   }
 
+  const ASK_HINT = 'So‘rov adminga boradi, u tasdiqlasa yopiladi. Tasdiqlamasa, sizga qayta vazifa qo‘yiladi.';
   // "Nima bo'ldi?": aloqa natijasi va keyingi qadam bitta saqlashda
   function outcomePanel(lead, tasks, onSaved) {
     const open = tasks.filter((t) => !t.done_at);
@@ -486,7 +487,7 @@
     const reasons = choice('quick', 'chip', Object.entries(state.lostCodes), null, (v) => { code = v; });
     const closing = open.map((t) => ({ t, box: h('input', { type: 'checkbox', checked: dayIndex(t.due_at) <= dayIndex(nowSec()) ? true : null }) }));
     const nextBox = h('fieldset', null, h('legend', null, 'Keyingi qadam'), hint, title, when.el, h('p', { class: 'hint' }, 'CRM 20 daqiqa oldin eslatadi, izohingiz ham eslatmada chiqadi.'));
-    const lostBox = h('fieldset', null, h('legend', null, 'Sababi'), reasons);
+    const lostBox = h('fieldset', null, h('legend', null, 'Sababi'), reasons, isAdmin() ? null : h('p', { class: 'hint' }, ASK_HINT));
     const closeBox = closing.length ? h('fieldset', null, h('legend', null, 'Shu vazifalar bajarildi'), closing.map(({ t, box }) => h('label', { class: 'check' }, box, h('span', null, t.title, ' ', dueTag(t.due_at))))) : null;
     const saveBtn = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Saqlash');
     const details = h('div', { class: 'outcome-more', hidden: true }, note, lostBox, nextBox, closeBox,
@@ -528,7 +529,7 @@
       }));
       if (!r) return;
       draft.clear();
-      return onSaved(cur);
+      return onSaved(r.asked ? { ...cur, label: 'yopish so‘rovi adminga yuborildi' } : cur);
     } }, buttons, details);
     const draft = keepDraft(form, `out:${lead.id}`);
     drafts.delete(`out:${lead.id}:title`);
@@ -580,6 +581,23 @@
       ['end m-end', side]
     ], { phones: l.phones, name: shortName(l.name), onClick: () => openLead(l.id) });
 
+  // Xodimning yopish so'rovi va adminning javobi
+  function askBox(l, done) {
+    const answer = async (body, msg) => {
+      if (!(await run(() => api('POST', `/leads/${l.id}/ask`, { at: l.ask.at, ...body })))) return;
+      toast(msg);
+      return done();
+    };
+    return h('div', { class: 'ask-box' },
+      h('p', null, h('b', null, l.ask.reason), h('span', { class: 'muted' }, ` ${userName(l.ask.by)}, ${fmtWhen(l.ask.at)}`)),
+      isAdmin() ? h('div', { class: 'actions' },
+        h('button', { class: 'btn', type: 'button', onclick: () => {
+          const note = prompt('Xodimga nima deysiz? (yozmasangiz ham bo‘ladi)', '');
+          return note === null ? null : answer({ ok: false, note }, 'Xodimga qaytarildi, unga vazifa qo‘yildi');
+        } }, 'Xodimga qaytarish'),
+        h('button', { class: 'btn btn-warn', type: 'button', onclick: () => answer({ ok: true }, 'Yopildi') }, 'Yopish')) : null);
+  }
+
   async function renderToday(fresh) {
     const d = await run(() => api('GET', `/today?who=${whoOf()}`));
     if (!d || !fresh()) return;
@@ -591,6 +609,12 @@
         : 'Agentlar jadvali hali ulanmagan. ', h('a', { href: '#/sozlamalar', onclick: () => { state.setTab = 'jadval'; } }, 'Sozlamalarda ko‘rish')));
     }
     const add = (title, g, row, opts) => { if (g.items.length || opts?.always) out.push(section(title, g.total, g.items.map((x) => row(x)), opts)); };
+    if (d.asks?.items.length) out.push(section('Yopish so‘rovlari', d.asks.total, d.asks.items.map((l) => {
+      const li = leadRow(l);
+      li.classList.add('ask-row');
+      li.append(askBox(l, refresh));
+      return li;
+    }), { warn: true, limit: 5 }));
     // Botdan yangi kelganlar: xodimga shu yerdan bir bosishda yuboriladi (faqat admin)
     const staff = isAdmin() ? state.users.filter((u) => u.active && u.tg_id !== state.me.tg_id) : [];
     if (d.bot_new?.items.length) {
@@ -687,12 +711,12 @@
   /* ---------- Voronka ---------- */
   const SILENT = 7 * 86400;
   const PIPE_FILTERS = [
-    ['none', 'Qadamsiz', (l) => !l.next_task && !['paid', 'lost'].includes(l.stage)],
+    ['none', 'Qadamsiz', (l) => !l.next_task && !l.ask && !['paid', 'lost'].includes(l.stage)],
     ['late', 'Muddati o‘tgan', (l) => l.next_task && l.stage !== 'lost' && lateDays(l.next_task.due_at) > 0],
     ['today', 'Bugun', (l) => l.next_task && l.stage !== 'lost' && dayIndex(l.next_task.due_at) === dayIndex(nowSec())],
     ['silent', '7 kun aloqasiz', (l) => l.last_contact_at && nowSec() - l.last_contact_at > SILENT && !['paid', 'lost'].includes(l.stage)]
   ];
-  const stepTag = (l) => (l.stage === 'lost' ? null : l.next_task ? dueTag(l.next_task.due_at) : l.stage === 'paid' ? null : h('span', { class: 'no-step' }, 'qadam yo‘q'));
+  const stepTag = (l) => (l.stage === 'lost' ? null : l.ask ? h('span', { class: 'no-step' }, 'yopish so‘ralgan') : l.next_task ? dueTag(l.next_task.due_at) : l.stage === 'paid' ? null : h('span', { class: 'no-step' }, 'qadam yo‘q'));
 
   async function renderPipeline(fresh) {
     const d = await run(() => api('GET', '/pipeline'));
@@ -1104,12 +1128,13 @@
     const lostForm = h('form', { class: 'form', hidden: !opts.askLost, onsubmit: async (e) => {
       e.preventDefault();
       if (!lostCode) return toast('Sababini tanlang', true);
-      return post(`/leads/${id}/stage`, { stage: 'lost', code: lostCode, reason: lostForm.reason.value }, 'Yo‘qotildi deb belgilandi');
+      return post(`/leads/${id}/stage`, { stage: 'lost', code: lostCode, reason: lostForm.reason.value }, isAdmin() ? 'Yo‘qotildi deb belgilandi' : 'Yopish so‘rovi adminga yuborildi');
     } },
     h('b', null, 'Yo‘qotish sababi'),
     choice('quick', 'chip', Object.entries(state.lostCodes), null, (v) => { lostCode = v; }),
     h('input', { name: 'reason', class: 'field', maxlength: '500', placeholder: 'Izoh (“Boshqa” tanlansa, yozish shart)', 'aria-label': 'Izoh' }),
-    h('div', { class: 'actions' }, h('button', { class: 'btn btn-warn', type: 'submit' }, 'Yo‘qotildi')));
+    isAdmin() ? null : h('p', { class: 'hint' }, ASK_HINT),
+    h('div', { class: 'actions' }, h('button', { class: 'btn btn-warn', type: 'submit' }, isAdmin() ? 'Yo‘qotildi' : 'Yopishni so‘rash')));
     // Botdagi biznesning bosqichi bot holatidan: qo'lda faqat "Yo'qotildi" (va undan qaytarish)
     const manualStages = l.stage === 'lost'
       ? [{ id: 'contact', label: 'Qayta tiklash' }]
@@ -1123,7 +1148,7 @@
         }
       }, s.label)));
     const autoNote = l.bot && l.stage !== 'lost' ? h('span', { class: 'muted' }, 'Bosqich botdan avtomatik') : null;
-    const pipeBtn = l.stage === 'lost' ? null : l.in_pipeline
+    const pipeBtn = l.stage === 'lost' || (l.in_pipeline && !isAdmin()) ? null : l.in_pipeline
       ? h('button', { class: 'btn', type: 'button', onclick: () => post(`/leads/${id}/pipeline`, { on: false }, 'Bazaga qaytarildi') }, 'Voronkadan bazaga qaytarish')
       : h('button', { class: 'btn', type: 'button', onclick: () => post(`/leads/${id}/pipeline`, { on: true }, 'Voronkaga qo‘shildi') }, 'Voronkaga qo‘shish');
 
@@ -1340,6 +1365,7 @@
           isAdmin() && l.dup.id ? h('div', null, h('button', { class: 'btn', type: 'button', onclick: openMerge }, 'Birlashtirish')) : null) : null,
         h('div', { class: 'state-row' }, stageBtns, autoNote, isAdmin() ? ownerSel : null),
         l.stage === 'lost' && l.lost_reason ? h('p', { class: 'lost-why' }, `Yo‘qotish sababi: ${l.lost_reason}`) : null,
+        l.ask_at ? h('div', { class: 'warnbox' }, isAdmin() ? 'Xodim yopishni so‘rayapti' : 'Yopish so‘rovi admin tasdig‘ini kutmoqda. Ishni davom ettirsangiz, so‘rov bekor bo‘ladi.', askBox({ id, ask: { at: l.ask_at, by: l.ask_by, reason: l.ask_reason } }, reload)) : null,
         lostForm,
         d.people.length ? h('section', { class: 'sec' }, h('ul', { class: 'people' }, d.people.map(personRow)), fold('Yana odam qo‘shish', null, newPerson.restored, newPerson.f)) : fold('Kim bilan gaplashamiz', 'ismi, lavozimi, telefoni', newPerson.restored, newPerson.f),
         sec('Nima bo‘ldi?', outcomePanel(l, d.tasks, (o) => reload(`Saqlandi: ${o.label}`)), lastLine),

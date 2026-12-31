@@ -39,12 +39,42 @@ export function lostReason(code, note) {
 }
 
 // Lidni "Yo'qotildi" qiladi va ochiq vazifalarini yopadi. Sovuq bazadagi lid voronkaga chiqarilmaydi.
-export function lostStmts(db, l, reason, userId, at) {
+export function lostStmts(db, l, reason, userId, at, by = '') {
   return [
-    db.prepare("UPDATE leads SET stage = 'lost', lost_reason = ?1, lost_code = ?2, updated_at = ?3 WHERE id = ?4").bind(reason.text, reason.code, at, l.id),
+    db.prepare("UPDATE leads SET stage = 'lost', lost_reason = ?1, lost_code = ?2, updated_at = ?3, ask_at = NULL, ask_by = NULL, ask_code = NULL, ask_reason = NULL WHERE id = ?4").bind(reason.text, reason.code, at, l.id),
     db.prepare('UPDATE tasks SET done_at = ?1 WHERE lead_id = ?2 AND done_at IS NULL').bind(at, l.id),
-    activityStmt(db, l.id, 'stage', `Bosqich: ${l.in_pipeline ? stageLabel(l.stage) : 'Baza'} → ${stageLabel('lost')}. Sabab: ${reason.text}`, at, userId, `lost:${reason.code}`)
+    activityStmt(db, l.id, 'stage', `Bosqich: ${l.in_pipeline ? stageLabel(l.stage) : 'Baza'} → ${stageLabel('lost')}. Sabab: ${reason.text}${by}`, at, userId, `lost:${reason.code}`)
   ];
+}
+
+/* ---------- Yopish so'rovi ---------- */
+// Xodim mijozni o'zi yopolmaydi: so'rov adminning "Bugun"iga tushadi. Shu vaqtda eslatmalar to'xtaydi, robot aralashmaydi.
+// Yangi natija, vazifa, bosqich yoki mas'ul so'rovni bekor qiladi: mijoz bilan ish davom etyapti.
+export const NO_ASK = 'ask_at = NULL, ask_by = NULL, ask_code = NULL, ask_reason = NULL';
+export const closeStmts = (db, l, reason, user, at) => (user.role === 'admin' || l.stage === 'lost' ? lostStmts(db, l, reason, user.tg_id, at) : [
+  db.prepare('UPDATE leads SET ask_at = ?1, ask_by = ?2, ask_code = ?3, ask_reason = ?4, updated_at = ?1 WHERE id = ?5').bind(at, user.tg_id, reason.code, reason.text, l.id),
+  db.prepare('UPDATE tasks SET done_at = ?1 WHERE lead_id = ?2 AND done_at IS NULL').bind(at, l.id),
+  activityStmt(db, l.id, 'stage', `Yopishni so‘radi. Sabab: ${reason.text}`, at, user.tg_id)
+]);
+
+// Admin javobi. ok: yopiladi (hisobotda so'ragan xodimniki bo'lib sanaladi), aks holda xodimga qayta bog'lanish vazifasi qo'yiladi
+export async function answerAsk(env, user, l, body, at) {
+  const db = env.DB;
+  // at: admin ko'rgan so'rov. Shu orada xodim ishni davom ettirgan yoki qayta so'ragan bo'lsa, eskisiga javob o'tmaydi
+  if (!l.ask_at || Number(body.at) !== Number(l.ask_at)) throw new HttpError(409, 'Bu so‘rov o‘zgargan yoki hal qilingan. Sahifani yangilang');
+  if (body.ok === true) {
+    await db.batch(lostStmts(db, l, { code: l.ask_code, text: l.ask_reason }, Number(l.ask_by), at, `. Admin tasdiqladi: ${user.name}`));
+    return { ok: true };
+  }
+  const note = String(body.note ?? '').trim().slice(0, 1000);
+  const owner = l.owner_id && (await db.prepare('SELECT 1 AS x FROM crm_users WHERE tg_id = ?1 AND active = 1').bind(l.owner_id).first()) ? Number(l.owner_id) : user.tg_id;
+  const [due] = await slotsFor(db, owner, 1, at);
+  await db.batch([
+    db.prepare(`UPDATE leads SET in_pipeline = 1, updated_at = ?1, ${NO_ASK} WHERE id = ?2`).bind(at, l.id),
+    addTaskStmt(db, l.id, { title: 'Yana bog‘lanish: admin yopmadi', due, assignee: owner, note: note || `Yopish sababi: ${l.ask_reason}` }, user, at),
+    activityStmt(db, l.id, 'stage', `Yopish so‘rovi qaytarildi${note ? `: ${note}` : ''}`, at, user.tg_id)
+  ]);
+  return { ok: true };
 }
 
 export async function checkAssignee(db, id) {
@@ -81,7 +111,7 @@ export function assignStmts(db, ids, owner, name, user, at) {
     db
       .prepare(
         `UPDATE leads SET owner_id = ?2, assigned_at = ?3, assigned_by = ?4, in_pipeline = 1, updated_at = ?3,
-           stage = CASE WHEN stage = 'lost' THEN 'new' ELSE stage END, lost_reason = NULL, lost_code = NULL,
+           stage = CASE WHEN stage = 'lost' THEN 'new' ELSE stage END, lost_reason = NULL, lost_code = NULL, ask_at = NULL, ask_by = NULL, ask_code = NULL, ask_reason = NULL,
            queue_by = NULL, queue_at = NULL, queue_skip_at = NULL WHERE id ${IN}`
       )
       .bind(list, owner, at, user.tg_id),
@@ -198,7 +228,8 @@ export async function dueInfo(env, user, at) {
     .first();
   // pushed_at, new_at, test_at: fon skripti (public/sw.js) qaysi birini ko'rsatishni shundan biladi
   const testAt = await env.DB.prepare('SELECT MAX(test_at) AS x FROM push_subs WHERE token_hash = ?1 AND test_at > ?2').bind(user.hash || '', at - 120).first('x');
-  return { due: await dueCount(env, user, at), at, reminders: results.reverse(), new_leads: Number(fresh.n), new_at: Number(fresh.new_at) || null, test_at: Number(testAt) || null };
+  const ask = user.role === 'admin' ? await env.DB.prepare('SELECT COUNT(*) AS n, MAX(ask_at) AS at FROM leads WHERE ask_at IS NOT NULL').first() : null;
+  return { due: await dueCount(env, user, at), at, asks: Number(ask?.n) || 0, ask_at: Number(ask?.at) || null, reminders: results.reverse(), new_leads: Number(fresh.n), new_at: Number(fresh.new_at) || null, test_at: Number(testAt) || null };
 }
 
 export async function ackReminders(env, user, body, at) {
@@ -272,7 +303,7 @@ export async function saveOutcome(env, user, l, body, at) {
       .prepare(
         `UPDATE leads SET last_contact_at = ?1, last_contact_by = ?2, last_outcome = ?3, updated_at = ?1,
            attempts = CASE WHEN ?4 = 1 THEN 0 WHEN ?3 = 'no_answer' THEN attempts + 1 ELSE attempts END,
-           owner_id = COALESCE(owner_id, ?2)
+           owner_id = COALESCE(owner_id, ?2), ${NO_ASK}
          WHERE id = ?5`
       )
       .bind(at, user.tg_id, o.id, o.talked ? 1 : 0, id),
@@ -280,7 +311,7 @@ export async function saveOutcome(env, user, l, body, at) {
   ];
   for (const t of close) stmts.push(db.prepare('UPDATE tasks SET done_at = ?1 WHERE id = ?2 AND done_at IS NULL').bind(at, t));
   if (lost) {
-    if (l.stage !== 'lost') stmts.push(...lostStmts(db, l, lost, user.tg_id, at));
+    if (l.stage !== 'lost') stmts.push(...closeStmts(db, l, lost, user, at));
   } else {
     // Botdagi biznesning bosqichi bot holatidan hisoblanadi: unda faqat "Yo'qotildi" bekor qilinadi
     const raise = o.promote && (l.stage === 'lost' || (l.stage === 'new' && !l.bot_tg_id));
@@ -299,14 +330,14 @@ export async function saveOutcome(env, user, l, body, at) {
   }
   await db.batch(stmts);
   if (next) await giveWithTask(db, { ...l, owner_id: l.owner_id || user.tg_id }, next.assignee, user, at);
-  return { ok: true };
+  return { ok: true, asked: Boolean(lost) && l.stage !== 'lost' && user.role !== 'admin' };
 }
 
 /* ---------- Qo'ng'iroqlar navbati ---------- */
 export const CLAIM_TTL = 2 * 3600; // navbatdan olib, ishlamay qo'yilgan mijoz 2 soatdan keyin bo'shaydi
 
 // Bo'sh yoki o'zimniki, telefoni bor, hali hech kim gaplashmagan va ochiq vazifasi yo'q mijozlar. ?1 = men, ?2 = band muddati, ?4 = pullik ta'rifdagilar
-const QUEUE_WHERE = `COALESCE(l.bot_tg_id, 0) NOT IN (SELECT value FROM json_each(?4)) AND l.stage != 'lost' AND l.last_contact_at IS NULL
+const QUEUE_WHERE = `COALESCE(l.bot_tg_id, 0) NOT IN (SELECT value FROM json_each(?4)) AND l.stage != 'lost' AND l.ask_at IS NULL AND l.last_contact_at IS NULL
   AND (l.owner_id IS NULL OR l.owner_id = ?1)
   AND (l.queue_by IS NULL OR l.queue_by = ?1 OR COALESCE(l.queue_at, 0) < ?2)`;
 const NO_TASK = ' AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL)';

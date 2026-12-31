@@ -134,7 +134,7 @@ export async function planRobots(env, at) {
       `SELECT l.id, l.bot_tg_id, l.owner_id, l.last_contact_at, l.dup_of,
          (SELECT MIN(t.due_at) FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL) AS open_due,
          (SELECT MAX(t.done_at) FROM tasks t WHERE t.lead_id = l.id) AS last_done
-       FROM leads l WHERE l.in_pipeline = 1 AND l.stage != 'lost' AND (l.bot_tg_id IS NOT NULL OR l.last_contact_at IS NOT NULL)`
+       FROM leads l WHERE l.in_pipeline = 1 AND l.stage != 'lost' AND l.ask_at IS NULL AND (l.bot_tg_id IS NOT NULL OR l.last_contact_at IS NOT NULL)`
     )
     .all();
   const states = env.BOT_DB && leads.some((l) => l.bot_tg_id) ? await businessStates(env.BOT_DB) : new Map();

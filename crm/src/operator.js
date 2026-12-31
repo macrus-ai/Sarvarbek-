@@ -126,7 +126,7 @@ export async function distribute(env, at) {
     if (!claim.meta.changes) continue;
     let ids = [];
     try {
-      const have = Number(await db.prepare("SELECT COUNT(*) AS n FROM leads WHERE owner_id = ?1 AND last_contact_at IS NULL AND stage != 'lost'").bind(id).first('n'));
+      const have = Number(await db.prepare("SELECT COUNT(*) AS n FROM leads WHERE owner_id = ?1 AND last_contact_at IS NULL AND stage != 'lost' AND ask_at IS NULL").bind(id).first('n'));
       const need = Number(o.auto_leads) - have;
       if (need > 0) ids = await pickLeads(env, need, at);
       const stmts = [db.prepare('UPDATE operators SET last_at = ?1, last_count = ?2 WHERE tg_id = ?3').bind(at, ids.length, id)];
