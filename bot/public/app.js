@@ -37,7 +37,10 @@
       emptyFiltered: 'Bu filtr bo‘yicha reklama vazifasi topilmadi.',
       slotsLeft: (n) => `${n} ta o‘rin bor`,
       full: 'O‘rinlar to‘lgan',
-      value: 'Mahsulot qiymati',
+      value: 'Sovg‘a qiymati',
+      barterWorth: (s) => `${s}lik sovg‘a`,
+      barterNote: '🤝 Bu barter: reklama evaziga pul emas, mahsulot yoki xizmat olasiz.',
+      barterConfirm: 'Bu barter, to‘lov pulda emas. Davom etasizmi?',
       valueMoney: 'To‘lov (har bir blogerga)',
       dealBarter: '🤝 Barter',
       dealMoney: '💵 Pul',
@@ -422,7 +425,10 @@
       emptyFiltered: 'По этим фильтрам заданий нет.',
       slotsLeft: (n) => `Осталось мест: ${n}`,
       full: 'Мест нет',
-      value: 'Стоимость продукта',
+      value: 'Стоимость подарка',
+      barterWorth: (s) => `подарок на ${s}`,
+      barterNote: '🤝 Это бартер: за рекламу вы получаете не деньги, а товар или услугу.',
+      barterConfirm: 'Это бартер, оплата не деньгами. Продолжить?',
       valueMoney: 'Оплата (каждому блогеру)',
       dealBarter: '🤝 Бартер',
       dealMoney: '💵 Деньги',
@@ -1223,7 +1229,7 @@
       .join('')}</div></div>`;
   };
   const ugcBadge = (c) => (c.contentMode === 'ugc' ? `<span class="deal deal-ugc">${esc(t('ugcTag'))}</span>` : '');
-  const dealRow = (c) => `<span class="deal-value">${dealTag(c)}${ugcBadge(c)}<span class="value">${money(c.value)}</span></span>`;
+  const dealRow = (c) => `<span class="deal-value">${dealTag(c)}${ugcBadge(c)}<span class="value">${c.dealType === 'money' ? money(c.value) : esc(t('barterWorth', money(c.value)))}</span></span>`;
 
   function campaignCardHTML(c) {
     let status = `<span class="slots">${esc(t('slotsLeft', c.left))}</span>`;
@@ -1628,8 +1634,11 @@
     if (c.own && c.status !== 'active' && c.moderation !== 'rejected') ownStats += `<div class="notice notice-warn">${esc(t('reopenBlockedNote'))}</div>`;
     if (c.own && c.moderation !== 'rejected') ownStats += `<p class="muted small locked-note">${esc(t('adLockedNote'))}</p>`;
 
+    // Blogerlar barter qiymatini to'lov deb o'ylamasin: eslatma eng tepada turadi
+    const barterNote = state.role === 'blogger' && c.dealType !== 'money' ? `<div class="notice barter-note">${esc(t('barterNote'))}</div>` : '';
+
     return `<article class="detail">
-      ${image}
+      ${barterNote}${image}
       <div class="row"><span class="tag">${esc(catName(c.category))}</span>${top}</div>
       <h1 class="detail-title">${esc(c.title)}</h1>
       ${where ? `<p class="muted">${esc(where)}</p>` : ''}
@@ -2118,6 +2127,9 @@
       document.getElementById('apply-video')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
+    // Barterda bloger pul berilmasligiga so'rovdan oldin rozilik beradi
+    if (c.dealType !== 'money' && !(await confirmAction(t('barterConfirm')))) return;
+    if (state.busy) return;
     state.busy = true;
     button.disabled = true;
     const message = document.getElementById('apply-msg')?.value.trim() || '';

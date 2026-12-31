@@ -1065,6 +1065,9 @@ textarea.control { min-height: 92px; resize: vertical; }
 .deal-barter { background: var(--brand-soft); color: var(--brand); }
 .deal-money { background: var(--ok-soft); color: var(--ok); }
 .deal-ugc { background: var(--field); color: var(--text); margin-left: 4px; }
+/* Rangli qutida belgi aniq o'qilsin (ikkala rejimda ham) */
+.barter-note { background: var(--brand-soft); color: var(--text); font-weight: 600; }
+.value-box .deal { background: #fff; color: #3a30c9; }
 .check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; cursor: pointer; }
 .check input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--brand); }
 

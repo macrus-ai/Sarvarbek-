@@ -165,6 +165,7 @@ Botda birinchi marta ro‘yxatdan o‘tgan bloger "Ovoza kunlik agent jadvali" n
 - Biznes vazifa joylashda turni tanlaydi: **1. Barter** (mahsulot yoki xizmat evaziga) yoki **2. Pul** (blogerga to‘lov). `campaigns.deal_type` (`barter` / `money`), migratsiya `0017_deal_type.sql`. `value`: barterda mahsulot qiymati, pullikda bitta blogerga to‘lov.
 - Platforma pulni ushlamaydi va komissiya olmaydi: to‘lov biznes va bloger o‘rtasida bevosita.
 - Tur mini ilova, bot xabarlari, admin panel (tahrirlash, ro‘yxat, Excel) va saytdagi keyslarda ko‘rinadi. Tur yuborilmasa — barter.
+- **Barterda “pul emas”:** blogerlar barter qiymatini to‘lov deb o‘ylagani uchun vazifa sahifasining eng tepasida eslatma turadi (`barterNote`), kartochkada qiymat “… so‘mlik sovg‘a” deb, bot xabarlarida “(pul emas)” deb yoziladi. So‘rov yuborishdan oldin bloger tasdiqlash oynasida rozi bo‘ladi (`barterConfirm`).
 
 ### UGC video (kontent turi)
 
