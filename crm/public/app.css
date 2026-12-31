@@ -192,6 +192,9 @@ kbd {
 .r-plain .side b { color: var(--link); font-weight: 600; }
 .late-list > li { box-shadow: inset 3px 0 0 var(--coral); }
 .row-call { display: none; }
+.btn-send { flex: none; align-self: center; margin: 6px 10px; }
+.sec-head .head-tool { margin-left: auto; align-self: center; }
+span.head-tool { display: inline-flex; align-items: center; gap: 8px; }
 
 .banner, .warnbox { background: var(--danger-soft); color: var(--danger); padding: 10px 14px; border-radius: var(--r); }
 .banner { margin-bottom: 16px; font-weight: 500; }
@@ -553,6 +556,7 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
   .row .m-hide, .row .c:empty { display: none; }
   .r-task .c-note { display: block; }
   .r-plain .side { grid-row: 1 / span 2; }
+  .rows > li:has(.btn-send) .row-call, span.head-tool .muted:not(:only-child) { display: none; } /* nomga joy qolsin, telefon kartada bor */
   .row-call { display: grid; place-items: center; width: 48px; flex: none; color: var(--link); border-left: 1px solid var(--line); }
   .cols { display: none; }
   .pick-box { width: 46px; margin-right: -12px; }

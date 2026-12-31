@@ -588,7 +588,33 @@
         : 'Agentlar jadvali hali ulanmagan. ', h('a', { href: '#/sozlamalar', onclick: () => { state.setTab = 'jadval'; } }, 'Sozlamalarda ko‘rish')));
     }
     const add = (title, g, row, opts) => { if (g.items.length || opts?.always) out.push(section(title, g.total, g.items.map((x) => row(x)), opts)); };
+    // Botdan yangi kelganlar: xodimga shu yerdan bir bosishda yuboriladi (faqat admin)
+    const staff = isAdmin() ? state.users.filter((u) => u.active && u.tg_id !== state.me.tg_id) : [];
+    if (d.bot_new?.items.length) {
+      const whoSel = h('select', { class: 'field', 'aria-label': 'Kimga yuboriladi' }, staff.length > 1 ? h('option', { value: '' }, 'Kimga?') : null, staff.map((u) => h('option', { value: String(u.tg_id) }, u.name)));
+      const el = section('Botdan yangi kelganlar', d.bot_new.total, d.bot_new.items.map((l) => {
+        const li = leadRow(l, { side: `${fmtWhen(l.registered_at)}` });
+        if (staff.length) li.append(h('button', { class: 'btn btn-send', type: 'button', 'aria-label': `Xodimga yuborish: ${shortName(l.name)}`, onclick: async (e) => {
+          if (!whoSel.value) { toast('Avval xodimni tanlang', true); return whoSel.focus(); }
+          e.target.disabled = true;
+          const r = await run(() => api('POST', '/assign', { ids: [l.id], owner_id: Number(whoSel.value), call: true }));
+          if (!r?.ok) { e.target.disabled = false; if (r) toast('Bu mijoz boshqa xodimga berilgan', true); return; }
+          toast(`Yuborildi: ${r.name}`);
+          return refresh();
+        } }, 'Yuborish'));
+        return li;
+      }), { limit: 5 });
+      el.firstChild.append(h('span', { class: 'head-tool' }, staff.length ? [h('span', { class: 'muted' }, 'Kimga:'), whoSel] : h('span', { class: 'muted' }, 'Yuborish uchun Sozlamalarda xodim qo‘shing')));
+      out.push(el);
+    }
     add('Muddati o‘tgan', d.overdue, taskRow, { warn: true, late: true });
+    if (isAdmin() && d.overdue.total) out.at(-1).firstChild.append(h('button', { class: 'btn head-tool', type: 'button', onclick: async () => {
+      if (!confirm(`${d.overdue.total} ta vazifa bo‘sh ish vaqtlariga ko‘chadi: avval bugunga, sig‘magani keyingi ish kunlariga. Ko‘chirilsinmi?`)) return;
+      const r = await run(() => api('POST', '/tasks/overdue', { who: String(whoOf()) }));
+      if (!r) return;
+      toast([r.today && `Bugunga ${r.today} ta`, r.later && `keyingi ish kunlariga ${r.later} ta`].filter(Boolean).join(', ') + ' ko‘chirildi');
+      return refresh();
+    } }, 'Bugunga ko‘chirish'));
     add('Bugungi vazifalar', d.today, taskRow, { always: true, empty: !isAdmin() ? 'Bugunga boshqa vazifa yo‘q' : d.overdue.total ? 'Bugunga boshqa vazifa yo‘q' : 'Bugunga vazifa yo‘q. “Qo‘ng‘iroqlar” bo‘limidan yangi bizneslarga qo‘ng‘iroq qilishingiz mumkin.' });
     add('Sinov yoki ta’rif tugayapti', d.ending, (l) => leadRow(l), { warn: true });
     add('Yangi, hali gaplashilmagan', d.fresh, (l) => leadRow(l, { info: botLine(l.bot) || state.sources[l.source] || l.source }), { limit: 5 });
@@ -1552,7 +1578,8 @@
           h('dt', null, 'Botdan olingan'), h('dd', null, s.bot_pulled_at ? ago(s.bot_pulled_at) : 'Hali yo‘q')),
         s.sheet_stale ? h('p', { class: 'warnbox' }, 'Sinxron bir soatdan beri bo‘lmagan. Jadvalda Kengaytmalar → Apps Script → Triggerlar bo‘limida syncCrm triggeri borligini tekshiring.') : null,
         wb)],
-      admin && ['eksport', 'Eksport', sec('Eksport', h('p', null, 'Hamma mijozlar Excel’da ochiladigan faylda yuklanadi.'), h('a', { class: 'btn', href: '/api/export.csv' }, 'Yuklab olish (CSV)'))],
+      admin && ['eksport', 'Eksport', sec('Eksport', h('p', null, 'To‘liq zaxira uchun uchala faylni ham yuklab oling. Excel’da ochiladi (CSV).'), h('div', { class: 'actions' },
+        h('a', { class: 'btn', href: '/api/export.csv' }, 'Mijozlar'), h('a', { class: 'btn', href: '/api/export.csv?tur=tarix' }, 'Tarix'), h('a', { class: 'btn', href: '/api/export.csv?tur=vazifalar' }, 'Vazifalar')))],
       ['hisob', 'Hisob', sec('Hisob', h('p', null, `${state.me.name} · ${state.me.role === 'admin' ? 'Admin' : 'Xodim'}${state.me.login ? ` · login: ${state.me.login}` : ''}`),
         fold('Login yoki parolni o‘zgartirish', null, false,
           credentialsForm({ login: state.me.login, onDone: (r) => { state.me.login = r.login; toast('Saqlandi. Boshqa qurilmalardagi sessiyalar yopildi.'); renderSettings(); } })),

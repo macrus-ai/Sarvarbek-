@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
-import { api, createEnv, fakeTelegram, login, OWNER, req, sheetRow, syncSheet } from './helpers.js';
+import { pullBot } from '../src/sync.js';
+import { addBotBusiness, api, createEnv, fakeTelegram, login, OWNER, req, sheetRow, syncSheet } from './helpers.js';
 
 const tg = fakeTelegram();
 after(() => tg.restore());
@@ -211,4 +212,56 @@ test('0004 eski bazaga qo‘llanadi: vazifa va mas’ul mos keladi, eski vazifa 
   assert.deepEqual(db.prepare('SELECT owner_id FROM leads ORDER BY id').all().map((x) => x.owner_id), [2, null, 2, 1, 3]);
   assert.deepEqual(db.prepare('SELECT assignee_id FROM tasks ORDER BY id').all().map((x) => x.assignee_id), [2, 1, 2, 1, 3]);
   assert.deepEqual(db.prepare('SELECT remind_ack_at FROM tasks ORDER BY id').all().map((x) => x.remind_ack_at), [100, 100, null, 100, 100]);
+});
+
+test('muddati o‘tganlarni ko‘chirish: faqat admin; har kimniki o‘ziga, bo‘sh ish vaqtiga; bugungi va yo‘qotilganga tegmaydi', async () => {
+  const { env, admin, a, b, ids, assign } = await setup(5);
+  const raw = env.DB.raw;
+  await assign(ids.slice(0, 2), a);
+  await assign(ids.slice(2), b);
+  const at = now();
+  const add = (lead, who, due) => Number(raw.prepare("INSERT INTO tasks (lead_id, title, due_at, assignee_id, created_by, created_at, remind_ack_at) VALUES (?, 'V', ?, ?, ?, ?, ?)").run(lead, due, who, OWNER, at, at).lastInsertRowid);
+  const ofA = [add(ids[0], a.id, at - 3 * DAY), add(ids[1], a.id, at - 2 * DAY)];
+  const ofB = add(ids[2], b.id, at - 3 * DAY);
+  const lost = add(ids[3], b.id, at - 3 * DAY);
+  raw.prepare("UPDATE leads SET stage = 'lost' WHERE id = ?").run(ids[3]);
+  const soon = add(ids[4], b.id, at + 60);
+  const due = (id) => Number(raw.prepare('SELECT due_at FROM tasks WHERE id = ?').get(id).due_at);
+  assert.equal((await api(env, a.cookie, 'POST', '/tasks/overdue', { who: 'me' })).status, 403);
+  assert.equal((await api(env, a.cookie, 'GET', '/export.csv?tur=tarix')).status, 403);
+  let r = (await api(env, admin, 'POST', '/tasks/overdue', { who: String(a.id) })).data;
+  assert.equal(r.today + r.later, 2);
+  assert.ok(due(ofA[0]) > at && due(ofA[1]) > due(ofA[0]));
+  assert.equal(due(ofB), at - 3 * DAY);
+  r = (await api(env, admin, 'POST', '/tasks/overdue', { who: 'all' })).data;
+  assert.equal(r.today + r.later, 1);
+  assert.equal(due(ofB), due(ofA[0])); // boshqa odamning vaqti band hisoblanmaydi
+  assert.equal(due(lost), at - 3 * DAY);
+  assert.equal(due(soon), at + 60);
+  assert.equal(raw.prepare('SELECT remind_ack_at AS x FROM tasks WHERE id = ?').get(ofB).x, null);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM activities WHERE text LIKE 'Muddati o‘tgan vazifa ko‘chirildi%'").get().n, 3);
+});
+
+test('botdan yangi kelgan: faqat adminga ko‘rinadi, yuborilsa vazifa bilan xodimga o‘tadi va ro‘yxatdan chiqadi', async () => {
+  const { env, admin, a } = await setup(0);
+  const at = now();
+  env.DB.raw.exec("INSERT INTO settings (key, value) VALUES ('bot_since', '0') ON CONFLICT(key) DO UPDATE SET value = '0'");
+  const fresh = await addBotBusiness(env, { company: 'Yangi salon', registered_at: at - 3600, access_until: at + 7 * DAY });
+  await addBotBusiness(env, { company: 'Eski salon', registered_at: at - 9 * DAY, access_until: at + DAY });
+  await pullBot(env, at);
+  const get = async (cookie) => (await api(env, cookie, 'GET', '/today')).data;
+  let d = await get(admin);
+  assert.deepEqual(d.bot_new.items.map((l) => l.name), ['Yangi salon']);
+  assert.ok(!d.fresh.items.some((l) => l.name === 'Yangi salon'));
+  assert.equal((await get(a.cookie)).bot_new.total, 0);
+  const id = Number(env.DB.raw.prepare('SELECT id FROM leads WHERE bot_tg_id = ?').get(fresh).id);
+  const send = () => api(env, admin, 'POST', '/assign', { ids: [id], owner_id: a.id, call: true });
+  assert.equal((await send()).data.count, 1);
+  await send(); // ikki marta bosilsa, ikkinchi vazifa chiqmaydi
+  const tasks = env.DB.raw.prepare('SELECT * FROM tasks WHERE lead_id = ?').all(id);
+  assert.equal(tasks.length, 1);
+  assert.equal(Number(tasks[0].assignee_id), a.id);
+  assert.ok(Number(tasks[0].due_at) >= at + 1800);
+  d = await get(admin);
+  assert.equal(d.bot_new.total, 0);
 });
