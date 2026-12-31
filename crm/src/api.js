@@ -13,7 +13,7 @@ import { robotStatus, saveRobot } from './robots.js';
 import { mergeLeads, pickKept } from './merge.js';
 import { deletePerson, listPeople, parsePerson, savePerson } from './people.js';
 import { salesReport, saveDeal, savePlan, isSettled } from './sales.js';
-import { ackReminders, addTaskStmt, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, lostStmts, moveOverdue, OUTCOMES, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
+import { ackReminders, addTaskStmt, assignLeads, assignStmts, dueCount, dueInfo, giveWithTask, listTemplates, LOST_CODES, lostReason, lostStmts, moveOverdue, OUTCOMES, REST, restDue, parseTask, queueNext, queueStats, report, saveOutcome, saveTemplate } from './work.js';
 
 const PAGE = 50;
 
@@ -229,6 +229,7 @@ async function card(env, user, id, at) {
       dup_of: undefined,
       in_pipeline: Boolean(l.in_pipeline),
       effective_stage: effectiveStage(l, b, at),
+      rest: await restDue(env.DB, l, user, at).then((due) => (due ? { due, days: REST.days } : null)),
       amount_settled: Boolean(l.amount) && isSettled(l, b),
       bot: b ? { ...accessInfo(b, at), managed: isManagedId(b.tg_id) } : null,
       dup: !dup ? null : canSee(user, dup.owner_id) ? { id: Number(dup.id), name: dup.name } : HIDDEN_DUP

@@ -127,6 +127,9 @@ async function seed() {
   env.DB.raw.prepare('UPDATE leads SET dup_of = ? WHERE id = ?').run(ids[20].id, ids[30].id);
   const did = (id, outcome, by) => env.DB.raw.prepare("INSERT INTO activities (lead_id, user_id, kind, text, outcome, created_at) VALUES (?, ?, 'call', ?, ?, ?)").run(id, by, outcome, outcome, at - 60);
   ids.slice(20, 26).forEach((x, i) => did(x.id, ['no_answer', 'interested', 'thinking', 'callback', 'refused', 'no_answer'][i], 6001));
+  // 4 marta ko'tarmagan mijoz: beshinchisida 30 kunlik qayta qo'ng'iroq chiqadi
+  for (const d of [3, 2, 1]) env.DB.raw.prepare("INSERT INTO activities (lead_id, user_id, kind, text, outcome, created_at) VALUES (?, 6001, 'call', 'Ko‘tarmadi', 'no_answer', ?)").run(ids[25].id, at - d * DAY);
+  env.DB.raw.prepare("UPDATE leads SET attempts = 4, last_outcome = 'no_answer', last_contact_at = ? WHERE id = ?").run(at - 60, ids[25].id);
   // Operator shartlari va haqi: ikkita faol biznes, bittasi to'lagan (summasi tasdiqlanmagan)
   env.DB.raw.prepare('INSERT INTO operators (tg_id, auto_leads, starts, ends, bonus, pay_until) VALUES (6001, 10, ?, ?, 10000, ?)').run(ymd(at - 10 * DAY), ymd(at + 4 * DAY), ymd(at + 40 * DAY));
   for (const [b, plan] of [[b4, 'trial'], [b3, 'paid']]) {
