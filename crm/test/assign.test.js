@@ -146,8 +146,42 @@ test('eslatma: 20 daqiqa oldin chiqadi, izohi bilan; tushundim bosilsa ketadi, v
   // Sahifa yopiq bo'lgan paytda vaqti o'tgan bo'lsa ham, ochilganda chiqadi
   env.DB.raw.prepare('UPDATE tasks SET due_at = ?').run(now() - 2 * 3600);
   assert.equal((await due()).length, 1);
-  await api(env, a.cookie, 'POST', `/tasks/${t.id}/done`, {});
+  await api(env, a.cookie, 'POST', `/tasks/${t.id}/done`, { result: 'Taklif yuborildi' });
   assert.equal((await due()).length, 0);
+});
+
+test('yuborilganda muddati o‘tgan robot vazifasi bo‘sh ish vaqtiga ko‘chadi, odam qo‘ygani va kelajakdagisi o‘zgarmaydi', async () => {
+  const { env, a, ids, assign } = await setup(4);
+  const raw = env.DB.raw;
+  const at = now();
+  const add = (lead, due, by) => Number(raw.prepare("INSERT INTO tasks (lead_id, title, due_at, assignee_id, created_by, created_at, remind_ack_at) VALUES (?, 'V', ?, ?, ?, ?, ?)").run(lead, due, OWNER, by, at, at).lastInsertRowid);
+  const old = [add(ids[0], at - 3 * DAY, null), add(ids[1], at - 2 * DAY, null)];
+  const human = add(ids[2], at - DAY, OWNER);
+  const later = add(ids[3], at + 9 * DAY, null);
+  await assign(ids, a);
+  const get = (id) => raw.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+  const dues = old.map((id) => Number(get(id).due_at));
+  assert.ok(dues[0] > at && dues[1] > dues[0]);
+  for (const d of dues) {
+    const x = new Date((d + 5 * 3600) * 1000);
+    assert.ok(x.getUTCDay() !== 0 && x.getUTCHours() >= 10 && x.getUTCHours() < 16);
+  }
+  assert.equal(Number(get(human).due_at), at - DAY);
+  assert.equal(Number(get(later).due_at), at + 9 * DAY);
+  assert.ok([...old, human, later].every((id) => Number(get(id).assignee_id) === a.id && get(id).remind_ack_at === null));
+});
+
+test('oxirgi vazifa: xodim natijasiz yopa olmaydi, boshqa ochiq vazifa bo‘lsa yoki admin bo‘lsa mumkin', async () => {
+  const { env, admin, a, ids, assign } = await setup(1);
+  await assign(ids, a);
+  for (const title of ['Bir', 'Ikki']) await api(env, a.cookie, 'POST', `/leads/${ids[0]}/tasks`, { title, due_at: now() + 3600 });
+  const [x, y] = env.DB.raw.prepare('SELECT id FROM tasks ORDER BY id').all();
+  const done = (cookie, id, body = {}) => api(env, cookie, 'POST', `/tasks/${id}/done`, body);
+  assert.equal((await done(a.cookie, x.id)).status, 200);
+  for (const result of [undefined, 'ok', '   qisqa      ']) assert.equal((await done(a.cookie, y.id, { result })).status, 400);
+  assert.equal((await done(a.cookie, y.id, { result: 'Ertaga o‘zi yozadi' })).status, 200);
+  assert.equal((await done(a.cookie, y.id, { undo: true })).status, 200);
+  assert.equal((await done(admin, y.id)).status, 200);
 });
 
 test('navbat: xodimga yuborilgan telefonsiz mijoz ham chiqadi, adminning sovuq ro‘yxatida yo‘q; chiqarilgan xodimning eslatmasi adminga keladi', async () => {

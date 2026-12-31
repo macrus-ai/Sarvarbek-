@@ -4,22 +4,18 @@
 // - Mijozning ochiq vazifasi bo'lsa, robot aralashmaydi (sinov tugashi bundan mustasno: vazifa sinovdan keyinga
 //   qo'yilgan bo'lsa, kech bo'ladi). O'tkazib yuborilgani yozilmaydi, keyingi kun yana tekshiriladi.
 // - Bitta sababga bitta vazifa: robot_runs (rule, lead_id, event_key).
-// - Bir odamga kuniga ko'pi bilan DAILY_CAP ta, shoshilinchi oldin. Qolganlari keyingi kunga o'tadi.
+// - Bir odamda bajarilmagan robot vazifasi ko'pi bilan DAILY_CAP ta (eski, bugungi va keyingi kunlarniki): eskisi turganda ustiga
+//   yig'ilmaydi. Shoshilinchi oldin, qolgani joy bo'shaganda. Sinovi tugayotgani to'la bo'lsa ham kuniga URGENT_EXTRA tagacha qo'yiladi.
 // - Operatorga avto-taqsimlash yoqilgan bo'lsa (src/operator.js), hali gaplashilmagan mas'ulsiz biznesga vazifa qo'yilmaydi:
 //   u navbati bilan operatorga boradi, vazifa ham o'shanda operatorga qo'yiladi.
 // - Qolgan mas'ulsiz mijozniki adminga tushadi, mas'ul belgilanmaydi. Mijoz yuborilsa, vazifa ham o'tadi (assignStmts).
 
 import { businessStates, canDistribute } from './botdb.js';
 import { getSetting, setSetting } from './sync.js';
-import { bad, DAY, inWorkHours, now, startOfDay, ymdOf } from './util.js';
+import { bad, DAY, inWorkHours, now, slotAt, startOfDay, ymdOf } from './util.js';
 
 export const DAILY_CAP = 10;
-const FIRST_DUE = 10 * 3600;
-const STEP = 15 * 60;
-const LAST_SLOT = 23; // 15:45
-
-// Bugungi n-vazifa vaqti: 10:00 dan 15 daqiqa oraliq bilan, hozirdan kamida yarim soat keyin
-export const slotAt = (at, n) => Math.max(startOfDay(at) + FIRST_DUE, Math.ceil((at + 30 * 60) / STEP) * STEP) + Math.min(n, LAST_SLOT) * STEP;
+export const URGENT_EXTRA = 3;
 
 // Kimda bugunga nechta ochiq robot vazifasi bor
 export async function usedSlots(db, at) {
@@ -166,9 +162,18 @@ export async function planRobots(env, at) {
   found.sort((a, b) => a.order - b.order || a.sort - b.sort || a.lead - b.lead);
 
   const count = await usedSlots(db, at);
+  const { results: open } = await db.prepare('SELECT assignee_id, COUNT(*) AS n FROM tasks WHERE done_at IS NULL AND created_by IS NULL GROUP BY assignee_id').all();
+  const backlog = new Map(open.map((r) => [Number(r.assignee_id), Number(r.n)]));
+  const extra = new Map();
   return found.flatMap(({ order, sort, ...f }) => {
     const n = count.get(f.who) || 0;
-    if (n >= DAILY_CAP) return [];
+    const have = backlog.get(f.who) || 0;
+    if (have >= DAILY_CAP) {
+      const x = extra.get(f.who) || 0;
+      if (f.rule !== 'ending' || x >= URGENT_EXTRA) return [];
+      extra.set(f.who, x + 1);
+    }
+    backlog.set(f.who, have + 1);
     count.set(f.who, n + 1);
     return [{ ...f, due: slotAt(at, n) }];
   });

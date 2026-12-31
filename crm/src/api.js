@@ -482,11 +482,17 @@ async function addTask(env, user, id, body, at) {
 }
 
 async function doneTask(env, user, taskId, body, at) {
-  const { t } = await getTask(env, user, taskId);
+  const { t, l } = await getTask(env, user, taskId);
   const undo = Boolean(body.undo);
   if (Boolean(t.done_at) !== undo) return { ok: true }; // allaqachon shu holatda (ikki marta bosilgan)
-  await env.DB.prepare('UPDATE tasks SET done_at = ?1 WHERE id = ?2').bind(undo ? null : at, taskId).run();
   const result = clean(body.result, 1000);
+  // Xodim oxirgi vazifani natijasiz yopmasin: mijoz keyingi qadamsiz unutilib qoladi
+  if (!undo && !isAdmin(user) && result.length < 10 && l.stage !== 'lost') {
+    const other = await env.DB.prepare('SELECT 1 AS x FROM tasks WHERE lead_id = ?1 AND done_at IS NULL AND id != ?2 LIMIT 1').bind(t.lead_id, taskId).first();
+    const b = !other && l.bot_tg_id && env.BOT_DB ? await businessState(env.BOT_DB, l.bot_tg_id) : null;
+    if (!other && effectiveStage(l, b, at) !== 'paid') throw bad('Natijani yozing, kamida 10 ta belgi');
+  }
+  await env.DB.prepare('UPDATE tasks SET done_at = ?1 WHERE id = ?2').bind(undo ? null : at, taskId).run();
   await logActivity(env.DB, t.lead_id, 'task', `${undo ? 'Vazifa qayta ochildi' : 'Vazifa bajarildi'}: ${t.title}${result ? `. Natija: ${result}` : ''}`, user.tg_id, at);
   return { ok: true };
 }

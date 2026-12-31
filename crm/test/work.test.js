@@ -197,7 +197,7 @@ test('vazifa: ko‘chirish, o‘chirish huquqi, ikki marta bajarildi', async () 
   own(env);
   assert.equal((await api(env, manager, 'DELETE', `/tasks/${t}`)).status, 403);
   assert.equal((await api(env, manager, 'PATCH', `/tasks/${t}`, { title: 'Yangi', due_at: now() + DAY })).status, 200);
-  await api(env, manager, 'POST', `/tasks/${t}/done`, {});
+  await api(env, manager, 'POST', `/tasks/${t}/done`, { result: 'Taklif yuborildi' });
   await api(env, manager, 'POST', `/tasks/${t}/done`, {});
   assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM activities WHERE text LIKE 'Vazifa bajarildi%'").get().n, 1);
   assert.equal((await api(env, admin, 'DELETE', `/tasks/${t}`)).status, 200);

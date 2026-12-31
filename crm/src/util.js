@@ -131,3 +131,27 @@ export const inWorkHours = (at) => {
   return new Date(`${ymdOf(at)}T00:00:00Z`).getUTCDay() !== 0 && hour >= 9 && hour < 15;
 };
 export const endOfToday = (ts = now()) => Math.floor((ts + TZ) / DAY) * DAY + DAY - TZ - 1;
+
+/* ---------- CRM qo'yadigan vazifa vaqtlari ---------- */
+const FIRST_DUE = 10 * 3600;
+const STEP = 15 * 60;
+const LAST_SLOT = 23; // 15:45
+
+// Bugungi n-vazifa vaqti: 10:00 dan 15 daqiqa oraliq bilan, hozirdan kamida yarim soat keyin
+export const slotAt = (at, n) => Math.max(startOfDay(at) + FIRST_DUE, Math.ceil((at + 30 * 60) / STEP) * STEP) + Math.min(n, LAST_SLOT) * STEP;
+
+// Ish vaqtidagi (dushanba–shanba, 10:00–15:45) eng yaqin n ta bo'sh vaqt. busy: band vaqtlar
+export function freeSlots(at, n, busy = new Set()) {
+  const out = [];
+  let t = slotAt(at, 0);
+  while (out.length < n) {
+    const day = startOfDay(t);
+    if (t > day + FIRST_DUE + LAST_SLOT * STEP || new Date(`${ymdOf(t)}T00:00:00Z`).getUTCDay() === 0) {
+      t = day + DAY + FIRST_DUE;
+      continue;
+    }
+    if (!busy.has(t)) out.push(t);
+    t += STEP;
+  }
+  return out;
+}

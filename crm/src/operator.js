@@ -10,8 +10,8 @@
 
 import { businessStates, canDistribute, firstApprovals } from './botdb.js';
 import { pushUser } from './push.js';
-import { slotAt, usedSlots } from './robots.js';
-import { bad, DAY, HttpError, inWorkHours, ymdOf } from './util.js';
+import { usedSlots } from './robots.js';
+import { bad, DAY, HttpError, inWorkHours, slotAt, ymdOf } from './util.js';
 import { assignStmts, CLAIM_TTL, OUTCOMES } from './work.js';
 
 export const MAX_AUTO = 50;
