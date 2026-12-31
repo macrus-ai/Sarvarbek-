@@ -404,10 +404,29 @@
     const time = h('input', { type: 'time', class: 'field', 'aria-label': 'Soat', value: ts ? hhmm(parts(ts)) : '10:00' });
     let last = time.value;
     const setTime = (v) => { time.value = v; last = v; };
+    // "Bir soatdan keyin tering": hozirdan sanaladi. Ish vaqti (16:00) tugasa yoki yakshanba bo'lsa, keyingi ish kuni 10:00
+    const moved = h('p', { class: 'hint', role: 'status', hidden: true });
+    const soon = choice('quick', 'chip', [[30, '30 daqiqa'], [60, '1 soat'], [120, '2 soat']], null, (min) => {
+      const ts = Math.ceil((nowSec() + min * 60) / 300) * 300;
+      const p = parts(ts);
+      const at = p.hh * 60 + p.mm;
+      const sunday = (d) => (d + 4) % 7 === 0;
+      let late = at > 16 * 60;
+      day = dayIndex(ts) + (late ? 1 : 0);
+      while (sunday(day)) { day += 1; late = true; }
+      if (at < 9 * 60) late = true;
+      setTime(late ? '10:00' : hhmm(p));
+      show();
+      soon.set(min);
+      moved.hidden = !late;
+      moved.textContent = 'Bu vaqt ish vaqtidan tashqarida, eng yaqin ish vaqti qo‘yildi.';
+    });
+    const clearSoon = () => { soon.set(null); moved.hidden = true; };
     // Bo'sh qoldirilsa, oldingi soat qaytadi
-    time.addEventListener('change', () => (time.value ? (last = time.value) : (time.value = last)));
+    time.addEventListener('change', () => { clearSoon(); if (time.value) last = time.value; else time.value = last; });
     const seg = choice('seg', null, [[0, 'Bugun'], [1, 'Ertaga'], [3, '3 kun'], [7, 'Hafta']], null, (v) => { day = today + v; show(); });
     function show() {
+      clearSoon();
       dateIn.value = new Date(day * 86400000).toISOString().slice(0, 10);
       seg.set(day - today);
       // Bugun uchun o'tib ketgan soat taklif qilinmasin
@@ -416,7 +435,7 @@
     }
     dateIn.addEventListener('change', () => { if (dateIn.value) { day = Date.parse(`${dateIn.value}T00:00:00Z`) / 86400000; show(); } });
     if (ts) { dateIn.value = new Date(day * 86400000).toISOString().slice(0, 10); seg.set(day - today); } else show();
-    const el = h('div', { class: 'when-pick' }, seg, dateIn, time);
+    const el = h('div', { class: 'when-pick' }, soon, seg, dateIn, time, moved);
     return { el, value: () => { const [hh, mm] = (time.value || last).split(':').map(Number); return day * 86400 - TZ + hh * 3600 + mm * 60; }, setDays: (d) => { day = today + d; if (!ts) setTime('10:00'); show(); } };
   }
   function assigneeSelect(selected) {
@@ -1044,9 +1063,9 @@
     const scroll = state.openId === id && !drawer.hidden ? drawer.scrollTop : 0;
     state.openId = id;
     const l = d.lead;
-    const reload = async (msg) => {
+    const reload = async (msg, more) => {
       if (msg) toast(msg);
-      if (state.openId === id && !drawer.hidden) await openLead(id);
+      if (state.openId === id && !drawer.hidden) await openLead(id, more);
       refresh();
     };
     const post = async (path, body, msg, method = 'POST') => { if (await run(() => api(method, path, body))) return reload(msg); };
@@ -1172,8 +1191,16 @@
       const li = h('li', { class: t.done_at ? 'done' : '' });
       const show = (el) => { more.replaceChildren(el); more.hidden = false; el.querySelector('input')?.focus(); };
       const askDone = () => {
-        const f = h('form', { class: 'actions', onsubmit: (e) => { e.preventDefault(); return post(`/tasks/${t.id}/done`, { undo: false, result: f.result.value.trim() }, 'Bajarildi'); } },
-          h('input', { name: 'result', class: 'field grow', maxlength: '1000', placeholder: 'Natija (ixtiyoriy)', 'aria-label': 'Natija' }),
+        // Xodim oxirgi vazifani natijasiz yopmaydi, keyin keyingi qadam so'raladi (server ham tekshiradi: api.js doneTask)
+        const last = !isAdmin() && openTasks.length === 1 && !['lost', 'paid'].includes(l.effective_stage);
+        const f = h('form', { class: 'actions', onsubmit: async (e) => {
+          e.preventDefault();
+          const result = f.result.value.trim();
+          if (last && result.length < 10) { toast('Natijani yozing, kamida 10 ta belgi', true); return f.result.focus(); }
+          if (!(await run(() => api('POST', `/tasks/${t.id}/done`, { undo: false, result })))) return;
+          return reload('Bajarildi', last ? { askNext: true } : undefined);
+        } },
+          h('input', { name: 'result', class: 'field grow', maxlength: '1000', placeholder: last ? 'Natija: nima bo‘ldi?' : 'Natija (ixtiyoriy)', 'aria-label': 'Natija' }),
           h('button', { class: 'btn btn-primary', type: 'submit' }, 'Bajarildi'),
           h('button', { class: 'btn', type: 'button', onclick: () => { more.hidden = true; box.checked = false; } }, 'Bekor'));
         show(f);
@@ -1288,7 +1315,8 @@
         d.people.length ? h('section', { class: 'sec' }, h('ul', { class: 'people' }, d.people.map(personRow)), fold('Yana odam qo‘shish', null, newPerson.restored, newPerson.f)) : fold('Kim bilan gaplashamiz', 'ismi, lavozimi, telefoni', newPerson.restored, newPerson.f),
         sec('Nima bo‘ldi?', outcomePanel(l, d.tasks, (o) => reload(`Saqlandi: ${o.label}`)), lastLine),
         sec('Vazifalar', openTasks.length ? h('ul', { class: 'tasklist' }, openTasks.map(taskItem)) : h('p', { class: 'empty' }, 'Ochiq vazifa yo‘q.'),
-          fold('Vazifa qo‘shish', null, taskText, taskForm),
+          opts.askNext ? h('p', { class: 'warnbox', id: 'askNext' }, 'Keyingi qadam yo‘q. Bu mijoz bilan endi nima qilasiz va qachon?') : null,
+          fold('Vazifa qo‘shish', null, taskText || opts.askNext, taskForm),
           doneTasks.length ? fold('Bajarilganlar', String(doneTasks.length), false, h('ul', { class: 'tasklist' }, doneTasks.map(taskItem))) : null),
         sec('Tarix', noteForm, timeline, allEvents),
         l.stage === 'lost' ? null : fold('Kutilayotgan to‘lov', l.amount_settled ? 'to‘langan' : l.amount ? [fmtSum(l.amount), l.pay_date ? fmtDay(l.pay_date) : null].filter(Boolean).join(' · ') : 'summa va sana', dealDraft.restored, dealForm),
@@ -1302,6 +1330,7 @@
     drawMini();
     drawer.scrollTop = scroll;
     if (opts.askLost) lostForm.scrollIntoView({ block: 'center' });
+    if (opts.askNext) { $('#askNext').scrollIntoView({ block: 'center' }); if (mouse()) taskForm.title.focus({ preventScroll: true }); }
   }
 
   /* ---------- Yangi lid ---------- */
@@ -1470,7 +1499,7 @@
           else renderSettings();
         } }), ' ta')))) : null;
     const robotSec = admin && d.robots ? sec('Avtomatik vazifalar (robotlar)',
-      h('p', null, `Har ish kuni ertalab CRM mijozlarni tekshiradi va kerak bo‘lsa vazifani o‘zi qo‘yadi. Vazifa mas’ul xodimga, mas’ul bo‘lmasa sizga tushadi (“Operator” yoqilgan bo‘lsa, navbati bilan operatorga). Bir odamga kuniga ko‘pi bilan ${d.robots.cap} ta.`),
+      h('p', null, `Har ish kuni ertalab CRM mijozlarni tekshiradi va kerak bo‘lsa vazifani o‘zi qo‘yadi. Vazifa mas’ul xodimga, mas’ul bo‘lmasa sizga tushadi (“Operator” yoqilgan bo‘lsa, navbati bilan operatorga). Bir odamda bajarilmagan robot vazifasi ${d.robots.cap} taga yetsa, yangisi qo‘yilmaydi (sinovi tugayotganlardan tashqari).`),
       h('div', { class: 'robots' }, d.robots.rules.map((r) => h('div', { class: 'form robot' },
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: r.on ? true : null, onchange: (e) => saveRobot(r, { on: e.target.checked }) }), h('span', null, h('b', null, r.label), h('br'), h('span', { class: 'hint' }, r.hint))),
         h('label', { class: 'robot-days' }, h('input', { type: 'number', min: '1', max: String(r.max), value: String(r.days), 'aria-label': `${r.label}: necha kun`, onchange: (e) => saveRobot(r, { days: Number(e.target.value) }) }), ' kun')))),

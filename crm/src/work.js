@@ -2,7 +2,7 @@
 
 import { businessStates, derivedStage } from './botdb.js';
 import { activityStmt, stageLabel } from './leads.js';
-import { bad, clean, DAY, endOfToday, HttpError, startOfDay, ymdOf } from './util.js';
+import { bad, clean, DAY, endOfToday, freeSlots, HttpError, startOfDay, ymdOf } from './util.js';
 
 // Aloqa natijalari. next — taklif qilinadigan keyingi qadam (interfeys to'ldiradi, menejer o'zgartira oladi).
 //   talked  — odam bilan gaplashildi (urinishlar hisobi 0 bo'ladi)
@@ -89,6 +89,27 @@ export function assignStmts(db, ids, owner, name, user, at) {
   ];
 }
 
+// Muddati o'tgan robot vazifalari xodimga "kechikkan" bo'lib bormasin: uning eng yaqin bo'sh ish vaqtlariga ko'chadi.
+// Odam qo'ygan vazifa va kelajakdagi muddatlarga tegilmaydi.
+async function freshDueStmts(db, ids, owner, at) {
+  const { results: old } = await db
+    .prepare('SELECT id FROM tasks WHERE done_at IS NULL AND created_by IS NULL AND due_at < ?1 AND lead_id IN (SELECT value FROM json_each(?2)) ORDER BY due_at, id')
+    .bind(at, JSON.stringify(ids))
+    .all();
+  if (!old.length) return [];
+  const { results: own } = await db.prepare('SELECT due_at FROM tasks WHERE done_at IS NULL AND assignee_id = ?1 AND due_at >= ?2').bind(owner, at).all();
+  const slots = freeSlots(at, old.length, new Set(own.map((t) => Number(t.due_at))));
+  const list = JSON.stringify(old.map((t, i) => [Number(t.id), slots[i]]));
+  return [
+    db
+      .prepare(
+        `UPDATE tasks SET due_at = (SELECT json_extract(value, '$[1]') FROM json_each(?1) WHERE json_extract(value, '$[0]') = tasks.id), remind_ack_at = NULL
+         WHERE done_at IS NULL AND id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`
+      )
+      .bind(list)
+  ];
+}
+
 export async function assignLeads(env, user, body, at) {
   const db = env.DB;
   const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(Number))].filter((n) => Number.isSafeInteger(n) && n > 0);
@@ -102,7 +123,10 @@ export async function assignLeads(env, user, body, at) {
   // Boshqa xodim ishlayotgan mijoz bexosdan olib qo'yilmasin
   const taken = move.filter((l) => l.owner_id && Number(l.owner_id) !== user.tg_id).length;
   if (taken && !body.force) return { ok: false, taken };
-  if (move.length) await db.batch(assignStmts(db, move.map((l) => Number(l.id)), owner, u.name, user, at));
+  if (move.length) {
+    const moved = move.map((l) => Number(l.id));
+    await db.batch([...assignStmts(db, moved, owner, u.name, user, at), ...(await freshDueStmts(db, moved, owner, at))]);
+  }
   return { ok: true, count: move.length, name: u.name };
 }
 

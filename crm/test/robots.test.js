@@ -2,7 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { DAILY_CAP, runRobots } from '../src/robots.js';
+import { DAILY_CAP, runRobots, URGENT_EXTRA } from '../src/robots.js';
+import { freeSlots } from '../src/util.js';
 import { pullBot } from '../src/sync.js';
 import { addBotBusiness, addBotCampaign, api, createEnv, fakeTelegram, login, OWNER, req, sheetRow, syncSheet } from './helpers.js';
 
@@ -107,7 +108,28 @@ test('kunlik chegarada shoshilinch vazifa eski sinovlardan oldin turadi', async 
   const urgent = await biz({ registered_at: MON - 3 * DAY });
   assert.equal(await runRobots(env, MON), DAILY_CAP);
   assert.equal(Number(raw.prepare('SELECT lead_id FROM tasks ORDER BY due_at LIMIT 1').get().lead_id), urgent);
+  raw.exec(`UPDATE tasks SET done_at = ${MON + H} WHERE lead_id != ${urgent}`);
   assert.equal(await runRobots(env, MON + DAY), 3);
+});
+
+test('eski vazifalar turganda ustiga yig‘ilmaydi; joy bo‘shasa farqi qo‘yiladi; sinovi tugayotgani kuniga 3 tagacha o‘tadi', async () => {
+  const { env, raw, biz, tasks } = await setup();
+  for (let i = 0; i < DAILY_CAP + 6; i++) await biz({ registered_at: MON - 20 * DAY + i, access_until: MON - 5 * DAY });
+  assert.equal(await runRobots(env, MON), DAILY_CAP);
+  assert.equal(await runRobots(env, MON + DAY), 0); // hammasi hali ochiq
+  raw.exec('UPDATE tasks SET done_at = 1 WHERE id IN (SELECT id FROM tasks ORDER BY id LIMIT 2)');
+  assert.equal(await runRobots(env, MON + 2 * DAY), 2);
+  for (let i = 0; i < URGENT_EXTRA + 2; i++) await biz({ registered_at: MON - 4 * DAY + i, access_until: MON + 5 * DAY });
+  assert.equal(await runRobots(env, MON + 3 * DAY), URGENT_EXTRA);
+  assert.ok(tasks().slice(-URGENT_EXTRA).every((t) => /Sinov tugayapti/.test(t.title)));
+});
+
+test('bo‘sh vaqtlar: band vaqt, 15:45 dan keyin va yakshanba o‘tkaziladi', () => {
+  const ten = MON - 300 + H;
+  assert.deepEqual(freeSlots(MON, 3, new Set([ten + 900])), [ten, ten + 1800, ten + 2700]);
+  assert.deepEqual(freeSlots(MON + 8 * H, 1), [ten + DAY]); // 17:05
+  assert.deepEqual(freeSlots(MON - 2 * DAY + 8 * H, 1), [ten]); // shanba kechqurun
+  assert.equal(freeSlots(MON, 25)[24], ten + DAY);
 });
 
 test('7 kun jimlik: mas‘ulga, kuniga chegara bilan, qolgani ertaga; hech gaplashilmagan navbatda qoladi', async () => {
@@ -124,6 +146,7 @@ test('7 kun jimlik: mas‘ulga, kuniga chegara bilan, qolgani ertaga; hech gapla
   assert.equal(new Set(list.map((t) => Number(t.due_at))).size, DAILY_CAP);
   assert.ok(!list.some((t) => ids.slice(0, 3).includes(Number(t.lead_id))));
   // Ertasiga faqat endi 7 kun to'lgani
+  raw.exec(`UPDATE tasks SET done_at = ${MON + H}`);
   assert.equal(await runRobots(env, MON + DAY), 1);
 });
 
@@ -131,6 +154,7 @@ test('chegaradan oshgani ertasi kuni qo‘yiladi; natijasiz yopilgan vazifadan 7
   const { env, cold, raw } = await setup();
   await cold(DAILY_CAP + 2, { last: MON - 8 * DAY });
   assert.equal(await runRobots(env, MON), DAILY_CAP);
+  raw.prepare('UPDATE tasks SET done_at = ? WHERE id != (SELECT MIN(id) FROM tasks)').run(MON + 6 * DAY);
   assert.equal(await runRobots(env, MON + DAY), 2);
   raw.prepare('UPDATE tasks SET done_at = ? WHERE id = (SELECT MIN(id) FROM tasks)').run(MON + DAY);
   assert.equal(await runRobots(env, MON + 4 * DAY), 0);

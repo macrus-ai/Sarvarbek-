@@ -14,7 +14,7 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
 
 1. **Hisob ochish.** Admin Sozlamalar → "Yangi xodim" da ism, login va parol beradi (Telegram ID ixtiyoriy). CRM login va parolni nusxa olish uchun bir marta ko'rsatadi.
 2. **Bo'sh boshlanish.** Xodim faqat o'ziga biriktirilgan mijozni ko'radi. Yangi hisobda hech narsa yo'q. Mas'ulsiz mijozlar faqat adminga ko'rinadi.
-3. **Mijoz yuborish.** Admin Baza bo'limida mijozlarni belgilaydi yoki "Bo'sh mijozlardan tanlash: 10 ta" ni bosadi, xodimni tanlab "Yuborish" ni bosadi (bir martada 200 tagacha). Tez tanlash faqat bo'sh mijozlarni oladi: gaplashilgan, boshqa xodimdagi, rad etgan, yo'qotilgan, qo'shilgan va to'laganlar o'tkazib yuboriladi (qo'lda belgilasa bo'ladi). Yuborilgan mijoz voronkaga chiqadi, yo'qotilgani qayta "Yangi" bo'ladi, ochiq vazifalari yangi xodimga o'tadi. Boshqa xodimdagi mijoz faqat tasdiqdan keyin ko'chadi.
+3. **Mijoz yuborish.** Admin Baza bo'limida mijozlarni belgilaydi yoki "Bo'sh mijozlardan tanlash: 10 ta" ni bosadi, xodimni tanlab "Yuborish" ni bosadi (bir martada 200 tagacha). Tez tanlash faqat bo'sh mijozlarni oladi: gaplashilgan, boshqa xodimdagi, rad etgan, yo'qotilgan, qo'shilgan va to'laganlar o'tkazib yuboriladi (qo'lda belgilasa bo'ladi). Yuborilgan mijoz voronkaga chiqadi, yo'qotilgani qayta "Yangi" bo'ladi, ochiq vazifalari yangi xodimga o'tadi (muddati o'tgan robot vazifasi uning eng yaqin bo'sh ish vaqtiga ko'chadi). Boshqa xodimdagi mijoz faqat tasdiqdan keyin ko'chadi.
 4. **Suhbat.** Xodim "Nima bo'ldi?" da natijani tanlaydi va izoh yozadi (suhbat bo'lgan bo'lsa, izoh shart). Keyingi qadamga aniq kun va soat qo'yadi. Izoh vazifaga ham yoziladi.
 5. **Eslatma.** Vaqtidan 20 daqiqa oldin ovoz bilan tepada bitta kichik oyna chiqadi (15 soniyada yopiladi, bir nechta eslatma ham bitta oynada). Ko‘rilmagan eslatmalar tepadagi qo‘ng‘iroqchada: soni ko‘rinadi, bosilsa ro‘yxat ochiladi, "✓" (Tushundim) bosilguncha turadi. Muddat yoki bajaruvchi o'zgarsa, eslatma qaytadan chiqadi.
    - CRM ochiq bo'lsa, sahifa har 30 soniyada tekshiradi. CRM yopiq bo'lsa, qurilmaga **push-bildirishnoma** keladi (pastdagi bo'lim).
@@ -73,6 +73,8 @@ CRM dizayni saytnikidan ataylab farq qiladi: bu kun bo'yi ishlatiladigan asbob. 
 | Raqam noto'g'ri | Instagram yoki Telegramga yozish | O'z joyida |
 | Xabar yozdim | Javobini so'rash, 2 kunda | O'z joyida |
 
+- Muddat uchun "30 daqiqa", "1 soat", "2 soat" tugmalari bor (hozirdan). 16:00 dan oshsa yoki yakshanbaga tushsa, keyingi ish kuni 10:00 qo'yiladi.
+- Vazifa alohida yopilsa: mijozning oxirgi ochiq vazifasini xodim natijasiz (kamida 10 belgi) yopa olmaydi, keyin CRM keyingi qadamni so'raydi. Admin, yo'qotilgan va to'lagan mijoz uchun ixtiyoriy.
 - Hammasi bitta amalda saqlanadi (`src/work.js` `saveOutcome`). Voronkadagi mijoz keyingi qadamsiz qolmaydi.
 - Mas'ulsiz mijoz birinchi ishlagan xodimniki bo'ladi.
 - Botdagi biznesning bosqichi natijadan o'zgarmaydi, faqat "Yo'qotildi" bo'ladi.
@@ -94,7 +96,7 @@ CRM dushanba–shanba kuni bir marta, 09:00 dan keyin mijozlarni tekshiradi va v
 - Ochiq vazifasi bor mijozga tegilmaydi. Istisno: sinov tugayapti, vazifa esa sinovdan keyinga qo'yilgan.
 - Hali hech kim gaplashmagan mijozga "Aloqa uzilib qoldi" ishlamaydi, u "Qo'ng'iroqlar" navbatida qoladi. Botdan kelgan gaplashilmagan biznesga vazifa qo'yilsa, u navbatdan "Bugun"dagi vazifalarga o'tadi.
 - Bitta sababga bitta vazifa (`robot_runs`): o'chirilgan vazifa qayta chiqmaydi.
-- Bir odamga kuniga ko'pi bilan 10 ta, shoshilinchi oldin. Mas'ulsiz mijozniki adminga tushadi. Avto-taqsimlash yoqilgan bo'lsa, hali gaplashilmagan mas'ulsiz biznesga vazifa qo'yilmaydi: u navbati bilan operatorga boradi (pastda).
+- Bir odamda bajarilmagan robot vazifasi 10 taga yetsa, yangisi qo'yilmaydi, joy bo'shasa farqi qo'yiladi (shoshilinchi oldin). Sinovi tugayotganlar bundan mustasno: to'la bo'lsa ham kuniga 3 tagacha. Mas'ulsiz mijozniki adminga tushadi. Avto-taqsimlash yoqilgan bo'lsa, hali gaplashilmagan mas'ulsiz biznesga vazifa qo'yilmaydi: u navbati bilan operatorga boradi (pastda).
 - Budilnik (`src/clock.js`) `CRM_VAPID_JWK` bo'lgandagina ishlaydi, robotlar ham shunga bog'liq.
 
 ## Operator: avto-taqsimlash va haq
