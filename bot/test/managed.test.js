@@ -109,9 +109,24 @@ test('oddiy biznesni panel orqali jamoa nomidan boshqarib bo‘lmaydi', async ()
     assert.equal(res.data.error, 'not_managed');
   }
   assert.equal((await panel('/businesses/100', { method: 'PATCH', body: BIZ })).data.error, 'not_managed');
-  // Rasmsiz vazifaga rasm qo'shiladi, mavjud rasm almashtirilmaydi
-  assert.equal((await panel(`/campaigns/${c.id}/image`, { method: 'PUT', raw: JPEG })).status, 200);
-  assert.equal((await panel(`/campaigns/${c.id}/image`, { method: 'PUT', raw: JPEG })).data.error, 'not_managed');
+});
+
+test('o‘zi joylagan biznes vazifasiga admin rasm qo‘yadi va almashtiradi, moderatsiya holati o‘zgarmaydi', async () => {
+  const biz = tgUser(100);
+  await registerBusiness(env, biz);
+  const c = (await api(env, biz, '/api/campaigns', { method: 'POST', body: AD })).data.campaign;
+  const put = () => panel(`/campaigns/${c.id}/image`, { method: 'PUT', raw: JPEG });
+  const read = async () => (await panel(`/campaigns/${c.id}`)).data.campaign;
+  assert.equal((await read()).image, null);
+  assert.equal((await put()).status, 200);
+  assert.equal(Number(tg.last('sendPhoto').body.chat_id), ADMIN);
+  const first = await read();
+  assert.ok(first.image.url);
+  assert.equal((await put()).status, 200);
+  const second = await read();
+  assert.ok(second.image.url);
+  assert.notEqual(second.image.url, first.image.url);
+  assert.equal(second.moderation, 'pending');
 });
 
 test('o‘zi ro‘yxatdan o‘tgan biznes nomidan vazifa: darhol chiqadi, biznes va bloger xabar oladi', async () => {
