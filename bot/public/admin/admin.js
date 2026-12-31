@@ -817,7 +817,7 @@
         ? `Vazifa darhol tasdiqlangan holda chiqadi, mos blogerlarga botda xabar boradi.${c.managed ? '' : ' Biznesga ham “nomingizdan vazifa joylandi” degan xabar boradi, so‘rovlar uning o‘ziga keladi. Avval u bilan kelishing.'}`
         : c.managed
           ? 'Holat va so‘rovlar o‘zgarmaydi, blogerlarga qayta xabar yuborilmaydi.'
-          : 'Saqlangach, biznesga botda “vazifangiz tahrirlandi” degan xabar boradi. Rasm, holat va so‘rovlar o‘zgarmaydi.';
+          : 'Saqlangach, biznesga botda “vazifangiz tahrirlandi” degan xabar boradi. Holat va so‘rovlar o‘zgarmaydi.';
       openDrawer(`${drawerHead(businessId ? 'Yangi vazifa' : 'Vazifani tahrirlash', `${businessId ? '' : `ID ${c.id} · `}${esc(c.business.company)}`, '')}
         <p class="notice">${notice}</p>
         <form class="edit-form" data-edit-ad="${c.id || ''}" data-business="${c.business.id}" data-managed="${c.managed ? 1 : ''}" novalidate>
@@ -844,7 +844,7 @@
           <div class="field" data-field="region" role="group" aria-label="Hudud"><span>Hudud</span><div class="checks">${regions}</div><small class="muted">Bir nechta hududni belgilash mumkin</small><em class="err" hidden></em></div>
           ${field('city', 'Shahar yoki manzil', input('city', c.city, `maxlength="${L.cityMax}" placeholder="Ixtiyoriy"`))}
           ${field('description', 'Tavsif', `<textarea class="control" name="description" rows="5" maxlength="${L.descriptionMax}" placeholder="Ixtiyoriy">${esc(c.description)}</textarea>`)}
-          ${c.managed || businessId ? field('image', c.image ? 'Rasmni almashtirish' : 'Rasm', '<input class="control" name="image" type="file" accept="image/*">', 'Ixtiyoriy, lekin rasmli vazifa yaxshiroq ko‘rinadi') : ''}
+          ${field('image', c.image ? 'Rasmni almashtirish' : 'Rasm', '<input class="control" name="image" type="file" accept="image/*">', c.image ? 'Tanlanmasa, hozirgi rasm qoladi' : 'Ixtiyoriy, lekin rasmli vazifa yaxshiroq ko‘rinadi')}
           <div class="btn-row sticky-actions">
             <button type="button" class="btn btn-soft" data-act="${businessId ? 'open-user' : 'open-ad'}" data-id="${businessId || c.id}">Bekor qilish</button>
             <button type="submit" class="btn btn-primary">${icon('check')}<span>${businessId ? 'Vazifani joylash' : 'Saqlash'}</span></button>

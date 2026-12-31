@@ -746,7 +746,7 @@ export function disableAdNotifications(db, ids) {
 }
 
 // Admin kampaniyani yopadi (egasidan qat'i nazar). Yopilgan kampaniyani qaytaradi.
-// Admin vazifani tahrirlaydi (rasm, holat va moderatsiya o'zgarmaydi)
+// Admin vazifani tahrirlaydi (holat va moderatsiya o'zgarmaydi; rasm alohida: setCampaignImage)
 export async function updateCampaignByAdmin(db, id, c) {
   const res = await db
     .prepare(

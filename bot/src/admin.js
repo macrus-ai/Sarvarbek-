@@ -13,7 +13,7 @@ import {
 import { catLabel, followersLabel, nicheLabel, regionLabel, tr, videoStyleLabel, viewsFacts } from './i18n.js';
 import { forgetImage, imageOut, statsImageUrl } from './images.js';
 import {
-  createClaim, createManagedBusiness, decideForManaged, decideResultForManaged, getManaged, updateManagedBusiness
+  createClaim, createManagedBusiness, decideForManaged, decideResultForManaged, updateManagedBusiness
 } from './managed.js';
 import { complaintOut, resultOut, validateReview } from './results.js';
 import { AppError, MOD_CHAT_KEYS, closeUnanswered, moderate, moderateCampaign, sendAdCard } from './services.js';
@@ -684,13 +684,12 @@ async function route(ctx, admin, method, path, url, request) {
     }
     return json({ id }, 201);
   }
-  // Vazifa rasmi: jamoa boshqaradigan biznesniki, boshqalarda faqat rasmsiz vazifaga (egasining rasmi
-  // almashtirilmaydi). Rasm adminning bot bilan chatiga yuklanadi.
+  // Vazifa rasmi: admin istalgan vazifaga rasm qo'yadi yoki borini almashtiradi (biznesning o'zi almashtira olmaydi).
+  // Rasm adminning bot bilan chatiga yuklanadi. Biznesga xabar tahrirning o'zidan (PATCH) boradi.
   if (method === 'PUT' && (m = path.match(/^\/api\/admin\/campaigns\/(\d+)\/image$/))) {
     const id = Number(m[1]);
     const current = await getCampaign(db, id, 0);
     if (!current) throw new AppError('not_found', 404);
-    if (current.image_key) await getManaged(db, current.business_id);
     const me = await getUser(db, admin.id);
     const image = await uploadImage(ctx, { tg_id: admin.id, lang: me?.lang }, current, await readImage(request));
     await setCampaignImage(db, id, current.business_id, image);
