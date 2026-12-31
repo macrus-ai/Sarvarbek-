@@ -468,7 +468,7 @@ const uz = {
       [
         `«${esc(c.title)}» · ${esc(catLabel(c.category, 'uz'))}`,
         `🏪 ${esc(c.business_name)}`,
-        c.deal_type === 'money' ? `💵 Pullik reklama: har bir blogerga ${fmtNum(c.value)} so‘m` : `🤝 Barter: ${fmtNum(c.value)} so‘mlik mahsulot yoki xizmat bepul beriladi. <b>Pul to‘lanmaydi</b>`,
+        c.deal_type === 'money' ? `💵 Pullik reklama: har bir blogerga ${fmtNum(c.value)} so‘m` : `🤝 Barter: ${fmtNum(c.value)} so‘mlik mahsulot yoki xizmat (pul emas)`,
         ugcLine(c, 'uz'),
         `📝 ${esc(c.format)} · ${c.days} kun`,
         regionLine(c.region, 'uz'),
@@ -484,7 +484,7 @@ const uz = {
       `📢 <b>Sizga mos ochiq reklama vazifalari: ${total} ta</b>`,
       '',
       ads
-        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Pullik' : '🤝 Barter'}${ugcTag(c, 'uz')}: ${fmtNum(c.value)} ${c.deal_type === 'money' ? 'so‘m' : 'so‘mlik mahsulot yoki xizmat (pul berilmaydi)'}`)
+        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Pullik' : '🤝 Barter'}${ugcTag(c, 'uz')}: ${fmtNum(c.value)} ${c.deal_type === 'money' ? 'so‘m' : 'so‘mlik mahsulot yoki xizmat (pul emas)'}`)
         .join('\n\n'),
       total > ads.length ? `\n…va yana ${total - ads.length} ta. Hammasi ilovada.` : '',
       '',
@@ -608,7 +608,7 @@ const uz = {
       `Kelishilgan format: ${esc(a.format)}.`,
       a.deal_type === 'money'
         ? `💵 To‘lov: ${fmtNum(a.value)} so‘m. Uni biznes sizga bevosita to‘laydi, muddatini oldindan kelishib oling. Miqyos pulni ushlamaydi.`
-        : `🤝 Barter: biznes sizga ${fmtNum(a.value)} so‘mlik mahsulot yoki xizmatni bepul beradi. Pul to‘lanmaydi.`,
+        : `🤝 Barter: biznes sizga ${fmtNum(a.value)} so‘mlik mahsulot yoki xizmat beradi (pul emas).`,
       '',
       a.content_mode === 'ugc'
         ? `🎬 <b>UGC video:</b> videoni o‘z sahifangizga joylamang, biznesga topshiring. Ishlatish muddati: ${Number(a.usage_months) || 0} oy${a.ads_allowed ? ', pullik reklamada ham ishlatiladi' : ''}. Video talablari: ${specText(a, 'uz')}. Tayyor bo‘lgach, videoni shu botga yuboring: «🎬 Videoni yuborish» tugmasini bosing yoki videoni chatga tashlang. Biznes «Bajarildi» deb tasdiqlaydi yoki tuzatish so‘raydi.`
@@ -1063,7 +1063,7 @@ const ru = {
       [
         `«${esc(c.title)}» · ${esc(catLabel(c.category, 'ru'))}`,
         `🏪 ${esc(c.business_name)}`,
-        c.deal_type === 'money' ? `💵 Платная реклама: каждому блогеру ${fmtNum(c.value)} сум` : `🤝 Бартер: бесплатно товар или услуга на ${fmtNum(c.value)} сум. <b>Деньги не платят</b>`,
+        c.deal_type === 'money' ? `💵 Платная реклама: каждому блогеру ${fmtNum(c.value)} сум` : `🤝 Бартер: товар или услуга на ${fmtNum(c.value)} сум (не деньги)`,
         ugcLine(c, 'ru'),
         `📝 ${esc(c.format)} · дней: ${c.days}`,
         regionLine(c.region, 'ru'),
@@ -1078,7 +1078,7 @@ const ru = {
       `📢 <b>Открытые подходящие вам задания: ${total}</b>`,
       '',
       ads
-        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Оплата' : '🤝 Бартер'}${ugcTag(c, 'ru')}: ${c.deal_type === 'money' ? `${fmtNum(c.value)} сум` : `товар или услуга на ${fmtNum(c.value)} сум (без денег)`}`)
+        .map((c, i) => `${i + 1}. «${esc(c.title)}»\n🏪 ${esc(c.business_name)} · ${c.deal_type === 'money' ? '💵 Оплата' : '🤝 Бартер'}${ugcTag(c, 'ru')}: ${c.deal_type === 'money' ? `${fmtNum(c.value)} сум` : `товар или услуга на ${fmtNum(c.value)} сум (не деньги)`}`)
         .join('\n\n'),
       total > ads.length ? `\n…и ещё ${total - ads.length}. Все — в приложении.` : '',
       '',
@@ -1198,7 +1198,7 @@ const ru = {
       `Согласованный формат: ${esc(a.format)}.`,
       a.deal_type === 'money'
         ? `💵 Оплата: ${fmtNum(a.value)} сум. Бизнес платит вам напрямую, заранее договоритесь о сроке. Miqyos деньги не удерживает.`
-        : `🤝 Бартер: бизнес бесплатно даёт вам товар или услугу на ${fmtNum(a.value)} сум. Деньги не платят.`,
+        : `🤝 Бартер: бизнес даёт вам товар или услугу на ${fmtNum(a.value)} сум (не деньги).`,
       '',
       a.content_mode === 'ugc'
         ? `🎬 <b>UGC-видео:</b> не публикуйте видео у себя, передайте его бизнесу. Срок использования: ${Number(a.usage_months) || 0} мес.${a.ads_allowed ? ', можно в платной рекламе' : ''}. Требования к видео: ${specText(a, 'ru')}. Когда видео готово, отправьте его в этот бот: нажмите «🎬 Отправить видео» или пришлите видео в чат. Бизнес подтвердит «Выполнено» или попросит доработать.`

@@ -37,11 +37,10 @@
       emptyFiltered: 'Bu filtr bo‘yicha reklama vazifasi topilmadi.',
       slotsLeft: (n) => `${n} ta o‘rin bor`,
       full: 'O‘rinlar to‘lgan',
-      value: 'Bepul mahsulot yoki xizmat narxi',
-      barterNoMoney: '🤝 Barter: pul berilmaydi',
-      barterWorth: (s) => `${s}lik mahsulot yoki xizmat`,
-      barterNote: (s) => `Bu vazifada pul to‘lanmaydi. ${s} — biznes sizga bepul beradigan mahsulot yoki xizmatning narxi.`,
-      barterConfirm: (s) => `Bu barter: sizga PUL TO‘LANMAYDI. Reklama evaziga ${s}lik mahsulot yoki xizmatni bepul olasiz. Rozimisiz?`,
+      value: 'Sovg‘a qiymati',
+      barterWorth: (s) => `${s}lik sovg‘a`,
+      barterNote: '🤝 Bu barter: reklama evaziga pul emas, mahsulot yoki xizmat olasiz.',
+      barterConfirm: 'Bu barter, to‘lov pulda emas. Davom etasizmi?',
       valueMoney: 'To‘lov (har bir blogerga)',
       dealBarter: '🤝 Barter',
       dealMoney: '💵 Pul',
@@ -426,11 +425,10 @@
       emptyFiltered: 'По этим фильтрам заданий нет.',
       slotsLeft: (n) => `Осталось мест: ${n}`,
       full: 'Мест нет',
-      value: 'Цена бесплатного товара или услуги',
-      barterNoMoney: '🤝 Бартер: без денег',
-      barterWorth: (s) => `товар или услуга на ${s}`,
-      barterNote: (s) => `За это задание деньги не платят. ${s} — цена товара или услуги, которые бизнес даст вам бесплатно.`,
-      barterConfirm: (s) => `Это бартер: ДЕНЬГИ НЕ ПЛАТЯТ. За рекламу вы бесплатно получите товар или услугу на ${s}. Согласны?`,
+      value: 'Стоимость подарка',
+      barterWorth: (s) => `подарок на ${s}`,
+      barterNote: '🤝 Это бартер: за рекламу вы получаете не деньги, а товар или услугу.',
+      barterConfirm: 'Это бартер, оплата не деньгами. Продолжить?',
       valueMoney: 'Оплата (каждому блогеру)',
       dealBarter: '🤝 Бартер',
       dealMoney: '💵 Деньги',
@@ -1212,8 +1210,7 @@
     c.image ? `<img class="card-img" src="${esc(c.image.thumb)}" alt="" loading="lazy" decoding="async">` : '';
 
   // Vazifa turi belgisi: barter yoki pul
-  // (blogerlar barter qiymatini to'lov deb o'ylagani uchun belgida "pul berilmaydi" deb yoziladi)
-  const dealTag = (c) => `<span class="deal deal-${c.dealType === 'money' ? 'money' : 'barter'}">${esc(t(c.dealType === 'money' ? 'dealMoney' : 'barterNoMoney'))}</span>`;
+  const dealTag = (c) => `<span class="deal deal-${c.dealType === 'money' ? 'money' : 'barter'}">${esc(t(c.dealType === 'money' ? 'dealMoney' : 'dealBarter'))}</span>`;
   // UGC video talablari: bitta qator ("30 soniya · vertikal · yuz ko'rinadi · 1 ta tuzatish")
   const specSummary = (s) =>
     [
@@ -1637,13 +1634,16 @@
     if (c.own && c.status !== 'active' && c.moderation !== 'rejected') ownStats += `<div class="notice notice-warn">${esc(t('reopenBlockedNote'))}</div>`;
     if (c.own && c.moderation !== 'rejected') ownStats += `<p class="muted small locked-note">${esc(t('adLockedNote'))}</p>`;
 
+    // Blogerlar barter qiymatini to'lov deb o'ylamasin: eslatma eng tepada turadi
+    const barterNote = state.role === 'blogger' && c.dealType !== 'money' ? `<div class="notice barter-note">${esc(t('barterNote'))}</div>` : '';
+
     return `<article class="detail">
-      ${image}
+      ${barterNote}${image}
       <div class="row"><span class="tag">${esc(catName(c.category))}</span>${top}</div>
       <h1 class="detail-title">${esc(c.title)}</h1>
       ${where ? `<p class="muted">${esc(where)}</p>` : ''}
       <div class="value-box"><span>${dealTag(c)}${ugcBadge(c)} ${esc(t(c.dealType === 'money' ? 'valueMoney' : 'value'))}</span><strong>${money(c.value)}</strong></div>
-      ${c.dealType === 'money' ? `<p class="muted small">${esc(t('moneyNote'))}</p>` : state.role === 'blogger' ? `<div class="notice notice-warn">${esc(t('barterNote', money(c.value)))}</div>` : ''}
+      ${c.dealType === 'money' ? `<p class="muted small">${esc(t('moneyNote'))}</p>` : ''}
       <dl class="card meta">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${c.description ? `<section class="card"><h2 class="card-title">${esc(t('description'))}</h2><p class="pre">${linkify(c.description)}</p></section>` : ''}
       ${ugcBox}${ownStats}${status}${unmetNote}${applyField}
@@ -2128,7 +2128,7 @@
       return;
     }
     // Barterda bloger pul berilmasligiga so'rovdan oldin rozilik beradi
-    if (c.dealType !== 'money' && !(await confirmAction(t('barterConfirm', money(c.value))))) return;
+    if (c.dealType !== 'money' && !(await confirmAction(t('barterConfirm')))) return;
     if (state.busy) return;
     state.busy = true;
     button.disabled = true;
