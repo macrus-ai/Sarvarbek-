@@ -49,7 +49,7 @@ test('tasdiqlangan vazifa mos blogerlarga cron orqali boradi, mos kelmaganlarga 
   const [notice] = adNotices(201);
   assert.ok(notice, 'mos blogerga xabar bordi');
   assert.match(notice.body.text, /«Tabiiy yuz kremi»/);
-  assert.match(notice.body.text, /Mahsulot qiymati: 180\s000 so‘m/);
+  assert.match(notice.body.text, /Barter: 180\s000 so‘mlik mahsulot yoki xizmat bepul beriladi\. <b>Pul to‘lanmaydi<\/b>/);
   assert.match(notice.body.text, /Toshkent shahri/);
   assert.match(notice.body.text, /10\s000\+ obunachi/);
   const buttons = notice.body.reply_markup.inline_keyboard.flat();

@@ -37,7 +37,11 @@
       emptyFiltered: 'Bu filtr bo‘yicha reklama vazifasi topilmadi.',
       slotsLeft: (n) => `${n} ta o‘rin bor`,
       full: 'O‘rinlar to‘lgan',
-      value: 'Mahsulot qiymati',
+      value: 'Bepul mahsulot yoki xizmat narxi',
+      barterNoMoney: '🤝 Barter: pul berilmaydi',
+      barterWorth: (s) => `${s}lik mahsulot yoki xizmat`,
+      barterNote: (s) => `Bu vazifada pul to‘lanmaydi. ${s} — biznes sizga bepul beradigan mahsulot yoki xizmatning narxi.`,
+      barterConfirm: (s) => `Bu barter: sizga PUL TO‘LANMAYDI. Reklama evaziga ${s}lik mahsulot yoki xizmatni bepul olasiz. Rozimisiz?`,
       valueMoney: 'To‘lov (har bir blogerga)',
       dealBarter: '🤝 Barter',
       dealMoney: '💵 Pul',
@@ -422,7 +426,11 @@
       emptyFiltered: 'По этим фильтрам заданий нет.',
       slotsLeft: (n) => `Осталось мест: ${n}`,
       full: 'Мест нет',
-      value: 'Стоимость продукта',
+      value: 'Цена бесплатного товара или услуги',
+      barterNoMoney: '🤝 Бартер: без денег',
+      barterWorth: (s) => `товар или услуга на ${s}`,
+      barterNote: (s) => `За это задание деньги не платят. ${s} — цена товара или услуги, которые бизнес даст вам бесплатно.`,
+      barterConfirm: (s) => `Это бартер: ДЕНЬГИ НЕ ПЛАТЯТ. За рекламу вы бесплатно получите товар или услугу на ${s}. Согласны?`,
       valueMoney: 'Оплата (каждому блогеру)',
       dealBarter: '🤝 Бартер',
       dealMoney: '💵 Деньги',
@@ -1204,7 +1212,8 @@
     c.image ? `<img class="card-img" src="${esc(c.image.thumb)}" alt="" loading="lazy" decoding="async">` : '';
 
   // Vazifa turi belgisi: barter yoki pul
-  const dealTag = (c) => `<span class="deal deal-${c.dealType === 'money' ? 'money' : 'barter'}">${esc(t(c.dealType === 'money' ? 'dealMoney' : 'dealBarter'))}</span>`;
+  // (blogerlar barter qiymatini to'lov deb o'ylagani uchun belgida "pul berilmaydi" deb yoziladi)
+  const dealTag = (c) => `<span class="deal deal-${c.dealType === 'money' ? 'money' : 'barter'}">${esc(t(c.dealType === 'money' ? 'dealMoney' : 'barterNoMoney'))}</span>`;
   // UGC video talablari: bitta qator ("30 soniya · vertikal · yuz ko'rinadi · 1 ta tuzatish")
   const specSummary = (s) =>
     [
@@ -1223,7 +1232,7 @@
       .join('')}</div></div>`;
   };
   const ugcBadge = (c) => (c.contentMode === 'ugc' ? `<span class="deal deal-ugc">${esc(t('ugcTag'))}</span>` : '');
-  const dealRow = (c) => `<span class="deal-value">${dealTag(c)}${ugcBadge(c)}<span class="value">${money(c.value)}</span></span>`;
+  const dealRow = (c) => `<span class="deal-value">${dealTag(c)}${ugcBadge(c)}<span class="value">${c.dealType === 'money' ? money(c.value) : esc(t('barterWorth', money(c.value)))}</span></span>`;
 
   function campaignCardHTML(c) {
     let status = `<span class="slots">${esc(t('slotsLeft', c.left))}</span>`;
@@ -1634,7 +1643,7 @@
       <h1 class="detail-title">${esc(c.title)}</h1>
       ${where ? `<p class="muted">${esc(where)}</p>` : ''}
       <div class="value-box"><span>${dealTag(c)}${ugcBadge(c)} ${esc(t(c.dealType === 'money' ? 'valueMoney' : 'value'))}</span><strong>${money(c.value)}</strong></div>
-      ${c.dealType === 'money' ? `<p class="muted small">${esc(t('moneyNote'))}</p>` : ''}
+      ${c.dealType === 'money' ? `<p class="muted small">${esc(t('moneyNote'))}</p>` : state.role === 'blogger' ? `<div class="notice notice-warn">${esc(t('barterNote', money(c.value)))}</div>` : ''}
       <dl class="card meta">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${c.description ? `<section class="card"><h2 class="card-title">${esc(t('description'))}</h2><p class="pre">${linkify(c.description)}</p></section>` : ''}
       ${ugcBox}${ownStats}${status}${unmetNote}${applyField}
@@ -2118,6 +2127,9 @@
       document.getElementById('apply-video')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
+    // Barterda bloger pul berilmasligiga so'rovdan oldin rozilik beradi
+    if (c.dealType !== 'money' && !(await confirmAction(t('barterConfirm', money(c.value))))) return;
+    if (state.busy) return;
     state.busy = true;
     button.disabled = true;
     const message = document.getElementById('apply-msg')?.value.trim() || '';
