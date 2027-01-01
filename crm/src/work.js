@@ -277,8 +277,12 @@ export async function saveOutcome(env, user, l, body, at) {
   let next = !lost && body.next ? await parseTask(db, body.next, user, at, { fallback: l.owner_id || user.tg_id }) : null;
   if (next && !next.note) next.note = note.slice(0, 2000) || null; // eslatmada nima gaplashilgani ko'rinsin
 
-  // Ketma-ket yozilgan xabarlarning javobi bir daqiqaga to'planmasin: vaqtga tegilmagan bo'lsa, eng yaqin bo'sh vaqt
-  if (next && o.message && body.next.spread) [next.due] = await slotsFor(db, next.assignee, 1, next.due - 30 * 60);
+  // Ketma-ket yozilgan natijalarning keyingi qadami bir daqiqaga to'planmasin: vaqtga tegilmagan bo'lsa, eng yaqin bo'sh vaqt.
+  // Bugungi qadam boshqa kunga surilmaydi: bugun joy qolmasa, o'z vaqtida turadi
+  if (next && body.next.spread) {
+    const [slot] = await slotsFor(db, next.assignee, 1, next.due - 30 * 60);
+    if (next.due > endOfToday(at) || slot <= endOfToday(at)) next.due = slot;
+  }
 
   // Aloqa uzilib, so'rov qayta yuborilgan bo'lsa, ikkinchi marta yozilmaydi
   const text = [o.label, note].filter(Boolean).join('. ');

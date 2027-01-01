@@ -30,6 +30,15 @@ const trialOn = (b, at) => b?.access_plan === 'trial' && Number(b.access_until) 
 
 // Tartib muhim: bitta mijozga bir kunda birinchi mos kelgan qoida ishlaydi.
 // match -> { key, title, note, sort } yoki null
+const ENDING = 'Sinov tugayapti: ta’rifni taklif qilish';
+const FIRST_AD = 'Birinchi vazifani birga joylash';
+const EXPIRED = 'Sinovi tugagan: bog‘lanish';
+function expiredNote(b) {
+  const ads = Number(b.ads) || 0;
+  const how = b.phone ? 'Qo‘ng‘iroq qilib' : 'Botda telefoni yo‘q, Telegram’dan yozib';
+  return `Bepul sinov ${date(Number(b.access_until))} kuni tugagan. ${ads ? `Joylagan vazifalari: ${ads} ta.` : 'Bitta ham vazifa joylamagan.'} ${how}, nima to‘xtatganini so‘rang va hozirgi taklifni ayting.`;
+}
+
 export const RULES = [
   {
     id: 'ending',
@@ -41,7 +50,7 @@ export const RULES = [
       if (!trialOn(b, at)) return null;
       const until = Number(b.access_until);
       if (until - at > days * DAY || (l.open_due && Number(l.open_due) < until)) return null;
-      return { key: until, sort: until, title: 'Sinov tugayapti: ta’rifni taklif qilish', note: `Bepul sinov ${date(until)} kuni tugaydi. Joylagan vazifalari: ${Number(b.ads) || 0} ta.` };
+      return { key: until, sort: until, title: ENDING, note: `Bepul sinov ${date(until)} kuni tugaydi. Joylagan vazifalari: ${Number(b.ads) || 0} ta.` };
     }
   },
   {
@@ -55,7 +64,7 @@ export const RULES = [
       // Tasdiqlanguncha vazifa joylab bo'lmaydi: kunlar sinov boshlanganidan sanaladi
       const from = Math.max(Number(b.registered_at) || 0, Number(b.access_from) || 0);
       if (at - from < days * DAY) return null;
-      return { key: Number(b.registered_at), sort: Number(b.access_until), title: 'Birinchi vazifani birga joylash', note: `Botda ${date(Number(b.registered_at))} kuni ro‘yxatdan o‘tgan, hali vazifa joylamagan. Qo‘ng‘iroq qilib, birinchi vazifani birga yozib bering.` };
+      return { key: Number(b.registered_at), sort: Number(b.access_until), title: FIRST_AD, note: `Botda ${date(Number(b.registered_at))} kuni ro‘yxatdan o‘tgan, hali vazifa joylamagan. Qo‘ng‘iroq qilib, birinchi vazifani birga yozib bering.` };
     }
   },
   {
@@ -85,9 +94,7 @@ export const RULES = [
       if (l.open_due || l.last_contact_at || b?.access_plan !== 'trial' || b.moderation !== 'approved') return null;
       const until = Number(b.access_until) || 0;
       if (!until || at - until < days * DAY) return null;
-      const ads = Number(b.ads) || 0;
-      const how = b.phone ? 'Qo‘ng‘iroq qilib' : 'Botda telefoni yo‘q, Telegram’dan yozib';
-      return { key: until, sort: -until, title: 'Sinovi tugagan: bog‘lanish', note: `Bepul sinov ${date(until)} kuni tugagan. ${ads ? `Joylagan vazifalari: ${ads} ta.` : 'Bitta ham vazifa joylamagan.'} ${how}, nima to‘xtatganini so‘rang va hozirgi taklifni ayting.` };
+      return { key: until, sort: -until, title: EXPIRED, note: expiredNote(b) };
     }
   }
 ];
@@ -119,6 +126,55 @@ export async function saveRobot(db, body) {
     r.days = n;
   }
   await setSetting(db, 'robots', JSON.stringify(Object.fromEntries(rules.map((x) => [x.id, { on: x.on, days: x.days }]))));
+}
+
+// Bajarilmay turgan robot vazifasi eskirib qolmasin: sinov shu orada tugagan bo'lsa, matni "Sinovi tugagan"ga o'zgaradi (muddati
+// o'sha), sababi yo'qolgan bo'lsa (to'ladi, vazifa joyladi, sinovi uzaydi) yopiladi. Odam tahrirlagan vazifaga tegilmaydi.
+export async function refreshStale(env, at) {
+  if (!env.BOT_DB) return 0;
+  const db = env.DB;
+  const { results } = await db
+    .prepare(
+      `SELECT t.id, t.title, t.note, t.lead_id, l.bot_tg_id FROM tasks t JOIN leads l ON l.id = t.lead_id
+       WHERE t.done_at IS NULL AND t.created_by IS NULL AND l.bot_tg_id IS NOT NULL
+         AND ((t.title IN (?1, ?3) AND t.note LIKE 'Bepul sinov %') OR (t.title = ?2 AND t.note LIKE 'Botda %'))`
+    )
+    .bind(ENDING, FIRST_AD, EXPIRED)
+    .all();
+  if (!results.length) return 0;
+  const states = await businessStates(env.BOT_DB);
+  const change = [];
+  const close = [];
+  for (const t of results) {
+    const b = states.get(Number(t.bot_tg_id));
+    if (!b) continue;
+    const until = Number(b.access_until) || 0;
+    const row = [Number(t.id), Number(t.lead_id), t.title];
+    const ended = b.access_plan === 'trial' && until > 0 && until <= at;
+    if (ended && t.title !== EXPIRED) change.push([...row, EXPIRED, expiredNote(b), until]);
+    else if (b.access_plan === 'paid' && until > at) close.push([...row, 'biznes to‘ladi']);
+    else if (trialOn(b, at) && (t.title === EXPIRED || (t.title === ENDING && !t.note.includes(date(until))))) close.push([...row, 'sinovi uzaytirilgan']);
+    else if (trialOn(b, at) && t.title === FIRST_AD && Number(b.ads) > 0) close.push([...row, 'biznes vazifa joylagan']);
+  }
+  const v = (i) => `json_extract(value, '$[${i}]')`;
+  const stmts = [];
+  if (change.length) {
+    const list = JSON.stringify(change);
+    stmts.push(
+      db.prepare(`UPDATE tasks SET title = ?2, note = (SELECT ${v(4)} FROM json_each(?1) WHERE ${v(0)} = tasks.id) WHERE done_at IS NULL AND id IN (SELECT ${v(0)} FROM json_each(?1))`).bind(list, EXPIRED),
+      db.prepare(`INSERT OR IGNORE INTO robot_runs (rule, lead_id, event_key, created_at) SELECT 'expired', ${v(1)}, ${v(5)}, ?2 FROM json_each(?1)`).bind(list, at),
+      db.prepare(`INSERT INTO activities (lead_id, user_id, kind, text, created_at) SELECT ${v(1)}, NULL, 'system', 'Robot vazifani yangiladi: ' || ${v(3)}, ?2 FROM json_each(?1)`).bind(list, at)
+    );
+  }
+  if (close.length) {
+    const list = JSON.stringify(close);
+    stmts.push(
+      db.prepare(`UPDATE tasks SET done_at = ?2 WHERE done_at IS NULL AND id IN (SELECT ${v(0)} FROM json_each(?1))`).bind(list, at),
+      db.prepare(`INSERT INTO activities (lead_id, user_id, kind, text, created_at) SELECT ${v(1)}, NULL, 'system', 'Robot vazifani yopdi: ' || ${v(2)} || ' (' || ${v(3)} || ')', ?2 FROM json_each(?1)`).bind(list, at)
+    );
+  }
+  if (stmts.length) await db.batch(stmts);
+  return change.length + close.length;
 }
 
 // Bugun qo'yiladigan vazifalar (bazaga yozmaydi)
@@ -191,6 +247,7 @@ export async function runRobots(env, at = now()) {
     .run();
   if (!claim.meta.changes) return 0;
   try {
+    await refreshStale(env, at);
     const plan = await planRobots(env, at);
     const stmts = [db.prepare("INSERT INTO settings (key, value) VALUES ('robots_last', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ at, count: plan.length }))];
     if (plan.length) {
