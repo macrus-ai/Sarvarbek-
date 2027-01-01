@@ -202,3 +202,34 @@ test('sozlama: faqat admin, o‘chirilgan qoida ishlamaydi, kun soni tekshirilad
   assert.equal((await set({ id: 'silent', on: false }, cookie)).status, 403);
   assert.equal((await api(env, cookie, 'GET', '/settings')).data.robots, null);
 });
+
+test('eskirgan robot vazifasi: sinov tugagach matni yangilanadi, sababi yo‘qolsa yopiladi, odam tahrirlaganiga tegilmaydi', async () => {
+  const { env, admin, raw, biz, tasks } = await setup();
+  const bot = (lead) => raw.prepare('SELECT bot_tg_id AS b FROM leads WHERE id = ?').get(lead).b;
+  let n = 0;
+  const f = () => ({ registered_at: MON - 5 * DAY + (n += 1), access_until: MON + 2 * DAY });
+  const [ended, paid, longer, edited, same] = [await biz(f()), await biz(f()), await biz(f()), await biz(f()), await biz({ ...f(), access_until: MON + 3 * DAY })];
+  const ads = await biz({ access_until: MON + 20 * DAY }); // "Birinchi vazifani birga joylash"
+  assert.equal(await runRobots(env, MON), 6);
+  const of = (lead) => tasks().find((t) => Number(t.lead_id) === lead);
+  assert.equal((await api(env, admin, 'PATCH', `/tasks/${of(edited).id}`, { note: 'Seshanba kuni egasi keladi' })).status, 200);
+  const before = of(ended);
+  env.BOT_DB.raw.prepare("UPDATE users SET access_plan = 'paid', access_until = ? WHERE tg_id = ?").run(MON + 30 * DAY, bot(paid));
+  env.BOT_DB.raw.prepare('UPDATE users SET access_until = ? WHERE tg_id = ?').run(MON + 20 * DAY, bot(longer));
+  addBotCampaign(env, bot(ads));
+  await runRobots(env, MON + 2 * DAY + 600); // chorshanba: sinov endi tugagan
+  const t = of(ended);
+  assert.equal(Number(t.id), Number(before.id));
+  assert.equal(t.title, 'Sinovi tugagan: bog‘lanish');
+  assert.match(t.note, /06\.01\.2027 kuni tugagan\. Bitta ham/);
+  assert.equal(Number(t.due_at), Number(before.due_at));
+  for (const id of [paid, longer, ads]) assert.ok(of(id).done_at, String(id));
+  assert.equal(of(edited).note, 'Seshanba kuni egasi keladi');
+  assert.match(of(edited).title, /tugayapti/);
+  assert.match(of(same).title, /tugayapti/);
+  assert.equal(of(same).done_at, null);
+  // Ertasi kuni takror yozilmaydi va ikkinchi vazifa chiqmaydi
+  await runRobots(env, MON + 3 * DAY - 600);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM activities WHERE lead_id = ? AND text LIKE 'Robot vazifani yangiladi%'").get(ended).n, 1);
+  assert.equal(tasks().filter((x) => Number(x.lead_id) === ended).length, 1);
+});

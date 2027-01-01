@@ -76,10 +76,12 @@ CRM dizayni saytnikidan ataylab farq qiladi: bu kun bo'yi ishlatiladigan asbob. 
 | Qiziqdi | Taklif yuborish, bugun | Voronkaga, "Aloqa o'rnatildi" |
 | O'ylab ko'radi | Javobini so'rash, 3 kunda | Voronkaga, "Aloqa o'rnatildi" |
 | Rad etdi | Yo'q, sabab tanlanadi | "Yo'qotildi", vazifalari yopiladi |
-| Raqam noto'g'ri | Instagram yoki Telegramga yozish | O'z joyida |
-| Xabar yozdim | Javobini so'rash, 2 kunda (bo'sh vaqtga) | O'z joyida |
+| Raqam noto'g'ri | Instagram yoki Telegramga yozish (ikkalasi ham yo'q bo'lsa: To'g'ri raqamni topish) | O'z joyida |
+| Xabar yozdim | Javobini so'rash, 2 kunda | O'z joyida |
 
 - Muddat uchun "30 daqiqa", "1 soat", "2 soat" tugmalari bor (hozirdan). 16:00 dan oshsa, yakshanba yoki bayramga tushsa, keyingi ish kuni 10:00 qo'yiladi.
+- Taklif qilingan vaqtga tegilmasa va u band bo'lsa, server eng yaqin bo'sh vaqtni qo'yadi (`spread`, 15 daqiqa oraliq): 10 ta "Ko'tarmadi" ertaga bitta vaqtga to'planmaydi. Odam tanlagan vaqt o'zgarmaydi.
+- Yangi keyingi qadam eskisining o'rnini bosadi: kelajakdagi "Qayta qo'ng'iroq", "Javobini so'rash" kabi vazifa ham "bajarildi" deb belgilangan turadi. Uchrashuv va boshqa vazifalarga tegilmaydi.
 - Vazifa alohida yopilsa: mijozning oxirgi ochiq vazifasini xodim natijasiz (kamida 10 belgi) yopa olmaydi, keyin CRM keyingi qadamni so'raydi. Admin, yo'qotilgan va to'lagan mijoz uchun ixtiyoriy.
 - Hammasi bitta amalda saqlanadi (`src/work.js` `saveOutcome`). Voronkadagi mijoz keyingi qadamsiz qolmaydi.
 - Mas'ulsiz mijoz birinchi ishlagan xodimniki bo'ladi.
@@ -101,6 +103,7 @@ CRM ish kunlari bir marta, 09:00 dan keyin mijozlarni tekshiradi va vazifani o'z
 - Admin har qoidani Sozlamalar bo'limida o'chiradi yoki kun sonini o'zgartiradi.
 - Ochiq vazifasi bor mijozga tegilmaydi. Istisno: sinov tugayapti, vazifa esa sinovdan keyinga qo'yilgan.
 - Hali hech kim gaplashmagan mijozga "Aloqa uzilib qoldi" ishlamaydi, u "Qo'ng'iroqlar" navbatida qoladi. Botdan kelgan gaplashilmagan biznesga vazifa qo'yilsa, u navbatdan "Bugun"dagi vazifalarga o'tadi.
+- Bajarilmay turgan robot vazifasi har ish kuni ertalab yangilanadi (`refreshStale`): sinov tugagan bo'lsa, matni "Sinovi tugagan"ga o'zgaradi; biznes to'lagan, vazifa joylagan yoki sinovi uzaygan bo'lsa, yopiladi. Odam tahrirlaganiga tegilmaydi.
 - Bitta sababga bitta vazifa (`robot_runs`): o'chirilgan vazifa qayta chiqmaydi.
 - Bir odamda bajarilmagan robot vazifasi 10 taga yetsa, yangisi qo'yilmaydi, joy bo'shasa farqi qo'yiladi (shoshilinchi oldin). Sinovi tugayotganlar bundan mustasno: to'la bo'lsa ham kuniga 3 tagacha. Mas'ulsiz mijozniki adminga tushadi. Avto-taqsimlash yoqilgan bo'lsa, hali gaplashilmagan mas'ulsiz biznesga vazifa qo'yilmaydi: u navbati bilan operatorga boradi (pastda).
 - Budilnik (`src/clock.js`) `CRM_VAPID_JWK` bo'lgandagina ishlaydi, robotlar ham shunga bog'liq.

@@ -159,9 +159,10 @@
   const outcomeLabel = (id) => state.outcomes.find((o) => o.id === id)?.label || '';
   const userName = (id) => state.users.find((u) => u.tg_id === Number(id))?.name || '';
 
-  function stageTag(stage) {
+  // "ending" bosqichiga muddati o'tib ketganlar ham kiradi: ularga "tugayapti" deyilmaydi
+  function stageTag(stage, bot) {
     const cls = { paid: 'green', ending: 'red', lost: 'red', registered: 'blue', active: 'blue' }[stage] || '';
-    return h('span', { class: `tag ${cls}` }, stageLabel(stage));
+    return h('span', { class: `tag ${cls}` }, stage === 'ending' && bot && bot.days_left <= 0 ? (bot.plan === 'paid' ? 'Ta’rif tugagan' : 'Sinov tugagan') : stageLabel(stage));
   }
   function botLine(b) {
     if (!b) return null;
@@ -498,6 +499,9 @@
   }
 
   const ASK_HINT = 'So‘rov adminga boradi, u tasdiqlasa yopiladi. Tasdiqlamasa, sizga qayta vazifa qo‘yiladi.';
+  // Yangi keyingi qadam shularning o'rnini bosadi: kelajakdagisi ham "bajarildi" bo'lib belgilanadi, mijozda ikkita vazifa qolmaydi
+  const WRITE_STEP = 'Instagram yoki Telegramga yozish';
+  const FOLLOW_UP = new Set(['Qayta qo‘ng‘iroq', 'Javobini so‘rash', 'Qo‘ng‘iroq qilish', 'Yangi biznes: qo‘ng‘iroq qilish', 'To‘g‘ri raqamni topish', 'Telegramda raqamiga yozish', WRITE_STEP]);
   // "Nima bo'ldi?": aloqa natijasi va keyingi qadam bitta saqlashda
   // write: "Yozish" navbati. "Xabar yozdim" birinchi va tanlangan turadi, telefonga oid natijalar yo'q
   function outcomePanel(lead, tasks, onSaved, write = false) {
@@ -512,7 +516,11 @@
     const when = whenPicker(1);
     const hint = h('p', { class: 'empty', hidden: true });
     const reasons = choice('quick', 'chip', Object.entries(state.lostCodes), null, (v) => { code = v; });
-    const closing = open.map((t) => ({ t, box: h('input', { type: 'checkbox', checked: dayIndex(t.due_at) <= dayIndex(nowSec()) ? true : null }) }));
+    const closing = open.map((t) => {
+      const c = { t, touched: false, box: h('input', { type: 'checkbox', checked: dayIndex(t.due_at) <= dayIndex(nowSec()) ? true : null, onchange: () => { c.touched = true; } }) };
+      return c;
+    });
+    const canWrite = Boolean(lead.instagram || lead.telegram || lead.bot?.username);
     const nextBox = h('fieldset', null, h('legend', null, 'Keyingi qadam'), hint, title, when.el, h('p', { class: 'hint' }, 'CRM 20 daqiqa oldin eslatadi, izohingiz ham eslatmada chiqadi.'));
     const lostBox = h('fieldset', null, h('legend', null, 'Sababi'), reasons, isAdmin() ? null : h('p', { class: 'hint' }, ASK_HINT));
     const closeBox = closing.length ? h('fieldset', null, h('legend', null, 'Shu vazifalar bajarildi'), closing.map(({ t, box }) => h('label', { class: 'check' }, box, h('span', null, t.title, ' ', dueTag(t.due_at))))) : null;
@@ -532,12 +540,14 @@
       else if (mouse()) note.focus();
       else requestAnimationFrame(() => details.scrollIntoView({ block: 'nearest' }));
       if (!cur.next) return;
+      for (const c of closing) if (!c.touched) c.box.checked = dayIndex(c.t.due_at) <= dayIndex(nowSec()) || FOLLOW_UP.has(c.t.title) || c.t.title === cur.next.title;
       // Ko'p marta ko'tarmagan mijoz yopilmaydi: sana serverdan keladi (src/work.js restDue)
       const rest = id === 'no_answer' && lead.rest;
       const tired = id === 'no_answer' && !rest && lead.attempts >= 2;
-      title.value = tired ? 'Instagram yoki Telegramga yozish' : cur.next.title;
-      hint.hidden = !tired && !rest && !cur.message;
-      hint.textContent = cur.message ? 'Shu vaqt band bo‘lsa, CRM eng yaqin bo‘sh vaqtni qo‘yadi.' : rest ? `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Mijoz yopilmaydi: ${rest.days} kundan keyin qayta qo‘ng‘iroq qo‘yiladi. Hozircha xabar yozib qo‘yishingiz mumkin.` : `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Endi yozib ko‘rish yaxshiroq.`;
+      const lostNumber = id === 'wrong_number' && !canWrite; // yozadigan joyi yo'q
+      title.value = lostNumber ? 'To‘g‘ri raqamni topish' : tired ? (canWrite ? WRITE_STEP : 'Telegramda raqamiga yozish') : cur.next.title;
+      hint.hidden = false;
+      hint.textContent = lostNumber ? 'Instagram va Telegrami yozilmagan. Raqam topilsa, kartaga qo‘shing. Topilmasa, “Rad etdi” → “Mijoz emas yoki xato yozuv” bilan yoping.' : rest ? `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Mijoz yopilmaydi: ${rest.days} kundan keyin qayta qo‘ng‘iroq qo‘yiladi. Hozircha xabar yozib qo‘yishingiz mumkin.` : tired ? `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Endi yozib ko‘rish yaxshiroq.` : 'Vaqtini o‘zgartirmasangiz va u band bo‘lsa, CRM eng yaqin bo‘sh vaqtni qo‘yadi.';
       if (rest) when.setTs(rest.due);
       else when.setDays(tired ? 0 : cur.next.days);
       auto = when.value();
@@ -554,7 +564,7 @@
         outcome: cur.id,
         note: cur.lost ? '' : text,
         lost_code: code, lost_note: cur.lost ? text : '',
-        next: !cur.lost && step ? { title: step, due_at: when.value(), spread: Boolean(cur.message) && when.value() === auto } : null,
+        next: !cur.lost && step ? { title: step, due_at: when.value(), spread: !(cur.id === 'no_answer' && lead.rest) && when.value() === auto } : null,
         close_tasks: closing.filter((c) => c.box.checked).map((c) => c.t.id)
       }));
       if (!r) return;
@@ -606,7 +616,7 @@
       ...(manyUsers() ? [['c c-who m-hide', userName(t.assignee_id)]] : [])
     ], { phones: t.phones, name: shortName(t.lead_name), onClick: () => openLead(t.lead_id) });
   const leadInfo = (l) => botLine(l.bot) || (l.last_contact_at ? `Aloqa: ${ago(l.last_contact_at)}` : '');
-  const leadRow = (l, { side = stageTag(l.stage), info = leadInfo(l) } = {}) =>
+  const leadRow = (l, { side = stageTag(l.stage, l.bot), info = leadInfo(l) } = {}) =>
     dataRow('r-lead', [
       ['name', shortName(l.name)],
       ['c', [l.category, l.region].filter(Boolean).join(' · ')],
@@ -677,7 +687,7 @@
       return refresh();
     } }, 'Bugunga ko‘chirish'));
     add('Bugungi vazifalar', d.today, taskRow, { always: true, empty: !isAdmin() ? 'Bugunga boshqa vazifa yo‘q' : d.overdue.total ? 'Bugunga boshqa vazifa yo‘q' : 'Bugunga vazifa yo‘q. “Qo‘ng‘iroqlar” bo‘limidan yangi bizneslarga qo‘ng‘iroq qilishingiz mumkin.' });
-    add('Sinov yoki ta’rif tugayapti', d.ending, (l) => leadRow(l), { warn: true });
+    add('Sinov va ta’rif muddati', d.ending, (l) => leadRow(l), { warn: true });
     add('Yangi, hali gaplashilmagan', d.fresh, (l) => leadRow(l, { info: botLine(l.bot) || state.sources[l.source] || l.source }), { limit: 5 });
     add('Keyingi qadamsiz', d.no_task, (l) => leadRow(l), { warn: true, limit: 5 });
     add('Keyingi 7 kun', d.upcoming, taskRow, { limit: 10 });
@@ -909,7 +919,7 @@
         ['c c-cat', l.category || ''],
         ['c', l.region || ''],
         ['c c-phone m-hide', firstPhone(l.phones) || (l.instagram ? `@${l.instagram}` : '')],
-        ['m-end', l.dup_of ? h('span', { class: 'tag red' }, 'dublikat?') : l.in_pipeline || l.stage === 'lost' ? stageTag(l.stage) : h('span', { class: 'tag' }, l.sheet_status || 'Baza')],
+        ['m-end', l.dup_of ? h('span', { class: 'tag red' }, 'dublikat?') : l.in_pipeline || l.stage === 'lost' ? stageTag(l.stage, l.bot) : h('span', { class: 'tag' }, l.sheet_status || 'Baza')],
         ['c c-last', l.last_contact_at ? `${outcomeLabel(l.last_outcome) || 'Aloqa'}, ${ago(l.last_contact_at)}` : ''],
         ...(manyUsers() ? [['c m-hide', userName(l.owner_id)]] : [])
       ], { phones: l.phones, name: shortName(l.name), onClick: () => openLead(l.id) })));
@@ -1125,7 +1135,7 @@
         h('ul', { class: 'rows' }, d.leads.slice(0, 8).map((l) => h('li', null, h('button', { class: 'row', type: 'button', onclick: () => pick(l.id) },
           h('span', { class: 'name' }, shortName(l.name)),
           h('span', { class: 'c' }, [firstPhone(l.phones) || (l.instagram ? `@${l.instagram}` : ''), l.category, l.region].filter(Boolean).join(' · ')),
-          h('span', { class: 'end' }, l.in_pipeline || l.stage === 'lost' ? stageTag(l.stage) : h('span', { class: 'tag' }, 'Baza')))))),
+          h('span', { class: 'end' }, l.in_pipeline || l.stage === 'lost' ? stageTag(l.stage, l.bot) : h('span', { class: 'tag' }, 'Baza')))))),
         d.total > 8 ? h('button', { class: 'btn-link search-all', type: 'button', onclick: () => {
           search.close();
           state.base = { q, page: 0 };
@@ -1405,7 +1415,7 @@
         closeBtn(), bellMini(),
         h('h2', null, shortName(l.name)),
         h('div', { class: 'tags' },
-          l.in_pipeline || l.stage === 'lost' ? stageTag(l.effective_stage) : h('span', { class: 'tag' }, 'Sovuq baza'),
+          l.in_pipeline || l.stage === 'lost' ? stageTag(l.effective_stage, l.bot) : h('span', { class: 'tag' }, 'Sovuq baza'),
           l.bot ? h('span', { class: 'tag' }, botLine(l.bot)) : null,
           h('span', { class: 'muted' }, [l.category, l.region].filter(Boolean).join(' · '))),
         contactBtns.length ? h('div', { class: 'contacts' }, contactBtns) : h('p', { class: 'empty' }, 'Telefon yoki akkaunt yo‘q. Pastdagi “Ma’lumot”da qo‘shing.')),

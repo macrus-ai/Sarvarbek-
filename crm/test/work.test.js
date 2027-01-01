@@ -450,6 +450,12 @@ test('yozish navbati: telefonsizlar, kimga chiqadi, xabar soni, javob vaqtlari y
   // Vaqtni odam o'zi tanlasa, o'zgarmaydi
   await api(env, manager, 'POST', `/leads/${id(4)}/outcome`, { outcome: 'wrote', next: { title: 'Javob', due_at: due + 7 * 3600 } });
   assert.equal(env.DB.raw.prepare("SELECT due_at FROM tasks WHERE title = 'Javob'").get().due_at, due + 7 * 3600);
+  // "Ko'tarmadi" ham: hammasi ertaga aynan 10:00 ga to'planmaydi
+  const tomorrow = due + 2 * DAY;
+  for (let i = 1; i <= 3; i += 1) {
+    await api(env, admin, 'POST', `/leads/${id(i)}/outcome`, { outcome: 'no_answer', next: { title: `Qayta ${i}`, due_at: tomorrow, spread: true } });
+  }
+  assert.equal(new Set(env.DB.raw.prepare("SELECT due_at FROM tasks WHERE title LIKE 'Qayta _'").all().map((t) => t.due_at)).size, 3);
   // Telefoni topilsa, qo'ng'iroq navbatiga o'tadi
   await syncSheet(env, [row(1, no), row(5, { ...no, Nomi: 'Biznes 50', Holat: 'Yangi', Havola: 'https://www.instagram.com/biznes_50/' })]);
   const fifty = id(50);
