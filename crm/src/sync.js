@@ -93,7 +93,7 @@ async function pendingWriteback(env, at) {
 
 // Qidiruv qoidasi (normSearch) yoki guruhlar (src/groups.js) o'zgarganda eski lidlarning hosila ustunlari bo'lib-bo'lib qayta yoziladi
 export const SEARCH_VERSION = 3;
-export async function backfillSearch(db, limit = 300) {
+export async function backfillSearch(db, limit = 100) {
   const [ver, cursor] = String((await getSetting(db, 'search_backfill')) || '0:0').split(':').map(Number);
   if (ver === SEARCH_VERSION && cursor < 0) return 0;
   const from = ver === SEARCH_VERSION ? cursor : 0;

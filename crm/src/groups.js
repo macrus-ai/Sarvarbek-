@@ -51,15 +51,24 @@ const WORDS = {
   leisure: 'dam olish|butik-mehmonhona|mehmonhona|hotel|hostel|dacha|sayohat|sayyoh|togdagi dam|turizm|turoper|turagent|turistik|turfirma|turlar|kino|teatr|konsert|oyin markaz|geym|game|kompyuter klub|kiber|kvest|akvapark|park|bouling|karting|toyhona|toylar|tadbir|attraksion|muzey|ijara uy|glamping|kemping|ekskursiya|antikafe|karaoke|bilyard|resort|kongilochar|vr|stand|festival|event|ot sport|paintbol|playstation',
   services: 'foto|video|prodakshn|kontent|model agent|avto|mashina|moyka|moy |kimyoviy|tozalash|kir yuvish|klining|hizmat|taksi|logistika|kochmas|rieltor|agentlik|marketing|reklama|dizayn|bank|sugurta|yuridik|hayvon|zoo|veterinar|uy hayvon|pet|ijara|kovorking|bosma|poligrafiya|tipografiya|gruming|moto|ehtiyot qism|shina|podkast|ovoz yoz|internet|aloqa'
 };
-const MATCHERS = Object.entries(WORDS).map(([id, list]) => ({ id, re: new RegExp(`(?<![a-z0-9])(?:${list.split('|').sort((a, b) => b.length - a.length).join('|')})`) }));
+// Lug'at birinchi ikki harf bo'yicha, uzuni oldin. Katta regex emas: bepul tarifda protsessor vaqti qisqa, uni tayyorlashning o'zi 10 ms dan oshardi
+const BOOK = new Map();
+for (const [id, list] of Object.entries(WORDS)) for (const w of list.split('|')) {
+  const key = w.slice(0, 2);
+  if (!BOOK.has(key)) BOOK.set(key, []);
+  BOOK.get(key).push([w, id]);
+}
+for (const list of BOOK.values()) list.sort((x, y) => y[0].length - x[0].length);
+const isWord = (c) => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
 
+// Eng oldin uchragan so'z hal qiladi, bir joydan boshlansa uzuni
 function firstWord(text) {
-  let best = null;
-  for (const { id, re } of MATCHERS) {
-    const m = re.exec(text);
-    if (m && (!best || m.index < best.at || (m.index === best.at && m[0].length > best.len))) best = { id, at: m.index, len: m[0].length };
+  for (let i = 0; i < text.length; i += 1) {
+    if (i && isWord(text[i - 1])) continue;
+    const hit = BOOK.get(text.slice(i, i + 2))?.find(([w]) => text.startsWith(w, i));
+    if (hit) return hit[1];
   }
-  return best?.id || null;
+  return null;
 }
 
 export function sectorOf(category) {

@@ -113,7 +113,7 @@ CRM ish kunlari bir marta, 09:00 dan keyin mijozlarni tekshiradi va vazifani o'z
 
 Jadvalda soha erkin yoziladi, shuning uchun `src/groups.js` har lidni 13 ta soha guruhidan biriga va viloyatga ajratadi (`leads.sector`, `leads.area`). Asl matn o'zgarmaydi. Baza filtrlari, navbatdagi viloyat va taqsimlash shu guruhlar bilan ishlaydi.
 - Ustunlar hosila (`search` kabi): lid yozilgan har joyda `derived(l)` qayta hisoblaydi. Guruh noto'g'ri bo'lsa, kartada "Soha"ni ro'yxatdagi nomga o'zgartirish kifoya.
-- So'zlar ro'yxati o'zgarsa, `SEARCH_VERSION` (`src/sync.js`) oshiriladi: eski lidlar sinxronda 300 tadan qayta hisoblanadi.
+- So'zlar ro'yxati o'zgarsa, `SEARCH_VERSION` (`src/sync.js`) oshiriladi: eski lidlar sinxronda 100 tadan qayta hisoblanadi.
 - Baza filtrida "Kontakt: Aloqasi yo'q": telefon, Instagram, Telegram va emaili yo'q mijozlar. Tez tanlash ularni olmaydi.
 
 ## Operator: avto-taqsimlash va haq
