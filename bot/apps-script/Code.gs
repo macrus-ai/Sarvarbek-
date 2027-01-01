@@ -93,27 +93,110 @@ function doPost(e) {
     var key = sha256Hex_('ovoza-sheets:' + props_().getProperty('BOT_TOKEN')).slice(0, 48);
     if (!body || body.key !== key || !SHEETS[body.sheet]) return ContentService.createTextOutput('no');
     var row = body.row || {};
-    appendRow_(body.sheet, row);
-    notifyOwner_(format_(body.sheet, row) + '\n\n📋 Jadvalga "Yangi" holatida yozildi');
+    var res = appendRow_(body.sheet, row);
+    var tail = !res.existing
+      ? '📋 Jadvalga "Yangi" holatida yozildi'
+      : res.wasBot
+        ? '🔁 Qayta ro\'yxatdan o\'tdi: jadvaldagi ' + res.existing + '-qator yangilandi (yangi qator qo\'shilmadi)'
+        : '✅ Biz yozgan odam botga qo\'shildi: ' + res.existing + '-qator "Qo\'shildi" holatiga o\'tdi (yangi qator qo\'shilmadi)';
+    notifyOwner_(format_(body.sheet, row) + '\n\n' + tail);
   } catch (err) {
     notifyOwner_('Jadvalga yozishda xato: ' + err);
   }
   return ContentService.createTextOutput('ok');
 }
 
+// Havola yoki matndan akkaunt nomi: "Ali (@ali_uz)", "https://instagram.com/ali_uz/" -> "ali_uz"
+function handleKey_(text) {
+  var s = String(text || '').toLowerCase();
+  var m = s.match(/(?:instagram\.com|tiktok\.com|t\.me|youtube\.com)\/@?([a-z0-9_.]{2,})/) || s.match(/@([a-z0-9_.]{2,})/);
+  return m ? m[1].replace(/\.+$/, '') : '';
+}
+
+// Bot yuborgan odam jadvalda allaqachon bormi: avval Telegram ID (Izoh ustunida), keyin akkaunt nomi
+// (Blogerlar: "Nomi (@handle)" yoki Havola; Brendlar: Telegram @username, Telegram yoki Aloqa ustunida).
+// Topilsa varaqdagi qator raqami, topilmasa 0. Eng oxirgi mos qator olinadi.
+function findExisting_(sheetName, headers, values, data) {
+  var col = function (h) { return headers.indexOf(h); };
+  var idm = String(data['Izoh'] || '').match(/Telegram ID:\s*(\d+)/);
+  var izoh = col('Izoh');
+  if (idm && izoh >= 0) {
+    var re = new RegExp('Telegram ID:\\s*' + idm[1] + '(?!\\d)');
+    for (var i = values.length - 1; i >= 1; i--) if (re.test(String(values[i][izoh]))) return i + 1;
+  }
+  var keys, cols;
+  if (sheetName === 'Blogerlar') {
+    keys = [handleKey_(data['Nomi (@handle)']), handleKey_(data['Havola'])];
+    cols = [col('Nomi (@handle)'), col('Havola')];
+  } else {
+    var tg = String(data['Aloqa'] || '').match(/@([A-Za-z0-9_]{4,})/);
+    keys = [tg ? tg[1].toLowerCase() : ''];
+    cols = [col('Telegram'), col('Aloqa')];
+  }
+  keys = keys.filter(function (k) { return k; });
+  cols = cols.filter(function (c) { return c >= 0; });
+  if (!keys.length) return 0;
+  for (var r = values.length - 1; r >= 1; r--) {
+    for (var c = 0; c < cols.length; c++) {
+      var cell = String(values[r][cols[c]] || '');
+      var hits = sheetName === 'Blogerlar'
+        ? [handleKey_(cell)]
+        : (cell.toLowerCase().match(/(?:t\.me\/|@)[a-z0-9_]{4,}/g) || []).map(function (x) { return x.replace(/^t\.me\/|^@/, ''); });
+      for (var h = 0; h < hits.length; h++) if (hits[h] && keys.indexOf(hits[h]) >= 0) return r + 1;
+    }
+  }
+  return 0;
+}
+
+// Jadvaldan o'qilgan qiymatni qayta yozishda "=", "+", "-", "@" bilan boshlangan matn formula bo'lib qolmasin
+function asText_(v) {
+  if (v === '' || v === null || v === undefined) return '';
+  if (v instanceof Date) return v;
+  return /^[=+\-@]/.test(String(v)) ? "'" + v : v;
+}
+
+// Yangi qator qo'shadi. Odam jadvalda allaqachon bo'lsa, yangi qator qo'shmaydi, o'sha qatorni yangilaydi:
+// - agentlar topgan qator (biz yozgan bloger yoki biznes botga keldi): Holat "Qo'shildi", Manba ga "; Telegram bot",
+//   faqat bo'sh kataklar botdagi ma'lumot bilan to'ladi, Izoh ga sana va Telegram ID qo'shiladi;
+// - botdan kelgan qator (qayta ro'yxatdan o'tish): ma'lumot yangilanadi, Sana va Holat o'zgarmaydi.
 function appendRow_(sheetName, data) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var sh = ss_().getSheetByName(sheetName);
-    var headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-    var row = headers.map(function (h) {
-      if (h === 'Sana') return Utilities.formatDate(new Date(), 'Asia/Tashkent', 'yyyy-MM-dd');
-      if (h === 'Holat') return 'Yangi';
-      if (h === 'Manba') return data['Manba'] || 'Telegram bot';
-      return value_(data, h);
+    var values = sh.getDataRange().getValues();
+    var headers = values[0];
+    var today = Utilities.formatDate(new Date(), 'Asia/Tashkent', 'yyyy-MM-dd');
+    var found = findExisting_(sheetName, headers, values, data);
+    if (!found) {
+      var row = headers.map(function (h) {
+        if (h === 'Sana') return today;
+        if (h === 'Holat') return 'Yangi';
+        if (h === 'Manba') return data['Manba'] || 'Telegram bot';
+        return value_(data, h);
+      });
+      sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+      return { existing: 0 };
+    }
+    var old = values[found - 1];
+    var manbaCol = headers.indexOf('Manba');
+    var wasBot = manbaCol >= 0 && String(old[manbaCol]).indexOf('Telegram bot') >= 0;
+    var out = headers.map(function (h, i) {
+      var keep = asText_(old[i]);
+      if (h === 'Sana') return keep;
+      if (h === 'Holat') return wasBot ? keep : 'Qo\'shildi';
+      if (h === 'Manba') return wasBot ? keep : (keep ? keep + '; ' : '') + 'Telegram bot';
+      if (h === 'Izoh') {
+        var note = (wasBot ? 'Qayta ro\'yxatdan o\'tdi ' : 'Botga qo\'shildi ') + today;
+        if (!wasBot && data['Izoh']) note += ', ' + data['Izoh'];
+        return (keep ? keep + ' | ' : '') + note;
+      }
+      var v = value_(data, h);
+      if (v === '' || v === undefined) return keep;
+      return wasBot || keep === '' ? v : keep; // agentlar yozgan ma'lumot ustidan yozilmaydi
     });
-    sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+    sh.getRange(found, 1, 1, out.length).setValues([out]);
+    return { existing: found, wasBot: wasBot };
   } finally { lock.releaseLock(); }
 }
 
