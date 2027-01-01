@@ -622,8 +622,9 @@ async function onMessage(msg, ctx) {
     if (cmd === 'video') return sendGuideVideo(ctx, id, T);
     if (cmd === 'taklif') {
       // Bepul davr sanasi PDF ichida yozilgan: sana o'tgach sanasiz nusxasi yuboriladi
-      const file = freePeriodOpen() ? 'Miqyos-tijorat-taklifi.pdf' : 'Miqyos-tijorat-taklifi-2027-02.pdf';
-      return ctx.tg.document(id, `${ctx.origin}/${file}`, T.taklifCaption);
+      const file = `Miqyos-tijorat-taklifi${user.lang === 'ru' ? '-ru' : ''}${freePeriodOpen() ? '' : '-2027-02'}.pdf`;
+      // Telegram faylni manzili bo'yicha keshlaydi: PDF yangilansa, v ni ham o'zgartiring, aks holda eskisi ketadi
+      return ctx.tg.document(id, `${ctx.origin}/${file}?v=2027-01-01`, T.taklifCaption);
     }
     if (cmd === 'qoidalar' || cmd === 'rules') return sendRules(ctx, user);
     // AI savol-javob sinovi (ai.js): hozircha faqat adminlar
