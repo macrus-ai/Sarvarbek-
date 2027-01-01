@@ -824,14 +824,23 @@
     }
     const syncChecks = () => { for (const c of box.querySelectorAll('.pick-box input')) c.checked = sel.has(Number(c.dataset.id)); drawBar(); };
     const clearSel = () => { sel.clear(); syncChecks(); };
-    // Shu ro'yxatdagi birinchi n ta bo'sh mijoz: aloqasi bor, hech kim gaplashmagan, xodimga berilmagan, rad etmagan, qo'shilmagan, to'lamagan
-    function pickFirst(n) {
-      const free = shown.filter((l) => b.reach !== '0' && (l.phones || l.instagram || l.telegram || l.bot) && !['lost', 'paid'].includes(l.stage) && !l.last_contact_at && !['Rad etdi', "Qo'shildi", 'Qo‘shildi'].includes(l.sheet_status) && !staff.some((u) => u.tg_id === Number(l.owner_id))).slice(0, n);
-      if (!free.length) return toast('Bu sahifada bo‘sh mijoz yo‘q, keyingi sahifaga o‘ting', true);
+    // Shu ro'yxatdagi birinchi n ta bo'sh mijoz: telefoni bor, hech kim gaplashmagan, xodimga berilmagan, rad etmagan, qo'shilmagan, to'lamagan
+    async function pickFirst(n) {
+      if (b.reach === '0') return toast('Bu ro‘yxatda telefoni bor mijoz yo‘q. “Aloqasi yo‘q” filtrini olib tashlang', true);
+      // Telefonsizlar sahifada joy olmasin: "Telefoni bor" filtri o'zi yoqiladi va ko'rinib turadi
+      if (b.reach !== 'phone') {
+        b.reach = 'phone';
+        b.page = 0;
+        selects.find(([key]) => key === 'reach')[1].value = 'phone';
+        await load();
+        if (!fresh()) return;
+      }
+      const free = shown.filter((l) => l.phones && !['lost', 'paid'].includes(l.stage) && !l.last_contact_at && !['Rad etdi', "Qo'shildi", 'Qo‘shildi'].includes(l.sheet_status) && !staff.some((u) => u.tg_id === Number(l.owner_id))).slice(0, n);
+      if (!free.length) return toast('Bu sahifada telefoni bor bo‘sh mijoz yo‘q, keyingi sahifaga o‘ting', true);
       sel.clear();
       for (const l of free) sel.set(l.id, l.name);
       syncChecks();
-      if (free.length < n) toast(`Bu sahifada ${free.length} ta bo‘sh mijoz bor ekan`);
+      if (free.length < n) toast(`Bu sahifada telefoni bor ${free.length} ta bo‘sh mijoz bor ekan`);
     }
     const whoSel = h('select', { class: 'field', 'aria-label': 'Kimga yuboriladi' }, staff.length > 1 ? h('option', { value: '' }, 'Kimga?') : null, staff.map((u) => h('option', { value: String(u.tg_id) }, u.name)));
     async function send() {
@@ -925,7 +934,7 @@
       !isAdmin() ? null : select('status', 'Jadvaldagi holat', facets.statuses.map((x) => [x.v, `${x.v} (${x.n})`])),
       !isAdmin() ? null : select('source', 'Manba: hammasi', facets.sources.map((x) => [x.v, `${facets.source_labels[x.v] || x.v} (${x.n})`])),
       !isAdmin() ? null : select('pipeline', 'Voronka va baza', [['1', 'Faqat voronkadagilar'], ['0', 'Faqat sovuq baza']]));
-    const picker = staff.length ? h('div', { class: 'picker' }, h('span', { title: 'Hech kim gaplashmagan va hech kimga berilmagan mijozlar tanlanadi' }, 'Bo‘sh mijozlardan tanlash:'), [10, 20, 50].map((n) => h('button', { class: 'chip', type: 'button', onclick: () => pickFirst(n) }, `${n} ta`))) : isAdmin() ? h('p', { class: 'empty' }, 'Mijozlarni xodimga yuborish uchun avval Sozlamalarda xodim qo‘shing.') : null;
+    const picker = staff.length ? h('div', { class: 'picker' }, h('span', { title: 'Telefoni bor, hech kim gaplashmagan va hech kimga berilmagan mijozlar tanlanadi' }, 'Bo‘sh mijozlardan tanlash:'), [10, 20, 50].map((n) => h('button', { class: 'chip', type: 'button', onclick: () => pickFirst(n) }, `${n} ta`))) : isAdmin() ? h('p', { class: 'empty' }, 'Mijozlarni xodimga yuborish uchun avval Sozlamalarda xodim qo‘shing.') : null;
     drawBar();
     await load();
     if (!fresh()) return;
