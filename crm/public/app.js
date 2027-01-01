@@ -401,8 +401,9 @@
 
   // Kun va soat tanlagich. value() -> unix
   function whenPicker(days = 1, ts = null) {
-    let day = ts ? dayIndex(ts) : dayIndex(nowSec()) + days;
     const today = dayIndex(nowSec());
+    let day = ts ? dayIndex(ts) : today;
+    const off = (d) => (d + 4) % 7 === 0 || state.daysOff.some((x) => !x.work && x.date === new Date(d * 86400000).toISOString().slice(0, 10));
     const dateIn = h('input', { type: 'date', class: 'field', 'aria-label': 'Sana' });
     const hhmm = (p) => `${pad(p.hh)}:${pad(p.mm)}`;
     const time = h('input', { type: 'time', class: 'field', 'aria-label': 'Soat', value: ts ? hhmm(parts(ts)) : '10:00' });
@@ -414,7 +415,6 @@
       const ts = Math.ceil((nowSec() + min * 60) / 300) * 300;
       const p = parts(ts);
       const at = p.hh * 60 + p.mm;
-      const off = (d) => (d + 4) % 7 === 0 || state.daysOff.some((x) => !x.work && x.date === new Date(d * 86400000).toISOString().slice(0, 10));
       let late = at > 16 * 60;
       day = dayIndex(ts) + (late ? 1 : 0);
       while (off(day)) { day += 1; late = true; }
@@ -422,13 +422,21 @@
       setTime(late ? '10:00' : hhmm(p));
       show();
       soon.set(min);
-      moved.hidden = !late;
-      moved.textContent = 'Bu vaqt ish vaqtidan tashqarida, eng yaqin ish vaqti qo‘yildi.';
+      if (late) tell('Bu vaqt ish vaqtidan tashqarida, eng yaqin ish vaqti qo‘yildi.');
     });
+    const tell = (text) => { moved.hidden = false; moved.textContent = text; };
     const clearSoon = () => { soon.set(null); moved.hidden = true; };
     // Bo'sh qoldirilsa, oldingi soat qaytadi
     time.addEventListener('change', () => { clearSoon(); if (time.value) last = time.value; else time.value = last; });
-    const seg = choice('seg', null, [[0, 'Bugun'], [1, 'Ertaga'], [3, '3 kun'], [7, 'Hafta']], null, (v) => { day = today + v; show(); });
+    const seg = choice('seg', null, [[0, 'Bugun'], [1, 'Ertaga'], [3, '3 kun'], [7, 'Hafta']], null, (v) => { if (v) return plan(v); day = today; show(); });
+    // Taklif va "Ertaga / 3 kun / Hafta" dam olish kuniga tushsa, keyingi ish kuniga o'tadi. "Bugun" va sanani odam o'zi tanlasa, tegilmaydi
+    function plan(d) {
+      day = today + d;
+      while (off(day)) day += 1;
+      show();
+      seg.set(d);
+      if (day !== today + d) tell('Dam olish kuniga to‘g‘ri keldi, keyingi ish kuni qo‘yildi.');
+    }
     function show() {
       clearSoon();
       dateIn.value = new Date(day * 86400000).toISOString().slice(0, 10);
@@ -437,10 +445,10 @@
       const p = parts(nowSec());
       if (day === today && time.value <= hhmm(p)) setTime(p.hh >= 23 ? '23:59' : `${pad(p.hh + 1)}:00`);
     }
-    dateIn.addEventListener('change', () => { if (dateIn.value) { day = Date.parse(`${dateIn.value}T00:00:00Z`) / 86400000; show(); } });
-    if (ts) { dateIn.value = new Date(day * 86400000).toISOString().slice(0, 10); seg.set(day - today); } else show();
+    dateIn.addEventListener('change', () => { if (dateIn.value) { day = Date.parse(`${dateIn.value}T00:00:00Z`) / 86400000; show(); if (off(day)) tell('Bu dam olish kuni.'); } });
+    if (ts) { dateIn.value = new Date(day * 86400000).toISOString().slice(0, 10); seg.set(day - today); } else plan(days);
     const el = h('div', { class: 'when-pick' }, soon, seg, dateIn, time, moved);
-    return { el, value: () => { const [hh, mm] = (time.value || last).split(':').map(Number); return day * 86400 - TZ + hh * 3600 + mm * 60; }, setTs: (x) => { day = dayIndex(x); setTime(hhmm(parts(x))); show(); }, setDays: (d) => { day = today + d; if (!ts) setTime('10:00'); show(); } };
+    return { el, value: () => { const [hh, mm] = (time.value || last).split(':').map(Number); return day * 86400 - TZ + hh * 3600 + mm * 60; }, setTs: (x) => { day = dayIndex(x); setTime(hhmm(parts(x))); show(); }, setDays: (d) => { if (!ts) setTime('10:00'); plan(d); } };
   }
   function assigneeSelect(selected) {
     return h('select', { class: 'field', name: 'assignee', 'aria-label': 'Kim bajaradi' }, state.users.filter((u) => u.active).map((u) =>
