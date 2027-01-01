@@ -9,7 +9,7 @@ import { isWorkday, loadDaysOff } from './calendar.js';
 import { now, startOfDay, ymdOf } from './util.js';
 import { report } from './work.js';
 
-const CRM_URL = 'https://miqyos-crm.axborotmarkazi-uz.workers.dev';
+const CRM_URL = 'https://crm.miqyos.uz';
 const FIRST = 10;
 const LAST = 16;
 const DAILY = 19;

@@ -393,5 +393,5 @@ test('/crm: adminga CRM havolasi tugmada, boshqalarga yo\'q', async () => {
   await say(env, tgUser(ADMIN), '/crm');
   const msg = tg.sent(ADMIN).at(-1).body;
   assert.match(msg.text, /CRM/);
-  assert.equal(msg.reply_markup.inline_keyboard[0][0].url, 'https://miqyos-crm.axborotmarkazi-uz.workers.dev/');
+  assert.equal(msg.reply_markup.inline_keyboard[0][0].url, 'https://crm.miqyos.uz/');
 });
