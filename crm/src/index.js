@@ -19,6 +19,11 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
     const m = request.method;
+    // .uz manzilini brauzer o'zi https ga o'tkazmaydi: parol ochiq yuborilmasin
+    if (url.protocol === 'http:' && url.hostname === 'crm.miqyos.uz') {
+      url.protocol = 'https:';
+      return new Response(null, { status: 308, headers: { location: url.href } });
+    }
     try {
       if (pathname === '/sync/sheet' && m === 'POST') {
         const res = await handleSheetSync(request, env);

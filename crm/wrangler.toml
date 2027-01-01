@@ -2,13 +2,15 @@
 name = "miqyos-crm"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
+# Asosiy manzil: crm.miqyos.uz. Eski workers.dev manzili ham ishlab turadi: jadval sinxroni (Crm.gs), eski kirishlar va push obunalari o'shanda.
 workers_dev = true
+routes = [{ pattern = "crm.miqyos.uz", custom_domain = true }]
 
-# Interfeys fayllari. /api, /auth va /sync so'rovlari avval Worker'ga tushadi.
+# Interfeys fayllari. /api, /auth va /sync so'rovlari avval Worker'ga tushadi. "/" ham: http dan https ga o'tkazish uchun.
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/auth", "/auth/*", "/sync/*"]
+run_worker_first = ["/", "/api/*", "/auth", "/auth/*", "/sync/*"]
 
 # CRM'ning o'z bazasi. Migratsiyalar faqat shu bazaga (crm.yml: wrangler d1 migrations apply miqyos-crm-db --remote).
 [[d1_databases]]

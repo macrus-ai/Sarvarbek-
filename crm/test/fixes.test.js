@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { instagramsOf, keysOfSheetRow, phonesOf } from '../src/keys.js';
 import { Ingest } from '../src/leads.js';
+import worker from '../src/index.js';
 import { OWNER, addBotBusiness, api, createEnv, fakeTelegram, login, req, sheetRow, syncSheet } from './helpers.js';
 
 let tg;
@@ -127,4 +128,13 @@ test('lidga keyin aloqa qo‘shish: kalit ham qo‘shiladi, boshqa lidniki qo‘
   assert.equal(lb.instagram, 'b_kafe');
   const keys = env.DB.raw.prepare('SELECT kind, value FROM contact_keys WHERE lead_id = ? ORDER BY kind').all(b).map((k) => `${k.kind}:${k.value}`);
   assert.deepEqual(keys, ['ig:b_kafe', 'phone:998902220002']);
+});
+
+test('crm.miqyos.uz: http so\'rov https ga o\'tadi, https o\'zi ochiladi', async () => {
+  const env = createEnv({ ASSETS: { fetch: async () => new Response('sahifa') } });
+  const res = await worker.fetch(new Request('http://crm.miqyos.uz/?a=1'), env);
+  assert.equal(res.status, 308);
+  assert.equal(res.headers.get('location'), 'https://crm.miqyos.uz/?a=1');
+  const ok = await worker.fetch(new Request('https://crm.miqyos.uz/'), env);
+  assert.equal(await ok.text(), 'sahifa');
 });
