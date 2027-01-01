@@ -412,3 +412,49 @@ test('yopish so‘rovi kutayotganda biznes botda ro‘yxatdan o‘tsa yoki jadva
     assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM activities WHERE lead_id = ? AND text LIKE 'Yopish so‘rovi bekor bo‘ldi%'").get(id).n, 1);
   }
 });
+
+test('yozish navbati: telefonsizlar, kimga chiqadi, xabar soni, javob vaqtlari yoyiladi', async () => {
+  const { env, admin, manager } = await setup();
+  const no = { Aloqa: '' };
+  await syncSheet(env, [
+    row(1, no), row(2, no), row(3, no), row(4, { ...no, Holat: 'Yozildi' }), row(5, { ...no, Holat: 'Yozildi' }),
+    row(6, { ...no, Havola: '' }), row(7, { ...no, Nomi: 'Zo‘r SMM agentligi' }), row(8), row(9, { ...no, Nomi: 'Бизнес РЕКЛАМА' , Soha: 'Реклама' })
+  ]);
+  const id = (n) => lead(env, `name = 'Biznes ${n}'`).id;
+  const take = async (cookie, source) => (await api(env, cookie, 'POST', '/queue/next', { source })).data;
+  // Xodim bo'sh mijozni hech qaysi manbadan ololmaydi
+  for (const s of ['write', 'write_own', 'cold', 'bot']) assert.equal((await take(manager, s)).card, null);
+  // Bo'sh ro'yxat: "Yozildi", agentlik, aloqasiz va telefoni borlar kirmaydi
+  assert.deepEqual([(await take(admin, 'write')).stats.write, (await take(admin, 'cold')).stats.cold], [3, 1]);
+  // Yuborilganlar: telefonsiz "Yozildi" yozishga, aloqasiz esa qo'ng'iroq ro'yxatida qoladi
+  own(env, `id IN (${id(4)}, ${id(6)})`);
+  const w = await take(manager, 'write');
+  assert.equal(w.card.lead.id, id(4));
+  assert.deepEqual([w.stats.write, w.stats.mine], [1, 1]);
+  assert.equal((await take(manager, 'mine')).card.lead.id, id(6));
+  // Yozilgach navbatdan chiqadi, xabar sanaladi, qo'ng'iroq sanalmaydi
+  const due = startOfDay() + 40 * DAY + 10 * 3600;
+  const seen = [];
+  for (let i = 0; i < 3; i += 1) {
+    const { card } = await take(admin, 'write');
+    seen.push(card.lead.id);
+    assert.equal((await api(env, admin, 'POST', `/leads/${card.lead.id}/outcome`, { outcome: 'wrote', next: { title: 'Javobini so‘rash', due_at: due, spread: true } })).status, 200);
+  }
+  assert.deepEqual(seen.sort(), [id(1), id(2), id(3)].sort());
+  const end = await take(admin, 'write');
+  assert.equal(end.card, null);
+  assert.deepEqual([end.stats.messages, end.stats.calls, end.stats.write], [3, 0, 0]);
+  const dues = env.DB.raw.prepare('SELECT due_at FROM tasks ORDER BY due_at').all().map((t) => t.due_at);
+  assert.equal(new Set(dues).size, 3);
+  assert.ok(dues[0] >= due);
+  // Vaqtni odam o'zi tanlasa, o'zgarmaydi
+  await api(env, manager, 'POST', `/leads/${id(4)}/outcome`, { outcome: 'wrote', next: { title: 'Javob', due_at: due + 7 * 3600 } });
+  assert.equal(env.DB.raw.prepare("SELECT due_at FROM tasks WHERE title = 'Javob'").get().due_at, due + 7 * 3600);
+  // Telefoni topilsa, qo'ng'iroq navbatiga o'tadi
+  await syncSheet(env, [row(1, no), row(5, { ...no, Nomi: 'Biznes 50', Holat: 'Yangi', Havola: 'https://www.instagram.com/biznes_50/' })]);
+  const fifty = id(50);
+  assert.equal((await take(admin, 'write')).card.lead.id, fifty);
+  assert.equal((await api(env, admin, 'PATCH', `/leads/${fifty}`, { add_phone: '+998 93 555 66 88' })).status, 200);
+  const s = (await api(env, admin, 'GET', '/queue')).data;
+  assert.deepEqual([s.write, s.cold], [0, 2]);
+});

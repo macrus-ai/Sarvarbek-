@@ -277,6 +277,9 @@ export async function saveOutcome(env, user, l, body, at) {
   let next = !lost && body.next ? await parseTask(db, body.next, user, at, { fallback: l.owner_id || user.tg_id }) : null;
   if (next && !next.note) next.note = note.slice(0, 2000) || null; // eslatmada nima gaplashilgani ko'rinsin
 
+  // Ketma-ket yozilgan xabarlarning javobi bir daqiqaga to'planmasin: vaqtga tegilmagan bo'lsa, eng yaqin bo'sh vaqt
+  if (next && o.message && body.next.spread) [next.due] = await slotsFor(db, next.assignee, 1, next.due - 30 * 60);
+
   // Aloqa uzilib, so'rov qayta yuborilgan bo'lsa, ikkinchi marta yozilmaydi
   const text = [o.label, note].filter(Boolean).join('. ');
   const same = await db
@@ -344,10 +347,18 @@ const QUEUE_WHERE = `COALESCE(l.bot_tg_id, 0) NOT IN (SELECT value FROM json_eac
   AND (l.queue_by IS NULL OR l.queue_by = ?1 OR COALESCE(l.queue_at, 0) < ?2)`;
 const NO_TASK = ' AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL)';
 const HAS_PHONE = " AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')";
-// Xodimga yuborilgan mijozning telefoni bo'lmasa ham chiqadi: Instagram yoki Telegramga yoziladi
+// Telefoni yo'q, lekin Instagram yoki Telegrami bor: qo'ng'iroqqa emas, "Yozish" navbatiga tushadi
+const WRITE_ONLY = `NOT${HAS_PHONE.slice(4)} AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind IN ('ig', 'tg'))`;
+// Marketing va reklama tashkilotlariga Miqyos nomidan yozilmaydi (foydalanuvchi qoidasi). Kirillda birinchi harfsiz: SQLite katta harfni kichraytirmaydi
+const AGENCY = ['reklam', 'marketing', 'smm', 'target', 'prodyuser', 'prodakshn', 'production', 'еклам', 'аркетинг', 'родюсер', 'родакшн']
+  .map((w) => `lower(l.name || ' ' || COALESCE(l.category, '')) LIKE '%${w}%'`).join(' OR ');
+// O'ziga yuborilganida robot vazifasi to'siq emas: u ham shu aloqani so'raydi, natija saqlansa yopiladi
+const MINE = 'l.owner_id = ?1 AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL AND t.created_by IS NOT NULL)';
 const QUEUE_SOURCE = {
-  // O'ziga yuborilganida robot vazifasi to'siq emas: u ham shu qo'ng'iroqni so'raydi, natija saqlansa yopiladi
-  mine: 'l.owner_id = ?1 AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL AND t.created_by IS NOT NULL)',
+  mine: `${MINE} AND NOT (${WRITE_ONLY})`,
+  write_own: `${MINE} AND ${WRITE_ONLY}`,
+  // Admin: o'ziniki va bo'sh mijozlar. Jadvalda "Yozildi" bo'lsa, ikkinchi marta yozilmaydi
+  write: `${WRITE_ONLY} AND ((${MINE}) OR (l.owner_id IS NULL AND COALESCE(l.sheet_status, '') NOT IN ('Yozildi', 'Rad etdi', 'Qo''shildi', 'Qo‘shildi') AND NOT (${AGENCY})${NO_TASK}))`,
   bot: `l.in_pipeline = 1 AND l.bot_tg_id IS NOT NULL${HAS_PHONE}${NO_TASK}`,
   cold: `l.in_pipeline = 0 AND COALESCE(l.sheet_status, '') NOT IN ('Rad etdi', 'Qo''shildi', 'Qo‘shildi')${HAS_PHONE}${NO_TASK}`
 };
@@ -361,21 +372,21 @@ async function paidIds(env, at) {
 export async function queueStats(env, user, area, at, paid = null) {
   const skip = paid || (await paidIds(env, at));
   const admin = user.role === 'admin';
-  const count = (src) =>
-    env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${QUEUE_SOURCE[src]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.area = ?3)`).bind(user.tg_id, at - CLAIM_TTL, area, skip).first('n');
+  const count = async (src) =>
+    Number(await env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${QUEUE_SOURCE[src]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.area = ?3)`).bind(user.tg_id, at - CLAIM_TTL, area, skip).first('n'));
   const plan = await env.DB.prepare('SELECT daily_plan FROM crm_users WHERE tg_id = ?1').bind(user.tg_id).first('daily_plan');
   const day = await env.DB
-    .prepare("SELECT COUNT(*) AS calls, COALESCE(SUM(outcome IN ('callback', 'interested', 'thinking', 'refused')), 0) AS talked FROM activities WHERE kind = 'call' AND user_id = ?1 AND created_at >= ?2")
+    .prepare("SELECT COALESCE(SUM(kind = 'call'), 0) AS calls, COALESCE(SUM(kind = 'message'), 0) AS messages, COALESCE(SUM(kind = 'call' AND outcome IN ('callback', 'interested', 'thinking', 'refused')), 0) AS talked FROM activities WHERE kind IN ('call', 'message') AND user_id = ?1 AND created_at >= ?2")
     .bind(user.tg_id, startOfDay(at))
     .first();
-  return { mine: Number(await count('mine')), bot: admin ? Number(await count('bot')) : 0, cold: admin ? Number(await count('cold')) : 0, calls: Number(day.calls), talked: Number(day.talked), plan: isWorkday(at, await loadDaysOff(env.DB)) ? Number(plan) || null : null };
+  return { mine: await count('mine'), bot: admin ? await count('bot') : 0, cold: admin ? await count('cold') : 0, write: await count(admin ? 'write' : 'write_own'), calls: Number(day.calls), messages: Number(day.messages), talked: Number(day.talked), plan: isWorkday(at, await loadDaysOff(env.DB)) ? Number(plan) || null : null };
 }
 
 // Keyingi mijozni beradi va uni band qiladi (ikki kishiga bitta raqam tushmaydi). skip — o'tkazib yuborilgan mijoz navbat oxiriga.
 export async function queueNext(env, user, body, at) {
   const db = env.DB;
   // Xodim faqat o'ziga yuborilganlar ichidan oladi
-  const source = user.role !== 'admin' ? 'mine' : Object.hasOwn(QUEUE_SOURCE, String(body.source)) ? body.source : 'cold';
+  const source = user.role !== 'admin' ? (body.source === 'write' ? 'write_own' : 'mine') : Object.hasOwn(QUEUE_SOURCE, String(body.source)) ? body.source : 'cold';
   const area = clean(body.area, 40);
   const paid = await paidIds(env, at);
   if (Number(body.skip) > 0) {
@@ -387,7 +398,7 @@ export async function queueNext(env, user, body, at) {
   const { results } = await db
     .prepare(
       `SELECT l.id FROM leads l WHERE ${QUEUE_SOURCE[source]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.area = ?3)
-       ORDER BY COALESCE(l.queue_by = ?1, 0) DESC, l.queue_skip_at IS NOT NULL, l.queue_skip_at, l.owner_id IS NULL,${source === 'mine' ? ' l.bot_tg_id IS NULL, l.sector,' : ''}
+       ORDER BY COALESCE(l.queue_by = ?1, 0) DESC, l.queue_skip_at IS NOT NULL, l.queue_skip_at, l.owner_id IS NULL,${['mine', 'write_own'].includes(source) ? ' l.bot_tg_id IS NULL, l.sector,' : ''}
          COALESCE(l.sheet_date, strftime('%Y-%m-%d', l.created_at, 'unixepoch')) DESC, l.id DESC LIMIT 6`
     )
     .bind(user.tg_id, at - CLAIM_TTL, area, paid)

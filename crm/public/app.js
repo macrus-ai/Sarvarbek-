@@ -363,17 +363,20 @@
   // Xodim faqat o'z ishini ko'radi: kimniki ekani va filtrlar faqat adminga kerak
   const manyUsers = () => isAdmin() && state.users.filter((u) => u.active).length > 1;
 
+  function copyNow(text) {
+    const t = h('textarea', { class: 'offscreen' });
+    t.value = text;
+    document.body.append(t);
+    t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    return ok;
+  }
   async function copyText(text, msg = 'Nusxa olindi') {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      const t = h('textarea', { class: 'offscreen' });
-      t.value = text;
-      document.body.append(t);
-      t.select();
-      const ok = document.execCommand('copy');
-      t.remove();
-      if (!ok) return toast('Nusxa olib bo‘lmadi, matnni qo‘lda belgilang', true);
+      if (!copyNow(text)) return toast('Nusxa olib bo‘lmadi, matnni qo‘lda belgilang', true);
     }
     toast(msg);
   }
@@ -468,7 +471,8 @@
   }
 
   // Birinchi telefon — asosiy ko'k tugma, yonida nusxa. Qolgan aloqalar oddiy tugma
-  function contactButtons(keys) {
+  // text berilsa ("Yozish" navbati), Instagram va Telegram tugmasi matndan nusxa olib, keyin ochadi
+  function contactButtons(keys, text = null) {
     const out = [];
     let main = true;
     for (const k of [...keys.filter((x) => x.kind === 'phone'), ...keys.filter((x) => x.kind !== 'phone')]) {
@@ -478,7 +482,14 @@
           h('button', { class: 'icon-btn', type: 'button', title: 'Raqamdan nusxa olish', 'aria-label': `${k.label} raqamidan nusxa olish`, onclick: () => copyText(`+${k.value}`, 'Raqam nusxalandi') }, icon('copy'))));
         main = false;
       }
-      const ext = (href, text) => h('a', { class: 'btn', href, target: '_blank', rel: 'noopener noreferrer', title: `@${k.value}` }, text);
+      const ext = (href, label) => {
+        const a = h('a', { class: text && main ? 'btn btn-primary' : 'btn', href, target: '_blank', rel: 'noopener noreferrer', title: `@${k.value}` }, text ? [icon('copy'), `Nusxa va ${label}`] : label);
+        if (!text) return a;
+        main = false;
+        // Kutmasdan: yangi oyna ochilgach, nusxa olishga ruxsat bo'lmaydi
+        a.addEventListener('click', () => (copyNow(text) ? toast('Nusxa olindi. Endi suhbatga qo‘ying.') : copyText(text)));
+        return a;
+      };
       if (k.kind === 'ig') out.push(ext(`https://instagram.com/${encodeURIComponent(k.value)}`, 'Instagram'));
       if (k.kind === 'tg') out.push(ext(`https://t.me/${encodeURIComponent(k.value)}`, 'Telegram'));
       if (k.kind === 'email') out.push(h('a', { class: 'btn', href: `mailto:${k.value}` }, k.value));
@@ -488,7 +499,11 @@
 
   const ASK_HINT = 'So‘rov adminga boradi, u tasdiqlasa yopiladi. Tasdiqlamasa, sizga qayta vazifa qo‘yiladi.';
   // "Nima bo'ldi?": aloqa natijasi va keyingi qadam bitta saqlashda
-  function outcomePanel(lead, tasks, onSaved) {
+  // write: "Yozish" navbati. "Xabar yozdim" birinchi va tanlangan turadi, telefonga oid natijalar yo'q
+  function outcomePanel(lead, tasks, onSaved, write = false) {
+    const outcomes = write ? [...state.outcomes].sort((a, b) => Boolean(b.message) - Boolean(a.message)).filter((o) => !['no_answer', 'wrong_number'].includes(o.id)) : state.outcomes;
+    let quiet = false;
+    let auto = null;
     const open = tasks.filter((t) => !t.done_at);
     let cur = null;
     let code = null;
@@ -504,25 +519,28 @@
     const saveBtn = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Saqlash');
     const details = h('div', { class: 'outcome-more', hidden: true }, note, lostBox, nextBox, closeBox,
       h('div', { class: 'actions save' }, saveBtn, h('span', { class: 'save-hint' }, h('kbd', null, 'Ctrl'), ' + ', h('kbd', null, 'Enter'))));
-    const buttons = choice('outcomes', 'outcome-btn', state.outcomes.map((o, i) => [o.id, [SHORT_OUTCOME[o.id] || o.label, h('kbd', { 'aria-hidden': 'true' }, String(i + 1))]]), null, (id) => {
+    const buttons = choice('outcomes', 'outcome-btn', outcomes.map((o, i) => [o.id, [SHORT_OUTCOME[o.id] || o.label, h('kbd', { 'aria-hidden': 'true' }, String(i + 1))]]), null, (id) => {
       cur = state.outcomes.find((o) => o.id === id);
+      note.placeholder = cur.message ? 'Izoh (ixtiyoriy)' : 'Nima gaplashildi va xulosa';
       details.hidden = false;
       lostBox.hidden = !cur.lost;
       nextBox.hidden = Boolean(cur.lost);
       if (closeBox) closeBox.hidden = Boolean(cur.lost); // rad etsa, hamma vazifa o'zi yopiladi
       // Telefonda klaviatura keyingi qadamni to'sib qo'ymasin
       saveBtn.textContent = `Saqlash: ${SHORT_OUTCOME[id] || cur.label}`;
-      if (mouse()) note.focus();
+      if (quiet) quiet = false;
+      else if (mouse()) note.focus();
       else requestAnimationFrame(() => details.scrollIntoView({ block: 'nearest' }));
       if (!cur.next) return;
       // Ko'p marta ko'tarmagan mijoz yopilmaydi: sana serverdan keladi (src/work.js restDue)
       const rest = id === 'no_answer' && lead.rest;
       const tired = id === 'no_answer' && !rest && lead.attempts >= 2;
       title.value = tired ? 'Instagram yoki Telegramga yozish' : cur.next.title;
-      hint.hidden = !tired && !rest;
-      hint.textContent = rest ? `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Mijoz yopilmaydi: ${rest.days} kundan keyin qayta qo‘ng‘iroq qo‘yiladi. Hozircha xabar yozib qo‘yishingiz mumkin.` : `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Endi yozib ko‘rish yaxshiroq.`;
+      hint.hidden = !tired && !rest && !cur.message;
+      hint.textContent = cur.message ? 'Shu vaqt band bo‘lsa, CRM eng yaqin bo‘sh vaqtni qo‘yadi.' : rest ? `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Mijoz yopilmaydi: ${rest.days} kundan keyin qayta qo‘ng‘iroq qo‘yiladi. Hozircha xabar yozib qo‘yishingiz mumkin.` : `Bu ${lead.attempts + 1}-marta ko‘tarmadi. Endi yozib ko‘rish yaxshiroq.`;
       if (rest) when.setTs(rest.due);
       else when.setDays(tired ? 0 : cur.next.days);
+      auto = when.value();
     });
     const form = h('form', { class: 'form outcome', onsubmit: async (e) => {
       e.preventDefault();
@@ -536,7 +554,7 @@
         outcome: cur.id,
         note: cur.lost ? '' : text,
         lost_code: code, lost_note: cur.lost ? text : '',
-        next: !cur.lost && step ? { title: step, due_at: when.value() } : null,
+        next: !cur.lost && step ? { title: step, due_at: when.value(), spread: Boolean(cur.message) && when.value() === auto } : null,
         close_tasks: closing.filter((c) => c.box.checked).map((c) => c.t.id)
       }));
       if (!r) return;
@@ -547,6 +565,10 @@
     drafts.delete(`out:${lead.id}:title`);
     // Tugallanmagan izoh ko'rinib tursin: natijani tanlash qoladi
     if (draft.restored && note.value) form.append(h('p', { class: 'empty' }, `Saqlanmagan izohingiz bor: “${note.value.slice(0, 80)}”. Davom etish uchun natijani tanlang.`));
+    if (write) {
+      quiet = true;
+      buttons.firstChild.click();
+    }
     return form;
   }
 
@@ -681,7 +703,7 @@
     if (!q.source) {
       const s = await run(() => api('GET', '/queue'));
       if (!s || !fresh()) return;
-      q.source = !isAdmin() ? 'mine' : s.bot ? 'bot' : 'cold';
+      q.source = !isAdmin() ? (s.mine || !s.write ? 'mine' : 'write') : s.bot ? 'bot' : 'cold';
     }
     const d = await run(() => api('POST', '/queue/next', { source: q.source, area: q.area, skip }));
     if (!d || !fresh()) return;
@@ -689,21 +711,25 @@
     const go = () => route();
     const area = h('select', { class: 'field', 'aria-label': 'Viloyat', onchange: () => { q.area = area.value; go(); } },
       h('option', { value: '' }, 'Hamma viloyat'), facets.areas.filter((x) => x.v !== '-').map((x) => h('option', { value: x.v, selected: q.area === x.v ? true : null }, x.label)));
+    const write = q.source === 'write';
+    const tabs = isAdmin() ? [['bot', `Botdan kelganlar (${s.bot})`], ['cold', `Sovuq baza (${s.cold})`], ...(s.mine ? [['mine', `Meniki (${s.mine})`]] : []), ['write', `Yozish (${s.write})`]]
+      : s.write || write ? [['mine', `Qo‘ng‘iroq (${s.mine})`], ['write', `Yozish (${s.write})`]] : null;
     const top = [
-      pageHead('Qo‘ng‘iroqlar', `Bugun: ${s.plan ? `${s.calls} / ${s.plan}` : s.calls} qo‘ng‘iroq, ${s.talked} suhbat`, s.plan ? planBar(s.calls, s.plan) : null),
-      h('div', { class: 'toolbar queue-tools' }, !isAdmin() ? h('span', null, 'Hali gaplashilmagan: ', h('b', null, String(s.mine))) : choice('seg', null, [['bot', `Botdan kelganlar (${s.bot})`], ['cold', `Sovuq baza (${s.cold})`], ...(s.mine ? [['mine', `Meniki (${s.mine})`]] : [])], q.source, (v) => { q.source = v; go(); }), area)
+      write ? pageHead('Yozish', `Bugun: ${s.messages} ta xabar yozildi`) : pageHead('Qo‘ng‘iroqlar', `Bugun: ${s.plan ? `${s.calls} / ${s.plan}` : s.calls} qo‘ng‘iroq, ${s.talked} suhbat`, s.plan ? planBar(s.calls, s.plan) : null),
+      h('div', { class: 'toolbar queue-tools' }, !tabs ? h('span', null, 'Hali gaplashilmagan: ', h('b', null, String(s.mine))) : choice('seg', null, tabs, q.source, (v) => { q.source = v; go(); }), area)
     ];
     if (!d.card) {
       view.replaceChildren(...top, h('div', { class: 'blank' },
         h('h2', null, 'Bu ro‘yxat tugadi'),
-        h('p', null, q.area ? 'Boshqa viloyatni tanlab ko‘ring.' : q.source === 'mine' ? 'Gaplashilmagan mijoz qolmadi. Admin yangisini yuborsa, CRM xabar beradi. Vazifalaringiz “Bugun” bo‘limida.' : q.source === 'bot' ? 'Endi sovuq bazaga o‘tishingiz mumkin.' : 'Qo‘ng‘iroq qilinmagan raqam qolmadi.')));
+        h('p', null, q.area ? 'Boshqa viloyatni tanlab ko‘ring.' : write ? 'Telefoni yo‘q, yoziladigan mijoz qolmadi. Javoblarni so‘rash vazifalari “Bugun” bo‘limida chiqadi.' : q.source === 'mine' && s.write ? 'Endi “Yozish”ga o‘tishingiz mumkin.' : q.source === 'mine' ? 'Gaplashilmagan mijoz qolmadi. Admin yangisini yuborsa, CRM xabar beradi. Vazifalaringiz “Bugun” bo‘limida.' : q.source === 'bot' ? 'Endi sovuq bazaga o‘tishingiz mumkin.' : 'Qo‘ng‘iroq qilinmagan raqam qolmadi.')));
       return;
     }
     const l = d.card.lead;
     const facts = [['Manzil', l.address], ['Blogerlarga beradi', l.offer], ['Jadval izohi', l.sheet_note]].filter(([, v]) => v);
     const notes = d.card.activities.filter((a) => a.kind === 'note' || a.kind === 'call').slice(0, 3);
-    const contacts = contactButtons(d.card.keys);
-    const texts = [textsBox(l, 'call', 'Nima deyman?', wide()), textsBox(l, 'message', 'Xabar matnlari')].filter(Boolean);
+    const first = write && state.templates.find((t) => t.channel === 'message');
+    const contacts = contactButtons(d.card.keys, first ? fillText(first.body, l) : null);
+    const texts = (write ? [textsBox(l, 'message', 'Xabar matnlari', true)] : [textsBox(l, 'call', 'Nima deyman?', wide()), textsBox(l, 'message', 'Xabar matnlari')]).filter(Boolean);
     view.replaceChildren(...top, h('div', { class: 'call-layout' },
       h('article', { class: 'panel call-card' },
         h('div', { class: 'call-head' },
@@ -711,12 +737,13 @@
           h('button', { class: 'btn', type: 'button', onclick: () => openLead(l.id) }, 'Karta'),
           h('button', { class: 'btn', type: 'button', onclick: () => { window.scrollTo(0, 0); return renderQueue(fresh, l.id); } }, 'O‘tkazish')),
         contacts.length ? h('div', { class: 'contacts' }, contacts) : h('p', { class: 'empty' }, 'Telefon yoki akkaunt yo‘q. Kartada qo‘shishingiz mumkin.'),
+        write ? h('p', { class: 'hint' }, `${first ? `Tugma “${first.title}” matnidan nusxa oladi va akkauntni ochadi. ` : ''}Akkaunt ochilmasa, “Rad etdi” va “Mijoz emas yoki xato yozuv”ni tanlang.`) : null,
         d.card.people?.length ? h('ul', { class: 'people' }, d.card.people.map((p) => h('li', null, personText(p)))) : null,
         facts.length || notes.length ? h('div', { class: 'facts' },
           facts.length ? h('dl', { class: 'kv' }, facts.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])) : null,
           notes.length ? h('ul', { class: 'timeline' }, notes.map((a) => h('li', { dataset: { kind: a.kind } }, h('div', { class: 'when' }, fmtWhen(a.created_at)), h('div', { class: 'text' }, a.text)))) : null) : null,
         h('div', { class: 'ask' }, h('h3', null, 'Nima bo‘ldi?'),
-          outcomePanel(l, d.card.tasks, (o) => { toast(`${o.label}. Keyingisi`); window.scrollTo(0, 0); return route(); }))),
+          outcomePanel(l, d.card.tasks, (o) => { toast(`${o.label}. Keyingisi`); window.scrollTo(0, 0); return route(); }, write))),
       texts.length ? h('aside', { class: 'panel call-side', 'aria-label': 'Tayyor matnlar' }, texts) : null));
   }
 
