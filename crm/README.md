@@ -8,7 +8,9 @@ Bizneslar bilan savdo ishini yuritish uchun Miqyos'ning o'z CRM'i. U amoCRM kabi
    - Reklama tugmasi `t.me/miqyosbot?start=business-uz-ref-ig...` havolasiga olib borsa, botda ro'yxatdan o'tgan biznes avtomatik "Instagram reklama" manbasi bilan tushadi. Bot `ref` belgisini saqlaydi; `ig` yoki `insta` bilan boshlangan belgi Instagram deb hisoblanadi.
    - Direct'ga yozganlarni "Yangi mijoz" tugmasi bilan qo'lda qo'shasiz.
 
-Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
+Manzil: https://crm.miqyos.uz
+
+Eski manzil https://miqyos-crm.axborotmarkazi-uz.workers.dev ham ishlaydi, o'chirilmaydi: jadval sinxroni (`Crm.gs`) shunga yuboradi. Kirish va push-bildirishnoma har manzilda alohida: yangi manzilga o'tgan odam qayta kiradi va Sozlamalar → Eslatmalar'da bildirishnomani qayta yoqadi. Avval eski manzilda bildirishnomani o'chirish kerak, aks holda har eslatma ikki marta keladi.
 
 ## Xodim bilan ishlash tartibi
 
