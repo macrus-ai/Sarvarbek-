@@ -2,14 +2,16 @@
 
 import { accessInfo, businessState, businessStates, TRIAL_ENDING_DAYS } from './botdb.js';
 import { fmtPhone, keysOfManual } from './keys.js';
-import { EDITABLE_FIELDS, effectiveStage, Ingest, logActivity, MANUAL_STAGES, SOURCES, STAGES, searchText, stageLabel, withManual } from './leads.js';
+import { EDITABLE_FIELDS, effectiveStage, Ingest, logActivity, MANUAL_STAGES, SOURCES, STAGES, derived, stageLabel, withManual } from './leads.js';
 import { backfillSearch, getSetting, setSetting } from './sync.js';
 import { clearFails, LOGIN_RE, normLogin } from './auth.js';
 import { adminIds, bad, clean, CRM_USER_BASE, DAY, endOfToday, hashPassword, HttpError, isManagedId, json, normSearch, now, sheetText, startOfDay, ymdOf } from './util.js';
 import { armClock } from './clock.js';
 import { listDevices, publicKey, pushUser, subscribe, testPush, unsubscribe } from './push.js';
-import { confirmPay, listOperators, payReport, saveOperator } from './operator.js';
+import { coldCounts, confirmPay, listOperators, payReport, saveOperator } from './operator.js';
 import { robotStatus, saveRobot } from './robots.js';
+import { loadDaysOff, saveDayOff, upcoming } from './calendar.js';
+import { AREAS, SECTOR_GROUPS } from './groups.js';
 import { mergeLeads, pickKept } from './merge.js';
 import { deletePerson, listPeople, parsePerson, savePerson } from './people.js';
 import { salesReport, saveDeal, savePlan, isSettled } from './sales.js';
@@ -174,7 +176,7 @@ async function list(env, user, url, at) {
     }
     if (either.length) where.push(`(${either.join(' OR ')})`);
   }
-  const filters = { source: 'l.source', status: 'l.sheet_status', region: 'l.region' };
+  const filters = { source: 'l.source', status: 'l.sheet_status', sector: 'l.sector', area: 'l.area' };
   for (const [k, col] of Object.entries(filters)) {
     const v = p.get(k);
     if (!v) continue;
@@ -194,7 +196,8 @@ async function list(env, user, url, at) {
   }
   if (p.get('contacted') === '1') where.push('l.last_contact_at IS NOT NULL');
   if (p.get('contacted') === '0') where.push('l.last_contact_at IS NULL');
-  if (p.get('phone') === '1') where.push("EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')");
+  if (p.get('reach') === '0') where.push(`NOT ${REACHABLE}`);
+  if (p.get('phone') === '1' || p.get('reach') === 'phone') where.push("EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')");
   if (p.get('dup') === '1') where.push('l.dup_of IS NOT NULL');
   const sql = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const pn = Number(p.get('page'));
@@ -208,11 +211,17 @@ async function list(env, user, url, at) {
   return { total: Number(total), page, page_size: PAGE, leads: results.map((l) => brief(l, states.get(Number(l.bot_tg_id)), at)) };
 }
 
+// Yozsa yoki qo'ng'iroq qilsa bo'ladigan aloqasi bormi
+const REACHABLE = "EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind IN ('phone', 'ig', 'tg', 'email'))";
+
 // Filtrlar uchun qiymatlar
 async function facets(env, user) {
   const q = async (col) =>
     (await env.DB.prepare(`SELECT ${col} AS v, COUNT(*) AS n FROM leads l WHERE ${ownScope(user)} AND ${col} IS NOT NULL AND ${col} != '' GROUP BY ${col} ORDER BY n DESC LIMIT 60`).all()).results;
-  return { statuses: await q('sheet_status'), regions: await q('region'), sources: await q('source'), source_labels: SOURCES };
+  const named = (rows, list) => list.map((x) => ({ v: x.id, label: x.label, n: Number(rows.find((r) => r.v === x.id)?.n) || 0 })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  const areas = named(await q('area'), AREAS);
+  const none = Number(await env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${ownScope(user)} AND l.area IS NULL`).first('n'));
+  return { statuses: await q('sheet_status'), sectors: named(await q('sector'), SECTOR_GROUPS), areas: none ? [...areas, { v: '-', label: 'Aniqlanmagan yoki onlayn', n: none }] : areas, sources: await q('source'), source_labels: SOURCES };
 }
 
 /* ---------- Lid kartasi ---------- */
@@ -405,7 +414,8 @@ async function updateLead(env, user, id, body, at) {
   args.push(id);
   await env.DB.prepare(`UPDATE leads SET ${sets.join(', ')} WHERE id = ?${args.length}`).bind(...args).run();
   const fresh = await getLead(env, user, id);
-  await env.DB.prepare('UPDATE leads SET search = ?1 WHERE id = ?2').bind(searchText(fresh), id).run();
+  const d = derived(fresh);
+  await env.DB.prepare('UPDATE leads SET search = ?1, sector = ?2, area = ?3 WHERE id = ?4').bind(d.search, d.sector, d.area, id).run();
   if (changes.length) await logActivity(env.DB, id, 'system', `Tahrirlandi. ${changes.join('; ')}`, user.tg_id, at);
   if (body.clear_dup && l.dup_of) await logActivity(env.DB, id, 'system', 'Dublikat belgisi olib tashlandi', user.tg_id, at);
   return { ok: true, conflicts: shown(conflicts) };
@@ -627,6 +637,10 @@ async function settings(env, user, body) {
   if (body.robot !== undefined) await saveRobot(env.DB, body.robot);
   if (body.plan !== undefined) await savePlan(env.DB, body.plan);
   if (body.operator) await saveOperator(env.DB, body.operator);
+  if (body.day_off) {
+    await saveDayOff(env.DB, body.day_off, now());
+    return { ok: true, days_off: upcoming(now(), await loadDaysOff(env.DB)) };
+  }
   return { ok: true };
 }
 
@@ -671,7 +685,7 @@ async function exportCsv(env, user, tur, at) {
     people.set(id, [people.get(id), [p.name, p.role, p.phone ? fmtPhone(p.phone) : null].filter(Boolean).join(', ')].filter(Boolean).join('; '));
   }
   const cols = [
-    ['ID', (l) => l.id], ['Nomi', (l) => l.name], ['Soha', (l) => l.category], ['Viloyat', (l) => l.region],
+    ['ID', (l) => l.id], ['Nomi', (l) => l.name], ['Soha', (l) => l.category], ['Soha guruhi', (l) => SECTOR_GROUPS.find((g) => g.id === l.sector)?.label], ['Viloyat', (l) => l.region],
     ['Telefon', (l) => l.phones], ['Instagram', (l) => l.instagram], ['Telegram', (l) => l.telegram],
     ['Manba', (l) => SOURCES[l.source] || l.source], ['Jadvaldagi holat', (l) => l.sheet_status],
     ['Voronkada', (l) => (l.in_pipeline ? 'ha' : 'yo‘q')],
@@ -704,7 +718,7 @@ export async function handleApi(request, env, user, url) {
   let match;
   try {
     if (m === 'GET' && path === '/me') {
-      return json({ user: { tg_id: user.tg_id, name: user.name, role: user.role, login: user.login, has_password: user.has_password }, users: await usersMap(env, user), stages: STAGES, sources: SOURCES, outcomes: OUTCOMES, lost_codes: LOST_CODES, templates: await listTemplates(env.DB), trial_ending_days: TRIAL_ENDING_DAYS, push_key: publicKey(env) });
+      return json({ user: { tg_id: user.tg_id, name: user.name, role: user.role, login: user.login, has_password: user.has_password }, users: await usersMap(env, user), stages: STAGES, sources: SOURCES, outcomes: OUTCOMES, lost_codes: LOST_CODES, templates: await listTemplates(env.DB), trial_ending_days: TRIAL_ENDING_DAYS, push_key: publicKey(env), sectors: SECTOR_GROUPS, areas: AREAS, days_off: upcoming(at, await loadDaysOff(env.DB)) });
     }
     if (m === 'GET' && path === '/today') return json(await today(env, user, url, at));
     if (m === 'GET' && path === '/due') return json(await dueInfo(env, user, at));
@@ -724,7 +738,7 @@ export async function handleApi(request, env, user, url) {
     if (m === 'GET' && path === '/push/devices') return json(await listDevices(env, user, at));
     if (m === 'POST' && path === '/push/test') return json(await testPush(env, user, body, at));
     if (m === 'POST' && path === '/push/off') return json(await unsubscribe(env, user, body));
-    if (m === 'GET' && path === '/queue') return json(await queueStats(env, user, clean(url.searchParams.get('region'), 100), at));
+    if (m === 'GET' && path === '/queue') return json(await queueStats(env, user, clean(url.searchParams.get('area'), 40), at));
     if (m === 'POST' && path === '/queue/next') {
       const q = await queueNext(env, user, body, at);
       return json({ stats: q.stats, card: q.id ? await card(env, user, q.id, at) : null });
@@ -748,7 +762,7 @@ export async function handleApi(request, env, user, url) {
       return json({ duplicates: await duplicatesFor(env, user, keys) });
     }
     if (m === 'GET' && path === '/export.csv') return await exportCsv(env, user, url.searchParams.get('tur'), at);
-    if (m === 'GET' && path === '/settings') return json({ sync: await syncStatus(env, at), users: await usersMap(env, user), templates: await listTemplates(env.DB), robots: isAdmin(user) ? await robotStatus(env.DB) : null, operators: isAdmin(user) ? await listOperators(env.DB) : null });
+    if (m === 'GET' && path === '/settings') return json({ sync: await syncStatus(env, at), users: await usersMap(env, user), templates: await listTemplates(env.DB), robots: isAdmin(user) ? await robotStatus(env.DB) : null, operators: isAdmin(user) ? await listOperators(env.DB) : null, cold: isAdmin(user) ? await coldCounts(env.DB, at) : null });
     if (m === 'POST' && path === '/leads') return json(await createLead(env, user, body, at));
     if ((match = path.match(/^\/leads\/(\d+)$/))) {
       if (m === 'GET') return json(await card(env, user, Number(match[1]), at));

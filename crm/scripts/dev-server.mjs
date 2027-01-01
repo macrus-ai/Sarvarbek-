@@ -3,7 +3,7 @@
 //   node scripts/dev-server.mjs [port]      (standart: 8790)
 //   http://localhost:8790/dev-login          — admin sifatida kirish (faqat shu serverda)
 //   http://localhost:8790/dev-login?as=6001  — menejer sifatida kirish
-//   http://localhost:8790/dev-robots         — robotlarni ertangi (yakshanba bo'lsa, indingi) 09:05 da ishlagandek bir marta yurgizish
+//   http://localhost:8790/dev-robots         — robotlarni keyingi ish kuni 09:05 da ishlagandek bir marta yurgizish
 //
 // Telegram'ga hech narsa yuborilmaydi (fetch soxta).
 
@@ -13,6 +13,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
 import { sendDue } from '../src/push.js';
+import { isWorkday, loadDaysOff } from '../src/calendar.js';
 import { distribute, sweepPay } from '../src/operator.js';
 import { runRobots } from '../src/robots.js';
 import { startOfDay } from '../src/util.js';
@@ -148,10 +149,11 @@ const server = createServer(async (req, res) => {
   try {
     const url = `http://localhost:${PORT}${req.url}`;
     if (req.url === '/dev-robots') {
-      const at = startOfDay() + DAY + 9 * 3600 + 300;
+      let at = startOfDay() + DAY + 9 * 3600 + 300;
+      while (!isWorkday(at, await loadDaysOff(env.DB))) at += DAY;
       await sweepPay(env, Math.floor(Date.now() / 1000));
-      if (!(await distribute(env, at))) await distribute(env, at + DAY);
-      const n = (await runRobots(env, at)) || (await runRobots(env, at + DAY));
+      await distribute(env, at);
+      const n = await runRobots(env, at);
       res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
       return res.end(`${n} ta vazifa`);
     }

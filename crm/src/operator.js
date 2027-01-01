@@ -1,17 +1,21 @@
 // Operator: har ish kuni mijoz avtomatik yuboriladi va haqi hisoblanadi.
 //
-// Taqsimlash (src/clock.js, robotlardan oldin): dushanba–shanba, 09:00–15:00, har operatorga kuniga bir marta.
+// Taqsimlash (src/clock.js, robotlardan oldin): ish kunlari (src/calendar.js), 09:00–15:00, har operatorga kuniga bir marta.
 // - Tegilmagan mijozlari auto_leads tagacha to'ldiriladi. Kechagilari ishlanmagan bo'lsa, ustiga yig'ilib ketmaydi.
 // - Avval botdagi bizneslar (hali vazifasi tasdiqlanmagani, sinovi ochig'i oldin), keyin telefoni bor sovuq baza.
+// - Tanlangan soha va viloyat faqat sovuq bazaga ta'sir qiladi va cheklov emas, navbat: tugasa, boshqasidan to'ldiriladi.
+//   Bot bizneslari hamisha oldin: egasiz turganiga robot ham vazifa qo'ymaydi (robots.js sharing).
 // - Mijozning eski robot vazifasi ham o'tadi va bugungi ish vaqtiga ko'chadi.
 //
 // Haq: "faol biznes" va "birinchi to'lov" pay_log ga bir marta yoziladi (sweepPay, jadval sinxroni har 10 daqiqada chaqiradi),
 // summa esa har safar shartlardan hisoblanadi (payReport).
 
 import { businessStates, canDistribute, firstApprovals } from './botdb.js';
+import { inWorkHours, loadDaysOff } from './calendar.js';
+import { isArea, isSectorGroup } from './groups.js';
 import { pushUser } from './push.js';
 import { usedSlots } from './robots.js';
-import { bad, DAY, HttpError, inWorkHours, slotAt, ymdOf } from './util.js';
+import { bad, DAY, HttpError, slotAt, ymdOf } from './util.js';
 import { assignStmts, CLAIM_TTL, OUTCOMES } from './work.js';
 
 export const MAX_AUTO = 50;
@@ -58,14 +62,19 @@ export async function saveOperator(db, body) {
   const starts = ymd(body.starts, 'Boshlanish sanasi', true);
   const ends = ymd(body.ends, 'Tugash sanasi');
   const until = ymd(body.pay_until, 'Foiz muddati');
+  const sector = String(body.sector || '') || null;
+  const area = String(body.area || '') || null;
+  if (sector && !isSectorGroup(sector)) throw bad('Sohani ro‘yxatdan tanlang');
+  if (area && !isArea(area)) throw bad('Viloyatni ro‘yxatdan tanlang');
   if (ends && ends < starts) throw bad('Tugash sanasi boshlanishidan oldin');
   if (until && until < starts) throw bad('Foiz muddati boshlanish sanasidan oldin');
   await db
     .prepare(
-      `INSERT INTO operators (tg_id, auto_leads, starts, ends, bonus, pay_until) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-       ON CONFLICT(tg_id) DO UPDATE SET auto_leads = excluded.auto_leads, starts = excluded.starts, ends = excluded.ends, bonus = excluded.bonus, pay_until = excluded.pay_until`
+      `INSERT INTO operators (tg_id, auto_leads, starts, ends, bonus, pay_until, sector, area) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+       ON CONFLICT(tg_id) DO UPDATE SET auto_leads = excluded.auto_leads, starts = excluded.starts, ends = excluded.ends, bonus = excluded.bonus, pay_until = excluded.pay_until,
+         sector = excluded.sector, area = excluded.area`
     )
-    .bind(id, n, starts, ends, sum(body.bonus || 0), until)
+    .bind(id, n, starts, ends, sum(body.bonus || 0), until, sector, area)
     .run();
 }
 
@@ -75,7 +84,17 @@ const FREE = `l.owner_id IS NULL AND l.last_contact_at IS NULL AND l.stage != 'l
   AND (l.queue_by IS NULL OR COALESCE(l.queue_at, 0) < ?1)
   AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = l.id AND t.done_at IS NULL AND t.created_by IS NOT NULL)`;
 
-async function pickLeads(env, need, at) {
+// Sovuq bazadan berilishi mumkinlari: telefoni bor, rad etmagan
+const COLD = `l.bot_tg_id IS NULL AND ${FREE} AND COALESCE(l.sheet_status, '') NOT IN ('Rad etdi', 'Qo''shildi', 'Qo‘shildi')
+  AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')`;
+
+// Sozlamalarda ko'rinadi: qaysi soha va viloyatda nechta mijoz qolgan
+export async function coldCounts(db, at) {
+  const { results } = await db.prepare(`SELECT l.sector, l.area, COUNT(*) AS n FROM leads l WHERE ${COLD} GROUP BY l.sector, l.area`).bind(at - CLAIM_TTL).all();
+  return results.map((r) => ({ sector: r.sector, area: r.area, n: Number(r.n) }));
+}
+
+async function pickLeads(env, o, need, at) {
   const db = env.DB;
   const picked = [];
   if (env.BOT_DB) {
@@ -96,11 +115,10 @@ async function pickLeads(env, need, at) {
   if (picked.length < need) {
     const { results } = await db
       .prepare(
-        `SELECT l.id FROM leads l WHERE l.bot_tg_id IS NULL AND ${FREE} AND COALESCE(l.sheet_status, '') NOT IN ('Rad etdi', 'Qo''shildi', 'Qo‘shildi')
-           AND EXISTS (SELECT 1 FROM contact_keys c WHERE c.lead_id = l.id AND c.kind = 'phone')
-         ORDER BY l.in_pipeline DESC, COALESCE(l.sheet_date, strftime('%Y-%m-%d', l.created_at, 'unixepoch')) DESC, l.id DESC LIMIT ?2`
+        `SELECT l.id FROM leads l WHERE ${COLD}
+         ORDER BY l.in_pipeline DESC, COALESCE(l.sector = ?3, 0) DESC, COALESCE(l.area = ?4, 0) DESC, COALESCE(l.sheet_date, strftime('%Y-%m-%d', l.created_at, 'unixepoch')) DESC, l.id DESC LIMIT ?2`
       )
-      .bind(at - CLAIM_TTL, need - picked.length)
+      .bind(at - CLAIM_TTL, need - picked.length, o.sector, o.area)
       .all();
     picked.push(...results.map((l) => Number(l.id)));
   }
@@ -108,8 +126,8 @@ async function pickLeads(env, need, at) {
 }
 
 export async function distribute(env, at) {
-  if (!inWorkHours(at)) return 0;
   const db = env.DB;
+  if (!inWorkHours(at, await loadDaysOff(db))) return 0;
   const day = ymdOf(at);
   const { results: ops } = await db
     .prepare(
@@ -128,7 +146,7 @@ export async function distribute(env, at) {
     try {
       const have = Number(await db.prepare("SELECT COUNT(*) AS n FROM leads WHERE owner_id = ?1 AND last_contact_at IS NULL AND stage != 'lost' AND ask_at IS NULL").bind(id).first('n'));
       const need = Number(o.auto_leads) - have;
-      if (need > 0) ids = await pickLeads(env, need, at);
+      if (need > 0) ids = await pickLeads(env, o, need, at);
       const stmts = [db.prepare('UPDATE operators SET last_at = ?1, last_count = ?2 WHERE tg_id = ?3').bind(at, ids.length, id)];
       if (ids.length) {
         // assigned_by operatorning o'zi yoki bo'sh bo'lsa, "yangi mijozlar" xabari chiqmaydi (work.js dueInfo)

@@ -8,6 +8,7 @@
 import { catLabel, regionLabel } from '../../bot/src/i18n.js';
 import { derivedStage } from './botdb.js';
 import { fmtPhone, keysOfBotUser, keysOfSheetRow } from './keys.js';
+import { groupsOf } from './groups.js';
 import { clean, normSearch, now } from './util.js';
 
 export const STAGES = [
@@ -49,6 +50,9 @@ export function searchText(l) {
   return normSearch([l.name, l.phones, l.instagram, l.telegram, l.category, l.region, l.address, l.contact].filter(Boolean).join(' '));
 }
 
+// Hosila ustunlar: lid matni o'zgargan har joyda birga qayta hisoblanadi
+export const derived = (l) => ({ search: searchText(l), ...groupsOf(l) });
+
 export const activityStmt = (db, leadId, kind, text, at, userId = null, outcome = null) =>
   db
     .prepare('INSERT INTO activities (lead_id, user_id, kind, text, created_at, outcome) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
@@ -61,13 +65,13 @@ export async function logActivity(db, leadId, kind, text, userId = null, at = no
 const LEAD_COLS = [
   'id', 'name', 'category', 'region', 'address', 'link', 'offer', 'contact', 'phones', 'instagram', 'telegram',
   'source', 'source_note', 'sheet_key', 'sheet_status', 'sheet_date', 'sheet_note', 'sheet_last_contact',
-  'bot_tg_id', 'in_pipeline', 'stage', 'dup_of', 'search', 'created_at', 'updated_at'
+  'bot_tg_id', 'in_pipeline', 'stage', 'dup_of', 'search', 'sector', 'area', 'created_at', 'updated_at'
 ];
 // Sinxron yangilaydigan ustunlar. Foydalanuvchi boshqaradigan maydonlar (bosqich, mas'ul, yo'qotish sababi) tegilmaydi;
 // voronkadan chiqarib yuborilmaydi (in_pipeline faqat 0 -> 1).
 const SYNC_UPDATE = [
   'name', 'category', 'region', 'address', 'link', 'offer', 'contact', 'phones', 'instagram', 'telegram', 'source_note',
-  'sheet_key', 'sheet_status', 'sheet_date', 'sheet_note', 'sheet_last_contact', 'search', 'updated_at'
+  'sheet_key', 'sheet_status', 'sheet_date', 'sheet_note', 'sheet_last_contact', 'search', 'sector', 'area', 'updated_at'
 ];
 
 // CRM'da qo'lda tahrirlanadigan maydonlar. Qo'lda o'zgartirilgani leads.manual_fields da (",name,region,") belgilanadi.
@@ -215,7 +219,7 @@ export class Ingest {
     const out = [];
     for (const id of this.dirty) {
       const l = this.leads.get(id);
-      l.search = searchText(l);
+      Object.assign(l, derived(l));
       out.push(this.created.has(id) ? insertLeadStmt(this.db, l) : upsertLeadStmt(this.db, l));
     }
     for (const [kind, value, leadId] of this.newKeys) {

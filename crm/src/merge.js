@@ -3,7 +3,7 @@
 // leads ga bog'langan yangi jadval qo'shilsa, CHILD_TABLES ga ham qo'shilsin (test/merge.test.js buni tekshiradi):
 // aks holda uning qatorlari karta bilan birga o'chib ketadi.
 
-import { activityStmt, EDITABLE_FIELDS, isManual, mergePhones, searchText, stageLabel, withManual } from './leads.js';
+import { activityStmt, EDITABLE_FIELDS, isManual, mergePhones, derived, stageLabel, withManual } from './leads.js';
 import { paidUntil } from './sales.js';
 import { bad } from './util.js';
 
@@ -52,7 +52,7 @@ export function mergeFields(k, g, openTasks) {
   for (const c of ASK_FIELDS) f[c] = ask?.[c] ?? null;
   const other = [k.dup_of, g.dup_of].map(Number).find((id) => id && id !== Number(k.id) && id !== Number(g.id));
   f.dup_of = other || null;
-  f.search = searchText({ ...k, ...f });
+  Object.assign(f, derived({ ...k, ...f }));
   return f;
 }
 

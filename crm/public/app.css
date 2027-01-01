@@ -491,6 +491,11 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
 .form label.robot-days { display: flex; align-items: center; gap: 8px; font-weight: 400; flex: none; }
 .form .robot-days input { width: 64px; }
 .form .two { align-items: start; }
+.days-off > li { align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; }
+.days-off > li:hover { background: none; }
+.days-off .muted { display: block; }
+.days-off .btn { flex: none; }
+.days-off .is-work b { text-decoration: line-through; font-weight: 400; }
 
 /* ---------- O'lchamlar ---------- */
 @media (min-width: 761px) {

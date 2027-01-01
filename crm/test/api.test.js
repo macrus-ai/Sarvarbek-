@@ -273,10 +273,10 @@ test('baza: qidiruv (nom, telefon), filtrlar va sahifalash', async () => {
   assert.deepEqual(r.data.leads.map((l) => l.name), ['Gulnoza Beauty']);
   r = await api(env, cookie, 'GET', '/leads?q=93%20555%2000%2000');
   assert.deepEqual(r.data.leads.map((l) => l.name), ['Gulnoza Beauty']);
-  r = await api(env, cookie, 'GET', '/leads?status=Yozildi&region=Samarqand');
+  r = await api(env, cookie, 'GET', '/leads?status=Yozildi&area=samarkand');
   assert.equal(r.data.total, 30);
   const f = await api(env, cookie, 'GET', '/facets');
-  assert.equal(f.data.regions[0].v, 'Samarqand');
+  assert.equal(f.data.areas[0].v, 'samarkand');
 });
 
 test('eksport: faqat admin, formula himoyasi bilan', async () => {

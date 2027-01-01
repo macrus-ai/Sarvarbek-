@@ -119,8 +119,8 @@ test('adminning vazifasi bor, navbatda band yoki dublikat belgisi bor mijoz olin
 
 test('eski robot vazifasi operatorga, bugungi vaqtga o‘tadi; yangisi adminga tushmaydi; navbatda hammasi ko‘rinadi', async () => {
   const { env, raw, biz, set, staff } = await setup({ terms: { auto_leads: 0 } });
-  for (let i = 0; i < 12; i += 1) await biz({ access_until: MON - (3 + i) * DAY });
-  assert.equal(await runRobots(env, MON - 2 * DAY), 10); // shanba: hammasi adminga
+  for (let i = 0; i < 12; i += 1) await biz({ access_until: MON - (5 + i) * DAY });
+  assert.equal(await runRobots(env, MON - 4 * DAY), 10); // payshanba (1 va 2 yanvar bayram): hammasi adminga
   await set({});
   assert.equal(await distribute(env, MON), 10);
   assert.equal(await runRobots(env, MON), 0); // qolgan ikkitasi navbat kutadi, adminga vazifa yo'q
