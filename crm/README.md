@@ -27,7 +27,8 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
   - Faqat admin: **Botdan yangi kelganlar** (7 kun ichida ro'yxatdan o'tgan, xodimga berilmagan, gaplashilmagan). "Yuborish" bosilsa, biznes xodimga o'tadi, ochiq vazifasi bo'lmasa eng yaqin bo'sh ish vaqtiga "qo'ng'iroq qilish" vazifasi qo'yiladi va xodimga bildirishnoma boradi. CRM bularni o'zi yubormaydi (avto-taqsimlash alohida, kuniga bir marta).
   - Faqat admin: "Muddati o'tgan" yonidagi **Bugunga ko'chirish** tanlangan odamning (yoki hammaning) kechikkan vazifalarini bo'sh ish vaqtlariga qo'yadi, sig'magani keyingi ish kunlariga. Tarixga yoziladi.
 - **Qo'ng'iroqlar**: bittadan mijoz chiqadi, natija saqlangach keyingisi o'zi keladi. Xodimga faqat o'ziga yuborilgan mijozlar chiqadi. Adminda ikki manba: "Botdan kelganlar" (pullik ta'rifdagilar kirmaydi) va "Sovuq baza".
-  - Ro'yxatga telefoni bor (xodimga yuborilganlarda telefonsizi ham, Instagramga yozish uchun), hali aloqa qilinmagan, ochiq vazifasi yo'q, bo'sh yoki o'ziniki bo'lgan mijozlar tushadi.
+  - **Yozish**: telefoni yo'q, lekin Instagram yoki Telegrami bor mijozlar. Tugma birinchi tayyor xabardan nusxa oladi va akkauntni ochadi, xabarni odam o'zi yuboradi, "Xabar yozdim" saqlansa keyingisi chiqadi. Javobini so'rash vazifasi 2 kundan keyingi bo'sh ish vaqtiga (15 daqiqa oraliq bilan) tushadi. Xodimga faqat o'ziga yuborilganlar, adminga bo'sh mijozlar ham chiqadi. Jadvalda "Yozildi" turganlar va reklama, marketing, SMM, prodakshn tashkilotlari (nomi yoki sohasi bo'yicha) bo'sh ro'yxatga kirmaydi.
+  - Qo'ng'iroq ro'yxatiga telefoni bor, hali aloqa qilinmagan, ochiq vazifasi yo'q, bo'sh yoki o'ziniki bo'lgan mijozlar tushadi.
   - Chiqqan mijoz shu xodimga band qilinadi, boshqasiga ko'rinmaydi. 2 soat ishlanmasa, bo'shaydi. "O'tkazish" uni navbat oxiriga qo'yadi.
   - Ketma-ket 5 marta ko'tarmagan mijoz (urinishlar kamida 3 xil kunda bo'lsa) yopilmaydi: "Ko'tarmadi" bosilganda 30 kundan keyingi ish kuniga qayta qo'ng'iroq taklif qilinadi, keyingi qadam bo'sh qoldirilsa CRM o'zi qo'yadi. Keyin ham ko'tarmasa, yana 30 kunga.
 - **Voronka**: bosqichlar quyida. Kompyuterda kartani sudrab, telefonda kartadagi tugma bilan suriladi.
@@ -76,7 +77,7 @@ CRM dizayni saytnikidan ataylab farq qiladi: bu kun bo'yi ishlatiladigan asbob. 
 | O'ylab ko'radi | Javobini so'rash, 3 kunda | Voronkaga, "Aloqa o'rnatildi" |
 | Rad etdi | Yo'q, sabab tanlanadi | "Yo'qotildi", vazifalari yopiladi |
 | Raqam noto'g'ri | Instagram yoki Telegramga yozish | O'z joyida |
-| Xabar yozdim | Javobini so'rash, 2 kunda | O'z joyida |
+| Xabar yozdim | Javobini so'rash, 2 kunda (bo'sh vaqtga) | O'z joyida |
 
 - Muddat uchun "30 daqiqa", "1 soat", "2 soat" tugmalari bor (hozirdan). 16:00 dan oshsa, yakshanba yoki bayramga tushsa, keyingi ish kuni 10:00 qo'yiladi.
 - Vazifa alohida yopilsa: mijozning oxirgi ochiq vazifasini xodim natijasiz (kamida 10 belgi) yopa olmaydi, keyin CRM keyingi qadamni so'raydi. Admin, yo'qotilgan va to'lagan mijoz uchun ixtiyoriy.

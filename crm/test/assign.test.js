@@ -191,8 +191,8 @@ test('navbat: xodimga yuborilgan telefonsiz mijoz ham chiqadi, adminning sovuq r
   const id = env.DB.raw.prepare('SELECT id FROM leads').get().id;
   assert.equal((await api(env, admin, 'POST', '/queue/next', { source: 'cold' })).data.card, null);
   await assign([id], a);
-  const q = (await api(env, a.cookie, 'POST', '/queue/next', {})).data;
-  assert.deepEqual([q.card.lead.id, q.stats.mine], [id, 1]);
+  const q = (await api(env, a.cookie, 'POST', '/queue/next', { source: 'write' })).data;
+  assert.deepEqual([q.card.lead.id, q.stats.write, q.stats.mine], [id, 1, 0]);
   await api(env, a.cookie, 'POST', `/leads/${id}/tasks`, { title: 'T', due_at: now() + 60 });
   await api(env, a.cookie, 'POST', '/due/ack', { ids: [1] });
   await api(env, admin, 'DELETE', `/users/${a.id}`);
