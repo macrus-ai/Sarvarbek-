@@ -310,11 +310,28 @@ test('bepul davr sanasi 1-fevraldan qoidalardan va /taklif PDF’idan o‘zi tus
   const before = await at('2027-01-31T23:59:00+05:00');
   assert.match(before.uz, /18\. .*tasdiqlangandan keyin 14 kun, kamida 2027-yil 31-yanvar oxirigacha\. Ikkinchi/);
   assert.match(before.ru, /18\. .*14 дней после одобрения, минимум до конца 31 января 2027 года\. Второе/);
-  assert.match(before.pdf, /\/Miqyos-tijorat-taklifi\.pdf$/);
+  assert.match(before.pdf, /\/Miqyos-tijorat-taklifi\.pdf\?v=/);
   const after = await at('2027-02-01T00:00:00+05:00');
   assert.match(after.uz, /18\. .*tasdiqlangandan keyin 14 kun\. Ikkinchi/);
   assert.match(after.ru, /18\. .*14 дней после одобрения\. Второе/);
   assert.doesNotMatch(after.uz + after.ru, /31-yanvar|31 января/);
-  assert.match(after.pdf, /\/Miqyos-tijorat-taklifi-2027-02\.pdf$/);
+  assert.match(after.pdf, /\/Miqyos-tijorat-taklifi-2027-02\.pdf\?v=/);
   assert.ok(existsSync(new URL('../public/Miqyos-tijorat-taklifi-2027-02.pdf', import.meta.url)));
+});
+
+test('/taklif: rus tilidagi biznesga ruscha PDF boradi, fayllar joyida', async (t) => {
+  await registerBusiness(env, tgUser(962));
+  await env.DB.prepare("UPDATE users SET lang = 'ru' WHERE tg_id = 962").run();
+  const at = async (iso) => {
+    t.mock.timers.reset();
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse(iso) });
+    await say(env, tgUser(962), '📄 Коммерческое предложение');
+    const sent = tg.last('sendDocument').body;
+    assert.match(sent.caption, /Коммерческое предложение/);
+    const file = new URL(sent.document).pathname;
+    assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)));
+    return file;
+  };
+  assert.equal(await at('2027-01-31T23:59:00+05:00'), '/Miqyos-tijorat-taklifi-ru.pdf');
+  assert.equal(await at('2027-02-01T00:00:00+05:00'), '/Miqyos-tijorat-taklifi-ru-2027-02.pdf');
 });
