@@ -2,6 +2,7 @@
 
 import { businessStates, derivedStage } from './botdb.js';
 import { activityStmt, stageLabel } from './leads.js';
+import { isWorkday, loadDaysOff } from './calendar.js';
 import { bad, clean, DAY, endOfToday, freeSlots, HttpError, startOfDay, ymdOf } from './util.js';
 
 // Aloqa natijalari. next — taklif qilinadigan keyingi qadam (interfeys to'ldiradi, menejer o'zgartira oladi).
@@ -131,7 +132,8 @@ const setDueStmt = (db, pairs) =>
 // Xodimning eng yaqin n ta bo'sh ish vaqti
 async function slotsFor(db, assignee, n, at) {
   const { results } = await db.prepare('SELECT due_at FROM tasks WHERE done_at IS NULL AND assignee_id = ?1 AND due_at >= ?2').bind(assignee, at).all();
-  return freeSlots(at, n, new Set(results.map((t) => Number(t.due_at))));
+  const off = await loadDaysOff(db);
+  return freeSlots(at, n, new Set(results.map((t) => Number(t.due_at))), (t) => isWorkday(t, off));
 }
 
 // Muddati o'tgan robot vazifalari xodimga "kechikkan" bo'lib bormasin: uning eng yaqin bo'sh ish vaqtlariga ko'chadi.
@@ -356,17 +358,17 @@ async function paidIds(env, at) {
   return JSON.stringify([...(await businessStates(env.BOT_DB))].filter(([, b]) => derivedStage(b, at) === 'paid').map(([id]) => Number(id)));
 }
 
-export async function queueStats(env, user, region, at, paid = null) {
+export async function queueStats(env, user, area, at, paid = null) {
   const skip = paid || (await paidIds(env, at));
   const admin = user.role === 'admin';
   const count = (src) =>
-    env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${QUEUE_SOURCE[src]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.region = ?3)`).bind(user.tg_id, at - CLAIM_TTL, region, skip).first('n');
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${QUEUE_SOURCE[src]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.area = ?3)`).bind(user.tg_id, at - CLAIM_TTL, area, skip).first('n');
   const plan = await env.DB.prepare('SELECT daily_plan FROM crm_users WHERE tg_id = ?1').bind(user.tg_id).first('daily_plan');
   const day = await env.DB
     .prepare("SELECT COUNT(*) AS calls, COALESCE(SUM(outcome IN ('callback', 'interested', 'thinking', 'refused')), 0) AS talked FROM activities WHERE kind = 'call' AND user_id = ?1 AND created_at >= ?2")
     .bind(user.tg_id, startOfDay(at))
     .first();
-  return { mine: Number(await count('mine')), bot: admin ? Number(await count('bot')) : 0, cold: admin ? Number(await count('cold')) : 0, calls: Number(day.calls), talked: Number(day.talked), plan: isWorkday(at) ? Number(plan) || null : null };
+  return { mine: Number(await count('mine')), bot: admin ? Number(await count('bot')) : 0, cold: admin ? Number(await count('cold')) : 0, calls: Number(day.calls), talked: Number(day.talked), plan: isWorkday(at, await loadDaysOff(env.DB)) ? Number(plan) || null : null };
 }
 
 // Keyingi mijozni beradi va uni band qiladi (ikki kishiga bitta raqam tushmaydi). skip — o'tkazib yuborilgan mijoz navbat oxiriga.
@@ -374,7 +376,7 @@ export async function queueNext(env, user, body, at) {
   const db = env.DB;
   // Xodim faqat o'ziga yuborilganlar ichidan oladi
   const source = user.role !== 'admin' ? 'mine' : Object.hasOwn(QUEUE_SOURCE, String(body.source)) ? body.source : 'cold';
-  const region = clean(body.region, 100);
+  const area = clean(body.area, 40);
   const paid = await paidIds(env, at);
   if (Number(body.skip) > 0) {
     await db
@@ -384,11 +386,11 @@ export async function queueNext(env, user, body, at) {
   }
   const { results } = await db
     .prepare(
-      `SELECT l.id FROM leads l WHERE ${QUEUE_SOURCE[source]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.region = ?3)
-       ORDER BY COALESCE(l.queue_by = ?1, 0) DESC, l.queue_skip_at IS NOT NULL, l.queue_skip_at, l.owner_id IS NULL,
+      `SELECT l.id FROM leads l WHERE ${QUEUE_SOURCE[source]} AND ${QUEUE_WHERE} AND (?3 = '' OR l.area = ?3)
+       ORDER BY COALESCE(l.queue_by = ?1, 0) DESC, l.queue_skip_at IS NOT NULL, l.queue_skip_at, l.owner_id IS NULL,${source === 'mine' ? ' l.bot_tg_id IS NULL, l.sector,' : ''}
          COALESCE(l.sheet_date, strftime('%Y-%m-%d', l.created_at, 'unixepoch')) DESC, l.id DESC LIMIT 6`
     )
-    .bind(user.tg_id, at - CLAIM_TTL, region, paid)
+    .bind(user.tg_id, at - CLAIM_TTL, area, paid)
     .all();
   let id = null;
   for (const r of results) {
@@ -403,12 +405,10 @@ export async function queueNext(env, user, body, at) {
   }
   // Bir odamda bitta band: manba yoki viloyat almashtirilsa, oldingisi bo'shaydi
   await db.prepare('UPDATE leads SET queue_by = NULL, queue_at = NULL WHERE queue_by = ?1 AND id != ?2').bind(user.tg_id, id || 0).run();
-  return { id, stats: await queueStats(env, user, region, at, paid) };
+  return { id, stats: await queueStats(env, user, area, at, paid) };
 }
 
 /* ---------- Hisobot ---------- */
-const isWorkday = (ts) => new Date(`${ymdOf(ts)}T00:00:00Z`).getUTCDay() !== 0; // yakshanba dam
-
 export function periodOf(url, at) {
   const day0 = startOfDay(at);
   const periods = { hour: [at - 3599, at + 1], today: [day0, at + 1], yesterday: [day0 - DAY, day0], week: [day0 - 6 * DAY, at + 1], month: [day0 - 29 * DAY, at + 1] };
@@ -421,7 +421,7 @@ export async function report(env, user, url, at) {
   const { period, from, to } = periodOf(url, at);
   const day0 = startOfDay(at);
   // Reja tarixi saqlanmaydi: faqat bitta kunlik davrda ko'rsatiladi
-  const planned = ['today', 'yesterday'].includes(period) && isWorkday(from);
+  const planned = ['today', 'yesterday'].includes(period) && isWorkday(from, await loadDaysOff(env.DB));
   const db = env.DB;
   const all = async (sql, ...args) => (await db.prepare(sql).bind(...args).all()).results;
   const acts = await all('SELECT user_id, outcome, COUNT(*) AS n FROM activities WHERE created_at >= ?1 AND created_at < ?2 AND outcome IS NOT NULL AND user_id IS NOT NULL GROUP BY user_id, outcome', from, to);

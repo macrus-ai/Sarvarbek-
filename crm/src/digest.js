@@ -1,10 +1,11 @@
 // Monitoring boti orqali guruhga hisobot (Toshkent vaqti):
-//   dushanba–shanba 10:00–16:00, har soat: oxirgi soat va bugun jami (ish vaqti 09:00–16:00);
-//   har kuni 19:00: kunlik umumiy hisobot (yakshanba faqat ish bo'lgan bo'lsa).
+//   ish kunlari (src/calendar.js) 10:00–16:00, har soat: oxirgi soat va bugun jami (ish vaqti 09:00–16:00);
+//   har kuni 19:00: kunlik umumiy hisobot (dam olish kuni faqat ish bo'lgan bo'lsa).
 // Soat boshida src/clock.js chaqiradi, u o'tkazib yuborsa, jadval sinxroni (har 10 daqiqa).
 // MONITOR_BOT_TOKEN va MONITOR_CHAT_ID bo'lmasa, o'chiq. Bu bot ham faqat sendMessage uchun ishlatiladi, webhook'iga tegilmaydi.
 // Xabarda mijozlarning ma'lumoti yo'q, faqat sonlar.
 
+import { isWorkday, loadDaysOff } from './calendar.js';
 import { now, startOfDay, ymdOf } from './util.js';
 import { report } from './work.js';
 
@@ -14,13 +15,13 @@ const LAST = 16;
 const DAILY = 19;
 
 // Hozir qaysi hisobot vaqti: { hour, daily, end } yoki null
-export function slotOf(at) {
+export function slotOf(at, daysOff) {
   const day0 = startOfDay(at);
   const hour = Math.floor((at - day0) / 3600);
-  const sunday = new Date(`${ymdOf(at)}T00:00:00Z`).getUTCDay() === 0;
-  if (hour >= DAILY) return { hour: DAILY, daily: true, sunday, end: at };
-  if (sunday || hour < FIRST || hour > LAST) return null;
-  return { hour, daily: false, sunday, end: day0 + hour * 3600 - 1 }; // soat boshigacha bo'lgan ish
+  const off = !isWorkday(at, daysOff);
+  if (hour >= DAILY) return { hour: DAILY, daily: true, off, end: at };
+  if (off || hour < FIRST || hour > LAST) return null;
+  return { hour, daily: false, off, end: day0 + hour * 3600 - 1 }; // soat boshigacha bo'lgan ish
 }
 
 const worked = (r) => Boolean(r && (r.calls || r.messages || r.lost || r.registered));
@@ -47,7 +48,7 @@ export function digestText(slot, today, lastHour) {
 
 export async function sendDigest(env, at = now()) {
   if (!env.MONITOR_BOT_TOKEN || !env.MONITOR_CHAT_ID) return false;
-  const slot = slotOf(at);
+  const slot = slotOf(at, await loadDaysOff(env.DB));
   if (!slot) return false;
   const id = `${ymdOf(at)}:${slot.hour}`;
   // Vaqtni avval band qilamiz: budilnik va sinxron ustma-ust kelsa ham bitta xabar ketadi
@@ -64,7 +65,7 @@ export async function sendDigest(env, at = now()) {
     // Ishlamagan adminni ko'rsatmaymiz, menejer esa ishlamasa ham ko'rinadi
     today.rows = today.rows.filter((r) => !admins.has(r.tg_id) || worked(r));
     if (!today.rows.length && !slot.daily) return false;
-    if (slot.daily && slot.sunday && !today.rows.some(worked)) return false;
+    if (slot.daily && slot.off && !today.rows.some(worked)) return false;
     const lastHour = slot.daily ? null : await get('hour');
     const res = await fetch(`https://api.telegram.org/bot${env.MONITOR_BOT_TOKEN}/sendMessage`, {
       method: 'POST',

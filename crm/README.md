@@ -48,10 +48,10 @@ Manzil: https://miqyos-crm.axborotmarkazi-uz.workers.dev
   - tahrirlash: nom, soha, viloyat, manzil, yangi telefon, Instagram yoki Telegram (yangi aloqa boshqa lidda bo'lsa qo'shilmaydi, ogohlantiradi);
   - hamma o'zgarishlar tarixi.
 - **Hisobot**: Bugun, Kecha, 7 kun, 30 kun: qo'ng'iroq, suhbat, qiziqqanlar, xabarlar, qo'ng'iroqdan keyin botga qo'shilganlar, yo'qotilganlar va sabablari. Menejer faqat o'zini ko'radi.
-  - **Kunlik reja**: Sozlamalarda admin har kishiga kunlik qo'ng'iroq sonini belgilaydi. "Qo'ng'iroqlar" va hisobotda "27 / 40" ko'rinadi, faqat Bugun va Kecha uchun (reja tarixi saqlanmaydi), yakshanba hisobga olinmaydi.
+  - **Kunlik reja**: Sozlamalarda admin har kishiga kunlik qo'ng'iroq sonini belgilaydi. "Qo'ng'iroqlar" va hisobotda "27 / 40" ko'rinadi, faqat Bugun va Kecha uchun (reja tarixi saqlanmaydi), yakshanba va dam olish kunlari hisobga olinmaydi.
   - **Kutilayotgan tushum**: shu oy oxirigacha, alohida sanasi o'tgan, keyingi oylarda va sanasi yo'q. Yo'qotilgan va to'langanlar kirmaydi.
   - **Konversiya**: ikki yo'l. "Biz aloqa qilganlar" (aloqa, suhbat, qiziqdi, botda bor, to'ladi) va "Botda ro'yxatdan o'tganlar" (ro'yxat, tasdiq, vazifa, to'lov). Tanlangan davrda boshlangan mijozlarning hozirgi holati. Voronka bosqichlari bo'yicha emas: botdagi biznes birdan "Ro'yxatdan o'tdi"ga tushadi va bot bosqichlari tarixda yozilmaydi.
-- **Hisobot guruhga** (@miqyos_hisobot_bot orqali, faqat sonlar, mijoz ma'lumotisiz): dushanba–shanba 10:00 dan 16:00 gacha har soat boshida (oxirgi soat va bugun jami; ish vaqti 09:00–16:00), har kuni 19:00 da kunlik umumiy hisobot (yakshanba faqat ish bo'lgan bo'lsa). Soat boshida `src/clock.js` yuboradi, u o'tkazib yuborsa, jadval sinxroni 10 daqiqa ichida. GitHub secretlari: `MONITOR_BOT_TOKEN` va `MONITOR_CHAT_ID`; ular bo'lmasa o'chiq.
+- **Hisobot guruhga** (@miqyos_hisobot_bot orqali, faqat sonlar, mijoz ma'lumotisiz): ish kunlari 10:00 dan 16:00 gacha har soat boshida (oxirgi soat va bugun jami; ish vaqti 09:00–16:00), har kuni 19:00 da kunlik umumiy hisobot (dam olish kuni faqat ish bo'lgan bo'lsa). Soat boshida `src/clock.js` yuboradi, u o'tkazib yuborsa, jadval sinxroni 10 daqiqa ichida. GitHub secretlari: `MONITOR_BOT_TOKEN` va `MONITOR_CHAT_ID`; ular bo'lmasa o'chiq.
 - **Sozlamalar**: foydalanuvchilar (5 tagacha, admin yoki menejer), tayyor matnlar (admin tahrirlaydi, `{biznes}` va `{xodim}` o'rniga nom qo'yiladi), jadval sinxroni holati, jadvalga qaytib yozish, CSV eksport (faqat admin: mijozlar, tarix, vazifalar).
 
 ## Ko'rinish va tez tugmalar
@@ -77,7 +77,7 @@ CRM dizayni saytnikidan ataylab farq qiladi: bu kun bo'yi ishlatiladigan asbob. 
 | Raqam noto'g'ri | Instagram yoki Telegramga yozish | O'z joyida |
 | Xabar yozdim | Javobini so'rash, 2 kunda | O'z joyida |
 
-- Muddat uchun "30 daqiqa", "1 soat", "2 soat" tugmalari bor (hozirdan). 16:00 dan oshsa yoki yakshanbaga tushsa, keyingi ish kuni 10:00 qo'yiladi.
+- Muddat uchun "30 daqiqa", "1 soat", "2 soat" tugmalari bor (hozirdan). 16:00 dan oshsa, yakshanba yoki bayramga tushsa, keyingi ish kuni 10:00 qo'yiladi.
 - Vazifa alohida yopilsa: mijozning oxirgi ochiq vazifasini xodim natijasiz (kamida 10 belgi) yopa olmaydi, keyin CRM keyingi qadamni so'raydi. Admin, yo'qotilgan va to'lagan mijoz uchun ixtiyoriy.
 - Hammasi bitta amalda saqlanadi (`src/work.js` `saveOutcome`). Voronkadagi mijoz keyingi qadamsiz qolmaydi.
 - Mas'ulsiz mijoz birinchi ishlagan xodimniki bo'ladi.
@@ -87,7 +87,7 @@ CRM dizayni saytnikidan ataylab farq qiladi: bu kun bo'yi ishlatiladigan asbob. 
 
 ## Robotlar (avtomatik vazifalar)
 
-CRM dushanba–shanba kuni bir marta, 09:00 dan keyin mijozlarni tekshiradi va vazifani o'zi qo'yadi (`src/robots.js`, `src/clock.js` chaqiradi). Vazifalar 10:00 dan 15 daqiqa oraliq bilan qo'yiladi, sababi izohda turadi, eslatma odatdagidek keladi.
+CRM ish kunlari bir marta, 09:00 dan keyin mijozlarni tekshiradi va vazifani o'zi qo'yadi (`src/robots.js`, `src/clock.js` chaqiradi). Vazifalar 10:00 dan 15 daqiqa oraliq bilan qo'yiladi, sababi izohda turadi, eslatma odatdagidek keladi.
 
 | Qoida | Qachon | Vazifa |
 |---|---|---|
@@ -103,13 +103,27 @@ CRM dushanba–shanba kuni bir marta, 09:00 dan keyin mijozlarni tekshiradi va v
 - Bir odamda bajarilmagan robot vazifasi 10 taga yetsa, yangisi qo'yilmaydi, joy bo'shasa farqi qo'yiladi (shoshilinchi oldin). Sinovi tugayotganlar bundan mustasno: to'la bo'lsa ham kuniga 3 tagacha. Mas'ulsiz mijozniki adminga tushadi. Avto-taqsimlash yoqilgan bo'lsa, hali gaplashilmagan mas'ulsiz biznesga vazifa qo'yilmaydi: u navbati bilan operatorga boradi (pastda).
 - Budilnik (`src/clock.js`) `CRM_VAPID_JWK` bo'lgandagina ishlaydi, robotlar ham shunga bog'liq.
 
+## Dam olish kunlari
+
+`src/calendar.js`: yakshanba va bayramlarda CRM o'zi mijoz yubormaydi, robot vazifa qo'ymaydi, soatlik hisobot va kunlik reja bo'lmaydi, avtomatik vaqtlar keyingi ish kuniga tushadi. Odam vazifani istalgan kunga qo'ya oladi.
+- Har yilgi bayramlar va 2027-yilgi qo'shimcha kunlar (PF-286, 6 kunlik ish haftasi) kodda. Yangi yil farmoni chiqsa, `EXTRA` ga qo'shiladi yoki admin Sozlamalar → Dam olish kunlari bo'limida kiritadi.
+- Hayit kunlari oldindan aniq bo'lmaydi: admin e'lon qilingach qo'shadi. Har kunni "Ishlaymiz" deb belgilasa ham bo'ladi (`settings.days_off`).
+
+## Soha va viloyat guruhlari
+
+Jadvalda soha erkin yoziladi, shuning uchun `src/groups.js` har lidni 13 ta soha guruhidan biriga va viloyatga ajratadi (`leads.sector`, `leads.area`). Asl matn o'zgarmaydi. Baza filtrlari, navbatdagi viloyat va taqsimlash shu guruhlar bilan ishlaydi.
+- Ustunlar hosila (`search` kabi): lid yozilgan har joyda `derived(l)` qayta hisoblaydi. Guruh noto'g'ri bo'lsa, kartada "Soha"ni ro'yxatdagi nomga o'zgartirish kifoya.
+- So'zlar ro'yxati o'zgarsa, `SEARCH_VERSION` (`src/sync.js`) oshiriladi: eski lidlar sinxronda 100 tadan qayta hisoblanadi.
+- Baza filtrida "Kontakt: Aloqasi yo'q": telefon, Instagram, Telegram va emaili yo'q mijozlar. Tez tanlash ularni olmaydi.
+
 ## Operator: avto-taqsimlash va haq
 
 Standart holatda o'chiq. Admin Sozlamalar → Operator bo'limida har xodimga alohida yoqadi: kunlik mijoz soni, boshlanish va oxirgi kun, faol biznes uchun summa, foiz muddati (`operators` jadvali, `src/operator.js`).
 
-**Taqsimlash** (budilnik, robotlardan oldin; dushanba–shanba 09:00–15:00, kuniga bir marta):
+**Taqsimlash** (budilnik, robotlardan oldin; ish kunlari 09:00–15:00, kuniga bir marta):
 - Operatorning hali gaplashilmagan mijozlari belgilangan songacha to'ldiriladi. Kechagilari ishlanmagan bo'lsa, ustiga yig'ilmaydi.
 - Tartib: vazifasi hali tasdiqlanmagan bot bizneslari (sinovi ochig'i oldin, keyin yaqinda tugagani), vazifasi bor bot bizneslari, keyin telefoni bor sovuq baza (yangisi oldin).
+- Operatorga "Avval qaysi soha" va "Avval qaysi viloyat" tanlansa, sovuq bazadan avval shular beriladi. Bu cheklov emas, navbat: tugasa, boshqalaridan to'ldiriladi. Bot bizneslari hamisha birinchi: egasiz turganiga robot ham vazifa qo'ymaydi. Operatorning navbatida sovuq mijozlar soha bo'yicha ketma-ket keladi.
 - Olinmaydi: egasi bor, gaplashilgan, yo'qotilgan, pullik (bitta vazifalik ham), kutilayotgan yoki rad etilgan, dublikat belgisi bor, navbatda band yoki odam qo'ygan ochiq vazifasi bor mijoz.
 - Mijozning eski robot vazifasi ham operatorga o'tadi va bugungi 10:00 dan keyingi vaqtga ko'chadi.
 
@@ -194,7 +208,7 @@ Sinxron bir soatdan ko'p bo'lmasa, CRM "Bugun" sahifasida ogohlantiradi.
   - `src/sync.js`: jadval sinxroni va qaytib yozish.
   - `src/work.js`: aloqa natijasi, mijozni xodimga yuborish, eslatmalar, qo'ng'iroqlar navbati, hisobot, tayyor matnlar.
   - `src/digest.js`: monitoring guruhiga soatbay va kunlik hisobot.
-  - `src/robots.js`: avtomatik vazifalar.
+  - `src/robots.js`: avtomatik vazifalar. `src/calendar.js`: ish kunlari. `src/groups.js`: soha va viloyat guruhlari.
   - `src/sales.js`: kunlik reja, kutilayotgan tushum, konversiya. `src/people.js`: aloqa shaxslari. `src/merge.js`: dublikatlarni birlashtirish.
   - `src/push.js`, `src/clock.js`: push-bildirishnoma va har daqiqalik budilnik. `public/sw.js`: qurilmadagi fon skripti.
   - `src/leads.js`: lidlarni qabul qilish, dublikatlar, bosqichlar.

@@ -53,7 +53,7 @@ test('yangi xodimda hech narsa yo‘q; 10 ta yuborilsa, faqat o‘shalar chiqadi
     const get = async (p) => (await api(env, who.cookie, 'GET', p)).data;
     const t = await get('/today?who=all');
     const f = await get('/facets');
-    return [t.fresh.total + t.no_task.total + t.overdue.total + t.today.total + t.upcoming.total + t.ending.total, (await get('/pipeline')).leads.length, (await get('/leads?owner=-')).total + (await get('/leads')).total, (await get('/queue')).mine, f.regions.reduce((n, x) => n + x.n, 0), (await get('/due')).new_leads];
+    return [t.fresh.total + t.no_task.total + t.overdue.total + t.today.total + t.upcoming.total + t.ending.total, (await get('/pipeline')).leads.length, (await get('/leads?owner=-')).total + (await get('/leads')).total, (await get('/queue')).mine, f.areas.reduce((n, x) => n + x.n, 0), (await get('/due')).new_leads];
   };
   assert.deepEqual(await seen(a), [0, 0, 0, 0, 0, 0]);
   assert.equal((await api(env, a.cookie, 'POST', '/queue/next', { source: 'cold' })).data.card, null);

@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { DAILY_CAP, runRobots, URGENT_EXTRA } from '../src/robots.js';
-import { freeSlots } from '../src/util.js';
+import { isWorkday } from '../src/calendar.js';
+import { freeSlots as slots } from '../src/util.js';
 import { pullBot } from '../src/sync.js';
 import { addBotBusiness, addBotCampaign, api, createEnv, fakeTelegram, login, OWNER, req, sheetRow, syncSheet } from './helpers.js';
 
@@ -126,9 +127,11 @@ test('eski vazifalar turganda ustiga yig‘ilmaydi; joy bo‘shasa farqi qo‘yi
 
 test('bo‘sh vaqtlar: band vaqt, 15:45 dan keyin va yakshanba o‘tkaziladi', () => {
   const ten = MON - 300 + H;
+  const freeSlots = (at, n, busy = new Set()) => slots(at, n, busy, (t) => isWorkday(t));
   assert.deepEqual(freeSlots(MON, 3, new Set([ten + 900])), [ten, ten + 1800, ten + 2700]);
   assert.deepEqual(freeSlots(MON + 8 * H, 1), [ten + DAY]); // 17:05
-  assert.deepEqual(freeSlots(MON - 2 * DAY + 8 * H, 1), [ten]); // shanba kechqurun
+  assert.deepEqual(freeSlots(MON + 5 * DAY + 8 * H, 1), [ten + 7 * DAY]); // shanba kechqurun
+  assert.deepEqual(freeSlots(MON - 3 * DAY, 1), [ten]); // 1 yanvar: 2 va 3 yanvar ham dam
   assert.equal(freeSlots(MON, 25)[24], ten + DAY);
 });
 

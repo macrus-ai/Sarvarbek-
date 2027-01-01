@@ -7,7 +7,7 @@
   const view = $('#view');
   const drawer = $('#drawer');
   const scrim = $('#scrim');
-  const state = { me: null, users: [], stages: [], sources: {}, outcomes: [], lostCodes: {}, templates: [], base: { q: '', page: 0 }, sel: new Map(), queue: { source: null, region: '' }, who: null, period: 'today', pipeFilter: null, mobileStage: null, openId: null, expanded: new Set(), moreFilters: false, setTab: null };
+  const state = { me: null, users: [], stages: [], sources: {}, outcomes: [], lostCodes: {}, templates: [], sectors: [], areas: [], daysOff: [], base: { q: '', page: 0 }, sel: new Map(), queue: { source: null, area: '' }, who: null, period: 'today', pipeFilter: null, mobileStage: null, openId: null, expanded: new Set(), moreFilters: false, setTab: null };
 
   /* ---------- DOM yordamchilari ---------- */
   // Ishlov tugamaguncha tugma yoki forma qayta bosilmaydi (ikki marta saqlanib qolmasin)
@@ -205,7 +205,7 @@
     stopReminders();
     facets = null;
     state.sel.clear();
-    state.queue = { source: null, region: '' };
+    state.queue = { source: null, area: '' };
     state.setTab = null;
     shell(false);
     hideDrawer();
@@ -395,6 +395,10 @@
   }
   window.addEventListener('beforeunload', (e) => { if (drafts.size) e.preventDefault(); });
 
+  // Soha va viloyat: tayyor guruh nomlari taklif qilinadi, boshqacha yozish ham mumkin
+  const groupLists = () => [['sectorList', state.sectors], ['areaList', state.areas]].map(([id, list]) => h('datalist', { id }, list.map((x) => h('option', { value: x.label }))));
+  const groupLabel = (list, id) => list.find((x) => x.id === id)?.label || null;
+
   // Kun va soat tanlagich. value() -> unix
   function whenPicker(days = 1, ts = null) {
     let day = ts ? dayIndex(ts) : dayIndex(nowSec()) + days;
@@ -404,16 +408,16 @@
     const time = h('input', { type: 'time', class: 'field', 'aria-label': 'Soat', value: ts ? hhmm(parts(ts)) : '10:00' });
     let last = time.value;
     const setTime = (v) => { time.value = v; last = v; };
-    // "Bir soatdan keyin tering": hozirdan sanaladi. Ish vaqti (16:00) tugasa yoki yakshanba bo'lsa, keyingi ish kuni 10:00
+    // "Bir soatdan keyin tering": hozirdan sanaladi. Ish vaqti (16:00) tugasa, yakshanba yoki bayram bo'lsa, keyingi ish kuni 10:00
     const moved = h('p', { class: 'hint', role: 'status', hidden: true });
     const soon = choice('quick', 'chip', [[30, '30 daqiqa'], [60, '1 soat'], [120, '2 soat']], null, (min) => {
       const ts = Math.ceil((nowSec() + min * 60) / 300) * 300;
       const p = parts(ts);
       const at = p.hh * 60 + p.mm;
-      const sunday = (d) => (d + 4) % 7 === 0;
+      const off = (d) => (d + 4) % 7 === 0 || state.daysOff.some((x) => !x.work && x.date === new Date(d * 86400000).toISOString().slice(0, 10));
       let late = at > 16 * 60;
       day = dayIndex(ts) + (late ? 1 : 0);
-      while (sunday(day)) { day += 1; late = true; }
+      while (off(day)) { day += 1; late = true; }
       if (at < 9 * 60) late = true;
       setTime(late ? '10:00' : hhmm(p));
       show();
@@ -671,20 +675,20 @@
       if (!s || !fresh()) return;
       q.source = !isAdmin() ? 'mine' : s.bot ? 'bot' : 'cold';
     }
-    const d = await run(() => api('POST', '/queue/next', { source: q.source, region: q.region, skip }));
+    const d = await run(() => api('POST', '/queue/next', { source: q.source, area: q.area, skip }));
     if (!d || !fresh()) return;
     const s = d.stats;
     const go = () => route();
-    const region = h('select', { class: 'field', 'aria-label': 'Viloyat', onchange: () => { q.region = region.value; go(); } },
-      h('option', { value: '' }, 'Hamma viloyat'), facets.regions.map((x) => h('option', { value: x.v, selected: q.region === x.v ? true : null }, x.v)));
+    const area = h('select', { class: 'field', 'aria-label': 'Viloyat', onchange: () => { q.area = area.value; go(); } },
+      h('option', { value: '' }, 'Hamma viloyat'), facets.areas.filter((x) => x.v !== '-').map((x) => h('option', { value: x.v, selected: q.area === x.v ? true : null }, x.label)));
     const top = [
       pageHead('Qo‘ng‘iroqlar', `Bugun: ${s.plan ? `${s.calls} / ${s.plan}` : s.calls} qo‘ng‘iroq, ${s.talked} suhbat`, s.plan ? planBar(s.calls, s.plan) : null),
-      h('div', { class: 'toolbar queue-tools' }, !isAdmin() ? h('span', null, 'Hali gaplashilmagan: ', h('b', null, String(s.mine))) : choice('seg', null, [['bot', `Botdan kelganlar (${s.bot})`], ['cold', `Sovuq baza (${s.cold})`], ...(s.mine ? [['mine', `Meniki (${s.mine})`]] : [])], q.source, (v) => { q.source = v; go(); }), region)
+      h('div', { class: 'toolbar queue-tools' }, !isAdmin() ? h('span', null, 'Hali gaplashilmagan: ', h('b', null, String(s.mine))) : choice('seg', null, [['bot', `Botdan kelganlar (${s.bot})`], ['cold', `Sovuq baza (${s.cold})`], ...(s.mine ? [['mine', `Meniki (${s.mine})`]] : [])], q.source, (v) => { q.source = v; go(); }), area)
     ];
     if (!d.card) {
       view.replaceChildren(...top, h('div', { class: 'blank' },
         h('h2', null, 'Bu ro‘yxat tugadi'),
-        h('p', null, q.region ? 'Boshqa viloyatni tanlab ko‘ring.' : q.source === 'mine' ? 'Gaplashilmagan mijoz qolmadi. Admin yangisini yuborsa, CRM xabar beradi. Vazifalaringiz “Bugun” bo‘limida.' : q.source === 'bot' ? 'Endi sovuq bazaga o‘tishingiz mumkin.' : 'Qo‘ng‘iroq qilinmagan raqam qolmadi.')));
+        h('p', null, q.area ? 'Boshqa viloyatni tanlab ko‘ring.' : q.source === 'mine' ? 'Gaplashilmagan mijoz qolmadi. Admin yangisini yuborsa, CRM xabar beradi. Vazifalaringiz “Bugun” bo‘limida.' : q.source === 'bot' ? 'Endi sovuq bazaga o‘tishingiz mumkin.' : 'Qo‘ng‘iroq qilinmagan raqam qolmadi.')));
       return;
     }
     const l = d.card.lead;
@@ -812,9 +816,9 @@
     }
     const syncChecks = () => { for (const c of box.querySelectorAll('.pick-box input')) c.checked = sel.has(Number(c.dataset.id)); drawBar(); };
     const clearSel = () => { sel.clear(); syncChecks(); };
-    // Shu ro'yxatdagi birinchi n ta bo'sh mijoz: hech kim gaplashmagan, xodimga berilmagan, rad etmagan, qo'shilmagan, to'lamagan
+    // Shu ro'yxatdagi birinchi n ta bo'sh mijoz: aloqasi bor, hech kim gaplashmagan, xodimga berilmagan, rad etmagan, qo'shilmagan, to'lamagan
     function pickFirst(n) {
-      const free = shown.filter((l) => !['lost', 'paid'].includes(l.stage) && !l.last_contact_at && !['Rad etdi', "Qo'shildi", 'Qo‘shildi'].includes(l.sheet_status) && !staff.some((u) => u.tg_id === Number(l.owner_id))).slice(0, n);
+      const free = shown.filter((l) => b.reach !== '0' && (l.phones || l.instagram || l.telegram || l.bot) && !['lost', 'paid'].includes(l.stage) && !l.last_contact_at && !['Rad etdi', "Qo'shildi", 'Qo‘shildi'].includes(l.sheet_status) && !staff.some((u) => u.tg_id === Number(l.owner_id))).slice(0, n);
       if (!free.length) return toast('Bu sahifada bo‘sh mijoz yo‘q, keyingi sahifaga o‘ting', true);
       sel.clear();
       for (const l of free) sel.set(l.id, l.name);
@@ -846,7 +850,7 @@
     async function load() {
       const my = ++seq;
       const params = new URLSearchParams();
-      for (const k of ['q', 'status', 'region', 'source', 'pipeline', 'contacted', 'owner']) if (b[k]) params.set(k, b[k]);
+      for (const k of ['q', 'status', 'sector', 'area', 'reach', 'source', 'pipeline', 'contacted', 'owner']) if (b[k]) params.set(k, b[k]);
       params.set('page', String(b.page || 0));
       const d = await run(() => api('GET', `/leads?${params}`));
       if (!d || my !== seq || !fresh()) return;
@@ -907,7 +911,9 @@
       select('contacted', 'Aloqa: hammasi', [['0', 'Aloqa qilinmagan'], ['1', 'Aloqa qilingan']], true),
       manyUsers() ? select('owner', 'Mas’ul: hammasi', [['me', 'Meniki'], ['-', 'Mas’ulsiz'], ...state.users.filter((u) => u.active && u.tg_id !== state.me.tg_id).map((u) => [String(u.tg_id), u.name])], true) : null,
       moreBtn,
-      select('region', 'Viloyat: hammasi', facets.regions.map((x) => [x.v, `${x.v} (${x.n})`])),
+      select('sector', 'Soha: hammasi', facets.sectors.map((x) => [x.v, `${x.label} (${x.n})`])),
+      select('area', 'Viloyat: hammasi', facets.areas.map((x) => [x.v, `${x.label} (${x.n})`])),
+      select('reach', 'Kontakt: hammasi', [['phone', 'Telefoni bor'], ['0', 'Aloqasi yo‘q']]),
       !isAdmin() ? null : select('status', 'Jadvaldagi holat', facets.statuses.map((x) => [x.v, `${x.v} (${x.n})`])),
       !isAdmin() ? null : select('source', 'Manba: hammasi', facets.sources.map((x) => [x.v, `${facets.source_labels[x.v] || x.v} (${x.n})`])),
       !isAdmin() ? null : select('pipeline', 'Voronka va baza', [['1', 'Faqat voronkadagilar'], ['0', 'Faqat sovuq baza']]));
@@ -1331,8 +1337,8 @@
     } },
     h('label', null, 'Biznes nomi', h('input', { name: 'name', required: true, maxlength: '300', value: l.name })),
     h('div', { class: 'two' },
-      h('label', null, 'Soha', h('input', { name: 'category', maxlength: '200', value: l.category || '' })),
-      h('label', null, 'Viloyat', h('input', { name: 'region', maxlength: '100', value: l.region || '' }))),
+      h('label', null, 'Soha', h('input', { name: 'category', maxlength: '200', list: 'sectorList', value: l.category || '' })),
+      h('label', null, 'Viloyat', h('input', { name: 'region', maxlength: '100', list: 'areaList', value: l.region || '' })), groupLists()),
     h('label', null, 'Manzil', h('input', { name: 'address', maxlength: '300', value: l.address || '' })),
     h('label', null, 'Telefon qo‘shish', h('input', { name: 'add_phone', inputmode: 'tel', placeholder: '+998 90 123 45 67' })),
     h('div', { class: 'two' },
@@ -1378,7 +1384,7 @@
         textsBox(l, 'call', 'Nima deyman?'), textsBox(l, 'message', 'Xabar matnlari'),
         botBox ? fold('Botdagi holati', botLine(l.bot), false, botBox) : null,
         fold('Ma’lumot', 'manzil, manba, tahrirlash', editDraft.restored,
-          dl([['To‘liq nomi', shortName(l.name) !== l.name ? l.name : null], ['Soha', l.category], ['Viloyat', l.region], ['Manzil', l.address], ['Aloqa', l.contact], ['Havola', l.link ? extLink(l.link, l.link) : null], ['Blogerlarga beradi', l.offer],
+          dl([['To‘liq nomi', shortName(l.name) !== l.name ? l.name : null], ['Soha', l.category], ['Soha guruhi', l.category && groupLabel(state.sectors, l.sector)], ['Viloyat', l.region], ['Manzil', l.address], ['Aloqa', l.contact], ['Havola', l.link ? extLink(l.link, l.link) : null], ['Blogerlarga beradi', l.offer],
             ['Manba', state.sources[l.source] || l.source], ['Jadvaldagi holat', l.sheet_status], ['Jadvaldagi sana', l.sheet_date], ['Jadval manbasi', l.source_note], ['Jadvaldagi aloqa', l.sheet_last_contact], ['Jadval izohi', l.sheet_note], ['Qo‘shilgan', fmtDate(l.created_at)]]),
           h('div', { class: 'actions' }, editBtn, pipeBtn), editForm))
     );
@@ -1404,8 +1410,8 @@
       h('label', null, 'Instagram', h('input', { name: 'instagram', placeholder: '@akkaunt' })),
       h('label', null, 'Telegram', h('input', { name: 'telegram', placeholder: '@username' }))),
     h('div', { class: 'two' },
-      h('label', null, 'Soha', h('input', { name: 'category', placeholder: 'Kafe, salon, do‘kon…' })),
-      h('label', null, 'Viloyat', h('input', { name: 'region', placeholder: 'Toshkent' }))),
+      h('label', null, 'Soha', h('input', { name: 'category', list: 'sectorList', placeholder: 'Kafe, salon, do‘kon…' })),
+      h('label', null, 'Viloyat', h('input', { name: 'region', list: 'areaList', placeholder: 'Toshkent shahri' })), groupLists()),
     h('label', null, 'Izoh', h('textarea', { name: 'note', placeholder: 'Nima so‘radi, qayerdan bildi…' })),
     warn,
     h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'submit' }, 'Qo‘shish'), h('button', { class: 'btn', type: 'button', onclick: () => { draft.clear(); closeDrawer(); } }, 'Bekor qilish')));
@@ -1547,7 +1553,7 @@
       else renderSettings();
     };
     const planSec = admin ? sec('Kunlik reja',
-      h('p', null, 'Har kishi kuniga nechta qo‘ng‘iroq qilishi kerak. “Qo‘ng‘iroqlar” va “Hisobot”da nechtasi bajarilgani ko‘rinadi. 0: reja yo‘q. Yakshanba hisobga olinmaydi.'),
+      h('p', null, 'Har kishi kuniga nechta qo‘ng‘iroq qilishi kerak. “Qo‘ng‘iroqlar” va “Hisobot”da nechtasi bajarilgani ko‘rinadi. 0: reja yo‘q. Yakshanba va dam olish kunlari hisobga olinmaydi.'),
       d.users.filter((u) => u.active).map((u) => h('div', { class: 'form' }, h('label', { class: 'robot-days' }, h('b', { class: 'plan-name' }, u.name),
         h('input', { type: 'number', min: '0', max: '500', value: String(u.daily_plan || 0), 'aria-label': `${u.name}: kunlik reja`, onchange: async (e) => {
           if (await run(() => api('POST', '/settings', { plan: { tg_id: u.tg_id, calls: Number(e.target.value) } }))) toast('Saqlandi');
@@ -1570,12 +1576,22 @@
         toast(msg);
         return renderSettings();
       };
+      // Soha va viloyat faqat sovuq baza navbatini belgilaydi
+      const pick = (name, label, list, value) => h('label', null, label, h('select', { name, onchange: () => showLeft() }, h('option', { value: '' }, 'Farqi yo‘q'), list.map((x) => h('option', { value: x.id, selected: x.id === value ? true : null }, x.label))));
+      const left = h('p', { class: 'hint', role: 'status' });
+      const showLeft = () => {
+        const [sector, area] = ['sector', 'area'].map((k) => form.elements.namedItem(k).value);
+        const n = d.cold.filter((x) => (!sector || x.sector === sector) && (!area || x.area === area)).reduce((a, x) => a + x.n, 0);
+        left.textContent = `Telefoni bor bo‘sh mijoz: ${n} ta.${sector || area ? ' Botdan kelganlar baribir birinchi beriladi. Tanlanganlar tugasa, boshqalaridan to‘ldiriladi.' : ''}`;
+      };
       const form = h('form', { class: 'form', onsubmit: (e) => {
         e.preventDefault();
         const v = (k) => form.elements.namedItem(k).value;
-        return send({ auto_leads: Number(v('auto_leads')), starts: v('starts'), ends: v('ends'), bonus: v('bonus'), pay_until: v('pay_until') }, 'Saqlandi');
+        return send({ auto_leads: Number(v('auto_leads')), starts: v('starts'), ends: v('ends'), bonus: v('bonus'), pay_until: v('pay_until'), sector: v('sector'), area: v('area') }, 'Saqlandi');
       } },
       input('auto_leads', 'Har ish kuni nechta mijoz', { type: 'number', min: '0', max: '50', required: true, value: String(o ? o.auto_leads : 10) }, '0: yuborilmaydi, faqat haq hisoblanadi.'),
+      h('div', { class: 'two' }, pick('sector', 'Avval qaysi soha', state.sectors, o?.sector), pick('area', 'Avval qaysi viloyat', state.areas, o?.area)),
+      left,
       h('div', { class: 'two' },
         input('starts', 'Boshlanish kuni', { type: 'date', required: true, value: o?.starts || today }),
         input('ends', 'Oxirgi kuni', { type: 'date', value: o?.ends || '' }, 'Bo‘sh: muddatsiz.')),
@@ -1584,20 +1600,48 @@
         input('pay_until', 'Foiz: shu kungacha to‘lasa', { type: 'date', value: o?.pay_until || '' }, 'Bo‘sh: xodim ishlab turgan davrda.')),
       h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'submit' }, o ? 'Saqlash' : 'Yoqish'),
         o ? h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm(`${u.name}: mijoz yuborish to‘xtaydi va haq hisobi yashiriladi. Davom etamizmi?`)) return send({ remove: true }, 'O‘chirildi'); } }, 'Shartni o‘chirish') : null));
+      showLeft();
       const last = o?.last_at ? `Oxirgi yuborish: ${fmtWhen(o.last_at)}, ${o.last_count} ta mijoz.` : o?.auto_leads ? 'Hali yuborilmagan.' : null;
-      return fold(u.name, !o ? 'yoqilmagan' : o.auto_leads ? `kuniga ${o.auto_leads} ta mijoz` : 'faqat haq hisobi', Boolean(o), last ? h('p', { class: 'empty' }, last) : null, form);
+      return fold(u.name, !o ? 'yoqilmagan' : o.auto_leads ? [`kuniga ${o.auto_leads} ta mijoz`, groupLabel(state.sectors, o.sector), groupLabel(state.areas, o.area)].filter(Boolean).join(', ') : 'faqat haq hisobi', Boolean(o), last ? h('p', { class: 'empty' }, last) : null, form);
     };
     const managers = d.users.filter((u) => u.active && u.role === 'manager');
     const operatorSec = admin && d.operators ? sec('Operator',
-      h('p', null, 'Dushanba–shanba 09:00 dan keyin CRM operatorga mijozni o‘zi yuboradi: avval botda ro‘yxatdan o‘tganlar, keyin telefoni bor sovuq baza. Hali gaplashilmagan mijozlari shu songacha to‘ldiriladi, shuning uchun ishlanmaganlari ustiga yig‘ilib ketmaydi. Egasiz bizneslarning robot vazifalari ham sizga emas, mijoz bilan birga operatorga boradi.'),
+      h('p', null, 'Har ish kuni 09:00 dan keyin CRM operatorga mijozni o‘zi yuboradi: avval botda ro‘yxatdan o‘tganlar, keyin telefoni bor sovuq baza. Hali gaplashilmagan mijozlari shu songacha to‘ldiriladi, shuning uchun ishlanmaganlari ustiga yig‘ilib ketmaydi. Egasiz bizneslarning robot vazifalari ham sizga emas, mijoz bilan birga operatorga boradi.'),
       h('p', null, 'Haqi “Hisobot” bo‘limida ko‘rinadi: operatorga faqat o‘ziniki.'),
       managers.length ? managers.map(operatorForm) : h('p', { class: 'empty' }, 'Avval “Foydalanuvchilar” bo‘limida xodim qo‘shing.')) : null;
+
+    // Dam olish kunlari: rasmiylari tayyor, hayit kunlarini admin qo'shadi
+    const weekday = (ymd) => ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'][new Date(ymd).getUTCDay()];
+    const saveDay = async (day, msg) => {
+      const r = await run(() => api('POST', '/settings', { day_off: day }));
+      if (!r) return;
+      state.daysOff = r.days_off;
+      toast(msg);
+      return renderSettings();
+    };
+    const dayForm = h('form', { class: 'form', onsubmit: (e) => {
+      e.preventDefault();
+      return saveDay({ date: dayForm.elements.namedItem('date').value, label: dayForm.elements.namedItem('label').value }, 'Qo‘shildi');
+    } },
+    h('div', { class: 'two' },
+      h('label', null, 'Sana', h('input', { name: 'date', type: 'date', required: true, min: today })),
+      h('label', null, 'Nomi', h('input', { name: 'label', maxlength: '60', placeholder: 'Ramazon hayiti' }))),
+    h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'submit' }, 'Qo‘shish')));
+    const dayAction = (x) => (x.work ? 'Dam olamiz' : x.own ? 'O‘chirish' : 'Ishlaymiz');
+    const daysSec = admin ? sec('Dam olish kunlari',
+      h('p', null, 'Bu kunlarda va yakshanbada CRM operatorga mijoz yubormaydi, robotlar vazifa qo‘ymaydi, kunlik reja va soatlik hisobot bo‘lmaydi. Vazifani qo‘lda istalgan kunga qo‘yish mumkin.'),
+      h('p', null, 'Ramazon va Qurbon hayiti kunlari oldindan aniq bo‘lmaydi. E’lon qilingach, shu yerga o‘zingiz qo‘shing.'),
+      dayForm,
+      h('ul', { class: 'rows days-off' }, state.daysOff.filter((x) => !x.sunday || x.own).map((x) => h('li', { class: x.work ? 'is-work' : null },
+        h('span', null, h('b', null, `${fmtDay(x.date)}, ${weekday(x.date)}`), h('span', { class: 'muted' }, x.work ? `${x.label}: ishlaymiz` : x.label)),
+        h('button', { class: 'btn', type: 'button', 'aria-label': `${fmtDay(x.date)}: ${dayAction(x)}`, onclick: () => saveDay({ date: x.date, ...(x.own ? { reset: true } : { work: true }) }, 'Saqlandi') }, dayAction(x)))))) : null;
 
     const tabs = [
       admin && ['xodimlar', 'Foydalanuvchilar', sec('Foydalanuvchilar', h('ul', { class: 'rows' }, userRows), fold('Yangi xodim qo‘shish', null, false, userForm))],
       ['eslatma', 'Eslatmalar', sec('Eslatmalar', h('p', null, 'Vazifa vaqtidan 20 daqiqa oldin CRM sahifasida eslatma va ovoz chiqadi. Bildirishnoma yoqilsa, CRM yopiq bo‘lsa ham telefon yoki kompyuterda chiqadi.'), pushBox(), h('div', { id: 'devBox' }))],
       operatorSec && ['operator', 'Operator', operatorSec],
       planSec && ['reja', 'Kunlik reja', planSec],
+      daysSec && ['dam', 'Dam olish kunlari', daysSec],
       robotSec && ['robotlar', 'Avtomatik vazifalar', robotSec],
       admin && ['matnlar', 'Tayyor matnlar', tplSec],
       admin && ['jadval', 'Agentlar jadvali', sec('Agentlar jadvali',
@@ -1948,6 +1992,9 @@
     state.lostCodes = me.lost_codes;
     state.templates = me.templates;
     state.pushKey = me.push_key;
+    state.sectors = me.sectors;
+    state.areas = me.areas;
+    state.daysOff = me.days_off;
     try { state.who = localStorage.getItem('crm-who'); } catch { /* xotira yopiq */ }
     if (state.who && !['me', 'all'].includes(state.who) && !(state.me.role === 'admin' && userName(state.who))) state.who = null;
     if (!state.me.has_password) return renderSetPassword();

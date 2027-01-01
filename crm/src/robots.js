@@ -1,5 +1,5 @@
 // Robotlar: mijoz unutilib qolmasligi uchun vazifani CRM o'zi qo'yadi.
-// Dushanba–shanba, kuniga bir marta, 09:00 dan keyin (src/clock.js chaqiradi). Vazifalar 10:00 dan 15 daqiqa oraliq bilan.
+// Ish kunlari (src/calendar.js), kuniga bir marta, 09:00 dan keyin (src/clock.js chaqiradi). Vazifalar 10:00 dan 15 daqiqa oraliq bilan.
 //
 // - Mijozning ochiq vazifasi bo'lsa, robot aralashmaydi (sinov tugashi bundan mustasno: vazifa sinovdan keyinga
 //   qo'yilgan bo'lsa, kech bo'ladi). O'tkazib yuborilgani yozilmaydi, keyingi kun yana tekshiriladi.
@@ -12,7 +12,8 @@
 
 import { businessStates, canDistribute } from './botdb.js';
 import { getSetting, setSetting } from './sync.js';
-import { bad, DAY, inWorkHours, now, slotAt, startOfDay, ymdOf } from './util.js';
+import { inWorkHours, loadDaysOff } from './calendar.js';
+import { bad, DAY, now, slotAt, startOfDay, ymdOf } from './util.js';
 
 export const DAILY_CAP = 10;
 export const URGENT_EXTRA = 3;
@@ -181,7 +182,7 @@ export async function planRobots(env, at) {
 
 export async function runRobots(env, at = now()) {
   const db = env.DB;
-  if (!inWorkHours(at)) return 0;
+  if (!inWorkHours(at, await loadDaysOff(db))) return 0;
   const day = ymdOf(at);
   // Kun avval band qilinadi: ustma-ust chaqirilsa ham bir marta ishlaydi
   const claim = await db

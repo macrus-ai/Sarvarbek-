@@ -12,7 +12,7 @@
 import { sendDigest } from './digest.js';
 import { businessStates, newBusinesses } from './botdb.js';
 import { sweepPay } from './operator.js';
-import { effectiveStage, ingestBotBusinesses, ingestSheetRows, searchText } from './leads.js';
+import { effectiveStage, ingestBotBusinesses, ingestSheetRows, derived } from './leads.js';
 import { json, now, safeEqual, sha256Hex } from './util.js';
 
 export const SHEET_NAME = 'Brendlar';
@@ -91,9 +91,9 @@ async function pendingWriteback(env, at) {
   return out.map(({ key, from, to }) => ({ key, from, to }));
 }
 
-// Qidiruv qoidasi (normSearch) o'zgarganda eski lidlarning search ustuni bo'lib-bo'lib qayta yoziladi
-export const SEARCH_VERSION = 2;
-export async function backfillSearch(db, limit = 300) {
+// Qidiruv qoidasi (normSearch) yoki guruhlar (src/groups.js) o'zgarganda eski lidlarning hosila ustunlari bo'lib-bo'lib qayta yoziladi
+export const SEARCH_VERSION = 3;
+export async function backfillSearch(db, limit = 100) {
   const [ver, cursor] = String((await getSetting(db, 'search_backfill')) || '0:0').split(':').map(Number);
   if (ver === SEARCH_VERSION && cursor < 0) return 0;
   const from = ver === SEARCH_VERSION ? cursor : 0;
@@ -104,10 +104,11 @@ export async function backfillSearch(db, limit = 300) {
   if (results.length) {
     await db
       .prepare(
-        `UPDATE leads SET search = j.s FROM (SELECT json_extract(value, '$[0]') AS id, json_extract(value, '$[1]') AS s FROM json_each(?1)) AS j
+        `UPDATE leads SET search = j.s, sector = j.sector, area = j.area
+         FROM (SELECT json_extract(value, '$[0]') AS id, json_extract(value, '$[1]') AS s, json_extract(value, '$[2]') AS sector, json_extract(value, '$[3]') AS area FROM json_each(?1)) AS j
          WHERE leads.id = j.id`
       )
-      .bind(JSON.stringify(results.map((l) => [Number(l.id), searchText(l)])))
+      .bind(JSON.stringify(results.map((l) => { const d = derived(l); return [Number(l.id), d.search, d.sector, d.area]; })))
       .run();
   }
   await setSetting(db, 'search_backfill', `${SEARCH_VERSION}:${results.length < limit ? -1 : Number(results.at(-1).id)}`);
